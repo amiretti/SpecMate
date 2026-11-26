@@ -4,7 +4,7 @@
 // confirmed without an action of Harvi (principle XI).
 import { SpecmateError } from './errors.ts';
 import { MAX_QUOTE } from './quote.ts';
-import { type ProposedReference, parseProposedReferences } from './references.ts';
+import { type DroppedReference, type ProposedReference, parseProposedReferences } from './references.ts';
 import type { SectionType } from './sections.ts';
 import { textProblem } from './text-safety.ts';
 
@@ -214,6 +214,8 @@ export interface Proposal {
   samples?: Record<Tone, string>;
   /** Present only when the proposal had the key (US-18, D5-B). */
   references?: ProposedReference[];
+  /** Proposed references dropped because their address looks like a secret (US-18 review, B3). */
+  droppedReferences?: DroppedReference[];
 }
 
 const PROPOSED_KEYS = ['value', 'kind', 'source', 'quote'];
@@ -273,10 +275,11 @@ export function parseProposal(input: unknown, sources: ReadonlySet<string>): Pro
     }
     proposal.samples = samples;
   }
-  if (input.references !== undefined)
-    proposal.references = parseProposedReferences(input.references, sources, MAX_QUOTE, (at, problem) =>
-      fail(at, problem),
-    );
+  if (input.references !== undefined) {
+    const parsed = parseProposedReferences(input.references, sources, MAX_QUOTE, (at, problem) => fail(at, problem));
+    proposal.references = parsed.kept;
+    if (parsed.dropped.length > 0) proposal.droppedReferences = parsed.dropped;
+  }
   return proposal;
 }
 

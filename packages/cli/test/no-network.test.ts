@@ -29,6 +29,16 @@ describe('the rule, on invented code', () => {
     ["import { lookup } from 'node:dns/promises';", 'node:dns'],
     ["const dns = await import('node:dns');", 'node:dns'],
     ["const { request } = require('https');", 'https'],
+    ["import tls from 'node:tls';", 'node:tls'],
+    ["import http2 from 'node:http2';", 'node:http2'],
+    ["import dgram from 'node:dgram';", 'node:dgram'],
+    ["import { request } from 'undici';", 'undici'],
+    ['const socket = new WebSocket(address);', 'WebSocket'],
+    ["import { spawn } from 'node:child_process';", 'node:child_process'],
+    ["import cp from 'child_process';", 'child_process'],
+    ['const get = fetch;', 'fetch'],
+    ['const get = globalThis.fetch;', 'fetch'],
+    ['export { fetch as load };', 'fetch'],
   ])('finds %s', (code, what) => {
     expect(networkUses(code)).toEqual([what]);
   });
@@ -44,14 +54,19 @@ describe('the rule, on invented code', () => {
   });
 });
 
+// The only file that may start a process: it runs the local git (src/infrastructure/git-cli.ts), never a network tool.
+const MAY_SPAWN = 'infrastructure/git-cli.ts';
+
 describe('the rule, on the real code', () => {
   it('no file under src/ uses fetch or the network modules of Node', async () => {
     const files = await sources(src);
     expect(files.length).toBeGreaterThan(10);
     const problems: string[] = [];
-    for (const file of files)
+    for (const file of files) {
+      const name = path.relative(src, file).split(path.sep).join('/');
       for (const use of networkUses(await readFile(file, 'utf8')))
-        problems.push(`${path.relative(src, file)}: uses ${use}`);
+        if (!(name === MAY_SPAWN && use === 'node:child_process')) problems.push(`${name}: uses ${use}`);
+    }
     expect(problems).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 // Use cases of `specmate logo` (US-18, ADR-0031 step 7): show where the logo stands, and record the one resolution Harvi
 // chooses: a logo file of the inventory copied to the site, a wordmark text, or "se cotiza aparte". The folder of the
 // client is only read, every check runs before anything is written, and no model is called.
+import { choose } from '../domain/choice.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { fileEntry, filesOfKind } from '../domain/inventory.ts';
 import {
@@ -86,8 +87,9 @@ export interface LogoFileRequest {
   clientsRoot: string;
   clientDir: string;
   siteDir: string;
-  /** A file of class logo of the inventory. */
+  /** The number, as `specmate logo <slug>` prints it, of a logo file of the inventory (never its path: M1). */
   light: string;
+  /** The number of another one, for dark backgrounds. */
   dark?: string;
   alt: string;
 }
@@ -95,17 +97,16 @@ export interface LogoFileRequest {
 /** Reads one file of the inventory and checks it whole; nothing is written here. */
 async function prepared(
   role: LogoRole,
-  file: string,
+  number: string,
   inventory: unknown,
   clientDir: string,
   deps: LogoDeps,
 ): Promise<{ logo: LogoFile; name: string; bytes: Uint8Array }> {
   const fail = (problem: string) => new SpecmateError(`${role}: ${problem}`);
+  const candidates = filesOfKind(inventory, 'logo');
+  const file = candidates[choose(role, number, candidates.length)] as string;
   const entry = fileEntry(inventory, 'logo', file);
-  if (!entry)
-    throw fail(
-      `${JSON.stringify(file)} is not a logo file of the inventory (choose one of: ${filesOfKind(inventory, 'logo').join(', ') || 'none'})`,
-    );
+  if (!entry) throw fail(`${JSON.stringify(file)} is not a logo file of the inventory`);
   let read: { bytes: Uint8Array; sha256: string };
   try {
     read = await deps.folder.readFile(clientDir, file, LOGO_MAX_BYTES);
@@ -128,7 +129,18 @@ export async function setLogoFile(request: LogoFileRequest, deps: LogoDeps): Pro
   const dark =
     request.dark === undefined ? undefined : await prepared('dark', request.dark, inventory, clientDir, deps);
   const alt = checkedAlt(request.alt);
-  for (const copy of [light, dark]) if (copy) await deps.brand.write(siteDir, copy.name, copy.bytes);
-  await deps.relevamiento.writeStep(siteDir, 'logo', logoFileStep(light.logo, dark?.logo, alt, by(deps, 'file')));
+  // Stage, record, then put in place: a failure before the renames leaves the old files and the old step (M2).
+  const copies = [light, dark].filter((copy) => copy !== undefined);
+  const staged = await deps.brand.stage(
+    siteDir,
+    copies.map(({ name, bytes }) => ({ name, bytes })),
+  );
+  try {
+    await deps.relevamiento.writeStep(siteDir, 'logo', logoFileStep(light.logo, dark?.logo, alt, by(deps, 'file')));
+  } catch (error) {
+    await staged.discard();
+    throw error;
+  }
+  await staged.commit();
   return result(siteDir, deps, true);
 }

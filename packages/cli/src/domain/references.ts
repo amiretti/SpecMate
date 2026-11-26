@@ -2,7 +2,7 @@
 // are optional, are design input and are never published. Every address is validated before anything is saved and is
 // never visited (FR-012, principle V): this module parses a string and nothing else.
 import { SpecmateError } from './errors.ts';
-import { hasUnsafeCharacters, textProblem } from './text-safety.ts';
+import { hasUnsafeCharacters, looksLikeSecret, textProblem } from './text-safety.ts';
 
 export const URL_MAX = 500;
 export const NOTE_MAX = 200;
@@ -200,6 +200,17 @@ export interface ProposedReference {
   quote: string;
 }
 
+/** A proposed reference that was not kept for its address, named by its place and source, never by the address. */
+export interface DroppedReference {
+  index: number;
+  source: string;
+}
+
+export interface ParsedReferences {
+  kept: ProposedReference[];
+  dropped: DroppedReference[];
+}
+
 const PROPOSED_KEYS = ['url', 'opinion', 'source', 'quote'];
 
 /**
@@ -212,10 +223,12 @@ export function parseProposedReferences(
   sources: ReadonlySet<string>,
   maxQuote: number,
   fail: (at: string, problem: string) => Error,
-): ProposedReference[] {
+): ParsedReferences {
   if (!Array.isArray(input)) throw fail('.references', 'must be a list');
   if (input.length > PROPOSED_MAX) throw fail('.references', `has more than ${PROPOSED_MAX} items`);
-  return input.map((raw: unknown, i: number): ProposedReference => {
+  const kept: ProposedReference[] = [];
+  const dropped: DroppedReference[] = [];
+  input.forEach((raw: unknown, i: number) => {
     const at = `.references[${i}]`;
     if (!isRecord(raw)) throw fail(at, 'must be an object');
     for (const extra of Object.keys(raw))
@@ -229,17 +242,40 @@ export function parseProposedReferences(
         `${at}.source`,
         `${JSON.stringify(raw.source)} is not a text, brand manual or prices file of the inventory`,
       );
+    // An address shaped like a secret is dropped alone: not saved and never echoed, so the rest of the proposal stands.
+    if (looksLikeSecret(raw.url)) {
+      dropped.push({ index: i, source: raw.source });
+      return;
+    }
     if (typeof raw.quote !== 'string' || raw.quote.trim() === '')
       throw fail(`${at}.quote`, 'is required: copy the phrase from the file');
     if (length(raw.quote) > maxQuote) throw fail(`${at}.quote`, `is longer than ${maxQuote} characters`);
-    return {
+    // The line breaks of a copied phrase are spacing, not hidden characters: the quote is kept with them collapsed.
+    const quote = raw.quote.replace(/\s+/g, ' ').trim();
+    const quoteIssue = textProblem(quote);
+    if (quoteIssue) throw fail(`${at}.quote`, quoteIssue);
+    kept.push({
       url: new URL(raw.url.trim()).href,
       literal: raw.url.trim(),
       ...(isOpinion(raw.opinion) ? { opinion: raw.opinion } : {}),
       source: raw.source,
-      quote: raw.quote,
-    };
+      quote,
+    });
   });
+  return { kept, dropped };
+}
+
+const AFTER_ADDRESS = /^(?:$|[\s)>"']|[,.]+(?:$|[\s)>"']))/;
+
+/**
+ * Whether `quote` holds `literal` as an address of its own: what follows must be the end of the text, a space or a
+ * closing mark, or sentence punctuation before one of those. So "https://good.com.evil.net/" never vouches for
+ * "https://good.com" (security review of US-18, B2).
+ */
+export function quoteHoldsAddress(quote: string, literal: string): boolean {
+  for (let at = quote.indexOf(literal); at !== -1; at = quote.indexOf(literal, at + 1))
+    if (AFTER_ADDRESS.test(quote.slice(at + literal.length))) return true;
+  return false;
 }
 
 export interface ReferencesMerge {

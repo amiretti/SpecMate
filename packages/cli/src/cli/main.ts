@@ -53,8 +53,8 @@ export const USAGE = `Usage: specmate new <slug>
        specmate tokens <slug> [--clients <dir>] [--file <path>] [--confirm]
        specmate profile <slug> [propose] [--clients <dir>]
        specmate profile <slug> set <field> <value> | confirm <field> | pick <field>
-       specmate logo <slug> [file <path> --alt <text> [--dark <path>] | wordmark <text> | quote] [--clients <dir>]
-       specmate references <slug> [add <url> like|dislike [--note <text>] | remove <url> | confirm <url>]
+       specmate logo <slug> [file <number> --alt <text> [--dark <number>] | wordmark <text> | quote] [--clients <dir>]
+       specmate references <slug> [add <url> like|dislike [--note <text>] | remove <number> | confirm <number>]
        specmate sections <slug> [confirm <type>... | remove <type> | order <type>,<type>,... | pick] [--clients <dir>]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
@@ -88,10 +88,12 @@ sections   Step 6 of the intake: the sections of the site, saved in steps.sectio
 logo       Step 7 of the intake: the logo, saved in steps.logo of ./<slug>/relevamiento.json. It is required as a decision:
            a file, a wordmark or "se cotiza aparte". Without a subcommand it shows the logo files of the inventory and
            what is pending. Choosing again replaces the earlier choice; a file already copied is not deleted.
-           file      copies a logo file of the inventory (svg, png, jpg, jpeg or webp, up to 5 MB) to the site's
-                     src/assets/brand/ and confirms it; needs --clients (default: $${CLIENTS_ENV}) and --alt
+           file <number>  copies the logo file the list numbers (svg, png, jpg, jpeg or webp, up to 5 MB) to the site's
+                     src/assets/brand/ and confirms it; needs --clients (default: $${CLIENTS_ENV}) and --alt.
+                     Files are chosen by that number, never typed by path; the copy is staged, the choice recorded,
+                     and only then put in place
            --alt <text>   the alternative text of the logo
-           --dark <path>  another logo file of the inventory, for dark backgrounds
+           --dark <number>  the number of another logo file, for dark backgrounds
            wordmark  a typographic logo: the text (at most 60 characters), confirmed; nothing is drawn
            quote     "se cotiza aparte": records the decision, no amount
 references Step 10 of the intake: the sites the client likes and dislikes, saved in steps.references of
@@ -99,8 +101,9 @@ references Step 10 of the intake: the sites the client likes and dislikes, saved
            ever visited: an address must be http or https, without credentials, at most 500 characters.
            add <url> like|dislike   loads one, confirmed; the same address twice is one, the last opinion wins
            --note <text>            a short note for add (at most 200 characters)
-           remove <url>             removes one
-           confirm <url>            confirms one that the reading agent proposed, as it is
+           remove <number>          removes the one the list numbers
+           confirm <number>         confirms one that the reading agent proposed, as it is
+           Addresses come from client texts: remove and confirm take the number the list prints, never the address.
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -362,18 +365,18 @@ async function profileCommand(
 }
 
 export function formatReferences({ step, file, saved }: ReferencesResult): string {
-  const toConfirm = step.items.filter((item) => item.state === 'found').map((item) => item.url);
+  const toConfirm = step.items.flatMap((item, i) => (item.state === 'found' ? [i + 1] : []));
   return [
     `References in ${file}`,
     `Step 10 · references (optional): ${step.items.length === 0 ? 'none' : `${step.items.length}`}`,
-    ...step.items.map((item) => {
+    ...step.items.map((item, i) => {
       const where = [
         item.note,
         item.source,
         item.quote === undefined ? undefined : `"${item.quote}"`,
         item.state === 'confirmed' ? undefined : 'not confirmed',
       ].filter(Boolean);
-      return `  ${item.state}: ${item.opinion ?? 'no opinion yet'} ${item.url}${where.length ? ` (${where.join(', ')})` : ''}`;
+      return `  [${i + 1}] ${item.state}: ${item.opinion ?? 'no opinion yet'} ${item.url}${where.length ? ` (${where.join(', ')})` : ''}`;
     }),
     ...(toConfirm.length ? [`To confirm: ${toConfirm.join(', ')}`] : []),
     ...(saved ? [`Saved in ${file}`] : []),
@@ -395,11 +398,11 @@ export function formatLogo({ step, resolved, candidates, file, saved }: LogoResu
     `Logo in ${file}`,
     `Step 7 · logo: ${state}`,
     ...(candidates.length
-      ? ['Logo files in the inventory:', ...candidates.map((name) => `  logo: ${name}`)]
+      ? ['Logo files in the inventory:', ...candidates.map((name, i) => `  [${i + 1}] ${name}`)]
       : resolved
         ? []
         : ['no logo file in the inventory: choose wordmark <text> or quote']),
-    'Options: file <path> --alt <text> [--dark <path>] | wordmark <text> | quote',
+    'Options: file <number> --alt <text> [--dark <number>] | wordmark <text> | quote',
     ...(saved ? [`Saved in ${file}`] : []),
   ]
     .map(printable)
@@ -465,7 +468,7 @@ async function sectionsCommand(
   );
 }
 
-/** `specmate references <slug> [add <url> like|dislike [--note <text>] | remove <url> | confirm <url>]` (US-18). */
+/** `specmate references <slug> [add <url> like|dislike [--note <text>] | remove <number> | confirm <number>]` (US-18). */
 async function referencesCommand(
   io: Io,
   deps: CliDeps,
@@ -505,8 +508,9 @@ async function referencesCommand(
       break;
     case 'remove':
     case 'confirm':
-      if (args.length !== 1) return usageError(io, `references ${sub} needs one address`);
-      request = { siteDir, action: sub, url: args[0] as string };
+      if (args.length !== 1)
+        return usageError(io, `references ${sub} needs one number: the one specmate references <slug> prints`);
+      request = { siteDir, action: sub, number: args[0] as string };
       break;
     default:
       return usageError(io, `unknown references subcommand: ${printable(sub)} (use add, remove or confirm)`);
@@ -522,7 +526,7 @@ async function referencesCommand(
   );
 }
 
-/** `specmate logo <slug> [file <path> --alt <text> [--dark <path>] | wordmark <text> | quote]` (US-18). */
+/** `specmate logo <slug> [file <number> --alt <text> [--dark <number>] | wordmark <text> | quote]` (US-18). */
 async function logoCommand(
   io: Io,
   deps: CliDeps,
@@ -554,7 +558,8 @@ async function logoCommand(
     );
   }
   if (sub === 'file') {
-    if (args.length !== 1) return usageError(io, 'logo file needs one path: a logo file of the inventory');
+    if (args.length !== 1)
+      return usageError(io, 'logo file needs one number: the one specmate logo <slug> prints for a logo file');
     if (alt === undefined) return usageError(io, 'logo file needs --alt <text>: the alternative text of the logo');
     if (!clients)
       return usageError(
@@ -594,6 +599,13 @@ async function logoCommand(
   );
 }
 
+// A number such as -1 would be read as an option and end in a usage error; it is a value that the number check
+// rejects naming its field (exit 1), so it is carried through the option parser as plain text.
+const NEGATIVE_NUMBER = /^-[0-9]+(?:\.[0-9]+)?$/;
+const MASK = String.fromCharCode(1);
+const mask = (arg: string) => (NEGATIVE_NUMBER.test(arg) ? `${MASK}${arg}` : arg);
+const unmask = (arg: string) => (arg.startsWith(MASK) ? arg.slice(1) : arg);
+
 export async function main(argv: readonly string[], io: Io, deps: CliDeps): Promise<number> {
   let parsed: ReturnType<
     typeof parseArgs<{
@@ -612,7 +624,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   >;
   try {
     parsed = parseArgs({
-      args: [...argv],
+      args: argv.map(mask),
       allowPositionals: true,
       strict: true,
       options: {
@@ -628,7 +640,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   } catch (error) {
     return usageError(io, (error as Error).message);
   }
-  const [command, ...rest] = parsed.positionals;
+  const [command, ...rest] = parsed.positionals.map(unmask);
   if (parsed.values.help === true) {
     io.out(USAGE);
     return 0;
@@ -654,7 +666,14 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command === undefined ? 'missing command' : `unexpected arguments: ${parsed.positionals.join(' ')}`,
     );
   }
-  const { clients: clientsOption, file, confirm, alt, dark, note } = parsed.values;
+  const { confirm } = parsed.values;
+  const [clientsOption, file, alt, dark, note] = [
+    parsed.values.clients,
+    parsed.values.file,
+    parsed.values.alt,
+    parsed.values.dark,
+    parsed.values.note,
+  ].map((value) => (value === undefined ? undefined : unmask(value)));
   if (command !== 'tokens' && (file !== undefined || confirm !== undefined))
     return usageError(io, `${command} does not take --file or --confirm`);
   if (command !== 'logo' && (alt !== undefined || dark !== undefined))

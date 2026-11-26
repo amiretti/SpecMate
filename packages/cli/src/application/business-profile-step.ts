@@ -17,9 +17,11 @@ import { SpecmateError } from '../domain/errors.ts';
 import { extension, filesOfKind } from '../domain/inventory.ts';
 import { quoteIn } from '../domain/quote.ts';
 import {
+  type DroppedReference,
   mergeProposedReferences,
   type ProposedReference,
   parseReferencesStep,
+  quoteHoldsAddress,
   type ReferencesStep,
 } from '../domain/references.ts';
 import { type InventoryDeps, resolveClientAndSite, resolveSite } from './inventory-client-folder.ts';
@@ -102,7 +104,7 @@ async function verifiedReferences(
   const kept: ProposedReference[] = [];
   const notices: string[] = [];
   for (const reference of proposed) {
-    const reason = reference.quote.includes(reference.literal)
+    const reason = quoteHoldsAddress(reference.quote, reference.literal)
       ? await quoteProblem(reference.source, reference.quote, folder, clientDir)
       : 'the quote does not contain the address';
     if (reason === undefined) kept.push(reference);
@@ -142,7 +144,13 @@ export async function proposeProfile(request: ProposeRequest, deps: ProfileDeps)
     if (checked.notice) notices.push(checked.notice);
   }
   const merged = mergeProposal(saved, candidates, proposal.samples);
-  const references = await proposedReferences(proposal.references, siteDir, clientDir, deps);
+  const references = await proposedReferences(
+    proposal.references,
+    proposal.droppedReferences,
+    siteDir,
+    clientDir,
+    deps,
+  );
   if (references.step) await relevamiento.writeSteps(siteDir, { profile: merged.profile, references: references.step });
   else await relevamiento.writeStep(siteDir, 'profile', merged.profile);
   return {
@@ -156,15 +164,20 @@ export async function proposeProfile(request: ProposeRequest, deps: ProfileDeps)
 /** The step of references to write with the profile, when the proposal changes it (plan decision 9). */
 async function proposedReferences(
   proposed: readonly ProposedReference[] | undefined,
+  dropped: readonly DroppedReference[] | undefined,
   siteDir: string,
   clientDir: string,
   deps: ProfileDeps,
 ): Promise<{ step?: ReferencesStep; notices: string[] }> {
-  if (!proposed || proposed.length === 0) return { notices: [] };
+  const droppedNotices = (dropped ?? []).map(
+    ({ index, source }) => `references[${index}] (${source}) discarded: the address looks like a secret`,
+  );
+  if (!proposed || proposed.length === 0) return { notices: droppedNotices };
   const checked = await verifiedReferences(proposed, deps.folder, clientDir);
   const saved = parseReferencesStep(await deps.relevamiento.readStep(siteDir, 'references'));
   const merged = mergeProposedReferences(saved, checked.kept);
   const notices = [
+    ...droppedNotices,
     ...checked.notices,
     ...merged.applied.map(
       ({ url, opinion }) => `references: ${url} proposed as found${opinion ? ` (${opinion})` : ''}`,

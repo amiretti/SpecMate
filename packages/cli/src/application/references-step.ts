@@ -1,6 +1,7 @@
 // Use cases of `specmate references` (US-18, ADR-0031 step 10): show the references and record what Harvi adds, removes
 // or confirms in steps.references. They are optional, so an empty list is not a lack. No address is ever visited and no
 // model is called: an address is text that is validated and saved.
+import { choose } from '../domain/choice.ts';
 import {
   addReference,
   confirmReference,
@@ -30,8 +31,9 @@ export async function showReferences(request: { siteDir: string }, deps: Referen
 
 export type ReferencesChangeRequest = { siteDir: string } & (
   | { action: 'add'; url: string; opinion: string; note?: string }
-  | { action: 'remove'; url: string }
-  | { action: 'confirm'; url: string }
+  /** `number` is the one `specmate references <slug>` prints, never the address: it came from a client text (M1). */
+  | { action: 'remove'; number: string }
+  | { action: 'confirm'; number: string }
 );
 
 /** Harvi adds, removes or confirms one reference; the date comes from `deps.now` so a test fixes it. */
@@ -42,12 +44,13 @@ export async function changeReferences(
   const siteDir = await resolveSite(request.siteDir, deps, 'references');
   const step = parseReferencesStep(await deps.relevamiento.readStep(siteDir, 'references'));
   const by = `Harvi, specmate references ${request.action}, ${deps.now().toISOString().slice(0, 10)}`;
+  const urlOf = (number: string) => (step.items[choose('number', number, step.items.length)] as { url: string }).url;
   const next =
     request.action === 'add'
       ? addReference(step, request.url, request.opinion, request.note, by)
       : request.action === 'remove'
-        ? removeReference(step, request.url)
-        : confirmReference(step, request.url, by);
+        ? removeReference(step, urlOf(request.number))
+        : confirmReference(step, urlOf(request.number), by);
   await deps.relevamiento.writeStep(siteDir, 'references', next);
   return { step: next, file: deps.relevamiento.file(siteDir), saved: true };
 }

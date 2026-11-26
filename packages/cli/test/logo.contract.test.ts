@@ -36,17 +36,7 @@ describe('steps.logo -> brief.logo against the template (AC-14)', () => {
       'logos/logo.svg': { kind: 'logo', content: SVG },
       'logos/logo-oscuro.png': { kind: 'logo', content: PNG },
     });
-    const res = fx.run([
-      'logo',
-      SLUG,
-      'file',
-      'logos/logo.svg',
-      '--alt',
-      'Logo de Peluquería Ana',
-      '--dark',
-      'logos/logo-oscuro.png',
-      ...fx.clients(),
-    ]);
+    const res = fx.run(['logo', SLUG, 'file', '1', '--alt', 'Logo de Peluquería Ana', '--dark', '2', ...fx.clients()]);
     expect(res.status).toBe(0);
     const step = parseLogoStep(await fx.step('logo'));
     expect(isLogoResolved(step)).toBe(true);
@@ -62,7 +52,7 @@ describe('steps.logo -> brief.logo against the template (AC-14)', () => {
 
   it('passes with the light file alone, and a logo without its copy would not pass', async () => {
     fx = await makeFixture({ 'logos/logo.svg': { kind: 'logo', content: SVG } });
-    fx.run(['logo', SLUG, 'file', 'logos/logo.svg', '--alt', 'Logo', ...fx.clients()]);
+    fx.run(['logo', SLUG, 'file', '1', '--alt', 'Logo', ...fx.clients()]);
     const logo = logoForBrief(parseLogoStep(await fx.step('logo')));
     expect(parseRelevamiento(await briefWith(logo), { root: fx.site }).logo).toMatchObject({ alt: 'Logo' });
     const other = await makeFixture({}, {}, 'specmate-nologo-');

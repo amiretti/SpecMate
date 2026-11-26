@@ -63,7 +63,7 @@ describe('proposed references with a verified quote (D5-B)', () => {
     });
     expect((await fx.json()).steps.other).toEqual({ keep: true });
     const shown = fx.run(['references', SLUG]);
-    expect(shown.out).toContain('To confirm: https://otro.com/, https://lindo.com/');
+    expect(shown.out).toContain('To confirm: 1, 2');
   });
 
   it('works with references alone, and an empty list changes nothing in steps.references', async () => {

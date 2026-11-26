@@ -10,8 +10,8 @@ publicación. Comandos previstos:
 | `specmate tokens <slug> [--clients <dir>] [--file <ruta>] [--confirm]` | Traduce el archivo de tokens que encontró el inventario al contrato del sitio (DTCG 2025.10 directo; otro formato, por el mapeo de `steps.tokens`), verifica el contraste WCAG 2.2 AA y escribe `./<slug>/src/data/tokens.json` solo con el mapeo confirmado para ese archivo, completo y con todas las parejas aprobadas (US-16) | E2 |
 | `specmate profile <slug> [propose] [--clients <dir>]` · `profile <slug> set <campo> <valor>` · `confirm <campo>` · `pick <campo>` | Pasos 2 a 4 (negocio, objetivo, tono) en `steps.profile`: muestra encontré · inferí · falta; `propose` lee por stdin (tope 64 KB) la propuesta del agente de la sesión, la valida entera y verifica las citas contra los archivos `.txt`/`.md`; `set`, `confirm` y `pick` ("no sé, elegí vos", delegado) los confirma Harvi. Acción y tono sugeridos salen de la tabla de rubros, sin modelo (US-17, ADR-0041) | E2 |
 | `specmate sections <slug> [confirm <tipo>... \| remove <tipo> \| order <t>,<t>,... \| pick] [--clients <dir>]` | Paso 6 en `steps.sections`: sin subcomando muestra lo que el rubro confirmado sugiere (tabla `sections` de `CATEGORIES`, sin modelo) y, por sección, qué hay (archivos del inventario) y qué falta (tabla tipo → material de `src/domain/sections.ts`); horarios, ubicación y contacto se muestran como "lo trae el paso de datos", no como falta. `confirm` guarda tipo, orden y lo que falta (nada se inventa); `pick` ("no sé, elegí vos") confirma la sugerencia como delegada; cambiar el rubro conserva lo confirmado y avisa (US-18) | E2 |
-| `specmate logo <slug> [file <ruta> --alt <texto> [--dark <ruta>] \| wordmark <texto> \| quote] [--clients <dir>]` | Paso 7 en `steps.logo`: el logo es obligatorio como decisión (archivo, logotipo tipográfico o "se cotiza aparte"), siempre confirmado por Harvi; sin resolver, el paso queda pendiente (`isLogoResolved`). `file` copia un archivo de clase `logo` del inventario a `src/assets/brand/logo-claro.<ext>` / `logo-oscuro.<ext>` del sitio (svg, png, jpg, jpeg o webp, hasta 5 MB, firma de los primeros bytes, sha256 igual al del inventario, lectura sin links) y lo valida todo antes de escribir; `logoForBrief` arma el `brief.logo` que US-19 usará (US-18) | E2 |
-| `specmate references <slug> [add <url> like\|dislike [--note <texto>] \| remove <url> \| confirm <url>]` | Paso 10 en `steps.references`: opcional (ninguna no es falta), nunca se publican, la dirección es `http`/`https` sin credenciales (hasta 500 caracteres), la misma dirección es una sola con la última opinión; `confirm` confirma lo que propuso el `client-reader` (US-18) | E2 |
+| `specmate logo <slug> [file <número> --alt <texto> [--dark <número>] \| wordmark <texto> \| quote] [--clients <dir>]` | Paso 7 en `steps.logo`: el logo es obligatorio como decisión (archivo, logotipo tipográfico o "se cotiza aparte"), siempre confirmado por Harvi; sin resolver, el paso queda pendiente (`isLogoResolved`). `file <número>` elige por el número que imprime el comando (nunca por ruta) un archivo de clase `logo` del inventario y lo copia a `src/assets/brand/logo-claro.<ext>` / `logo-oscuro.<ext>` del sitio (svg, png, jpg, jpeg o webp, hasta 5 MB, firma de los primeros bytes, sha256 igual al del inventario, lectura sin links) y lo valida todo antes de escribir (las copias se preparan como temporales, se guarda `steps.logo` y recién después se renombran); `logoForBrief` arma el `brief.logo` que US-19 usará (US-18) | E2 |
+| `specmate references <slug> [add <url> like\|dislike [--note <texto>] \| remove <número> \| confirm <número>]` | Paso 10 en `steps.references`: opcional (ninguna no es falta), nunca se publican, la dirección es `http`/`https` sin credenciales (hasta 500 caracteres), la misma dirección es una sola con la última opinión; `remove` y `confirm` (lo que propuso el `client-reader`) toman el número que imprime `references <slug>`, nunca la dirección (US-18) | E2 |
 | `specmate brief` | Arma el brief verificable y lo valida contra su esquema | E2 |
 | `specmate verify` | Corre todos los controles de ADR-0030 y escribe el informe de verificación | E5 |
 | `specmate publish` | Publica en Cloudflare, solo con `verify` en verde y aprobación humana | E5 |
@@ -52,16 +52,26 @@ publicación. Comandos previstos:
   `confirmed` sin una acción de Harvi. `goal.action` y `tone.choice` salen de la tabla de rubros, no de la propuesta.
   Un dato `found` cuya cita no está en el archivo (o que no es `.txt`/`.md`) se guarda `inferred`. Lo impone
   `test/no-model.test.ts`: sin SDK de modelos, sin claves de proveedor y con `client-reader` en `capabilities: [read]`.
+- **Nada derivado del cliente se vuelve a tipear en un comando** (US-18, revisión de seguridad M1): una ruta de archivo o
+  una URL que propuso el modelo pueden traer `$ ( ) ; | &`, que serían un comando en el shell de quien lo arme. `logo file`,
+  `references remove` y `references confirm` eligen por el número que imprime el comando que muestra (entero positivo
+  dentro de rango; si no, exit 1 nombrando el campo: `src/domain/choice.ts`). Solo `references add <url>` lleva una
+  dirección, porque la escribe Harvi.
 - **El CLI no abre ninguna conexión** (US-18, FR-012): una referencia se guarda, nunca se visita. Ningún archivo de
-  `src/` usa `fetch` ni importa `node:http`, `node:https`, `node:net` ni `node:dns`; lo impone `test/no-network.test.ts`
-  (`test/lib/no-network.ts`). Las referencias que propone el agente (`references` de `profile propose`) se guardan
-  `found` solo si la cita contiene la dirección literal y está en el archivo `.txt`/`.md`; si no, se descartan con
+  `src/` usa `fetch` ni `WebSocket` ni importa `node:http`, `node:https`, `node:http2`, `node:net`, `node:dns`,
+  `node:tls`, `node:dgram`, `undici` ni `child_process` (solo `infrastructure/git-cli.ts` lanza `git`); lo impone
+  `test/no-network.test.ts` (`test/lib/no-network.ts`). Las referencias que propone el agente (`references` de
+  `profile propose`) se guardan `found` solo si la cita contiene la dirección literal, seguida de fin de texto, espacio o
+  un cierre (`https://a.com.evil.net/` no avala `https://a.com`), y está en el archivo `.txt`/`.md`; la dirección y la
+  cita no pueden traer caracteres ocultos (se rechaza la propuesta); una dirección con forma de secreto descarta solo esa
+  referencia, sin guardarla ni mostrarla. Si no se verifica, se descartan con
   aviso (no quedan inferidas), y `profile propose` escribe `steps.profile` y `steps.references` en una sola escritura
   atómica (`RelevamientoStore.writeSteps`) sin pisar una referencia confirmada.
 - **Un archivo del cliente entra al repo del sitio solo por `SiteBrand`** (US-18, plan decisión 7): el logo se copia con
-  un nombre fijo (`logo-claro.<ext>`, `logo-oscuro.<ext>`), nunca el del cliente, a `src/assets/brand/` del sitio, con un
-  archivo temporal y `rename`; el adaptador (`src/infrastructure/node-site-brand.ts`) rechaza un nombre distinto y una
-  carpeta que sea un link. El origen es solo un archivo de clase `logo` del inventario, leído con `ClientFolder.readFile`.
+  un nombre fijo (`logo-claro.<ext>`, `logo-oscuro.<ext>`), nunca el del cliente, a `src/assets/brand/` del sitio, primero como
+  archivos temporales (`stage`), después se guarda `steps.logo` y al final se renombran (`commit`): una falla antes deja los
+  archivos y el paso viejos. El adaptador (`src/infrastructure/node-site-brand.ts`) rechaza un nombre distinto, un destino
+  que no sea un archivo regular y cualquier link (crea `src/assets/brand` nivel por nivel). El origen es solo un archivo de clase `logo` del inventario, leído con `ClientFolder.readFile`.
 - **`new` es atómico:** se arma en `.<slug>.tmp-*` junto al destino y se publica con un
   `rename`; ante cualquier falla se borra el temporal. Un destino existente no se toca.
 - **`new` copia solo lo versionado** (#53): la lista sale de lo commiteado en `templates/site`
