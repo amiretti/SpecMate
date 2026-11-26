@@ -28,3 +28,11 @@ const SECRET_SHAPES: readonly RegExp[] = [
 ];
 
 export const looksLikeSecret = (text: string): boolean => SECRET_SHAPES.some((shape) => shape.test(text));
+
+/** Why a text must not be saved or shown as it is, or undefined when it can be. */
+export const textProblem = (text: string): string | undefined =>
+  hasUnsafeCharacters(text)
+    ? 'has control or invisible characters'
+    : looksLikeSecret(text)
+      ? 'looks like a secret: it is not saved'
+      : undefined;

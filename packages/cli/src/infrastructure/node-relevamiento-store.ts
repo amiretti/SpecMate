@@ -44,10 +44,15 @@ export const nodeRelevamientoStore: RelevamientoStore = {
   },
 
   async writeStep(siteDir, name, value) {
+    await this.writeSteps(siteDir, { [name]: value });
+  },
+
+  async writeSteps(siteDir, values) {
     const file = path.join(siteDir, FILE);
     const { json, steps } = await load(file);
-    if (steps) steps[name] = value;
-    else json.steps = { [name]: value };
+    const target = steps ?? {};
+    for (const [name, value] of Object.entries(values)) target[name] = value;
+    if (!steps) json.steps = target;
     const temp = path.join(siteDir, `.${FILE}.tmp-${randomBytes(6).toString('hex')}`);
     try {
       await writeFile(temp, `${JSON.stringify(json, null, 2)}\n`, { flag: 'wx' });

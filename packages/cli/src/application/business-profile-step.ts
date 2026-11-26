@@ -16,6 +16,12 @@ import {
 import { SpecmateError } from '../domain/errors.ts';
 import { extension, filesOfKind } from '../domain/inventory.ts';
 import { quoteIn } from '../domain/quote.ts';
+import {
+  mergeProposedReferences,
+  type ProposedReference,
+  parseReferencesStep,
+  type ReferencesStep,
+} from '../domain/references.ts';
 import { type InventoryDeps, resolveClientAndSite, resolveSite } from './inventory-client-folder.ts';
 
 export interface ProfileDeps extends Pick<InventoryDeps, 'folder' | 'relevamiento' | 'specmateRoot'> {
@@ -54,6 +60,22 @@ export async function showProfile(request: ShowRequest, deps: ProfileDeps): Prom
 
 const decoder = new TextDecoder('utf-8', { fatal: false });
 
+/** Why a quote cannot be verified in a file of the client, or undefined when it is there (plan decision 4). */
+async function quoteProblem(
+  source: string,
+  quote: string,
+  folder: InventoryDeps['folder'],
+  clientDir: string,
+): Promise<string | undefined> {
+  if (!READABLE_AS_TEXT.has(extension(source))) return `${source} cannot be read as text`;
+  try {
+    const { bytes } = await folder.readFile(clientDir, source, QUOTE_FILE_BYTES);
+    return quoteIn(decoder.decode(bytes), quote) ? undefined : `the quote is not in ${source}`;
+  } catch (error) {
+    return error instanceof SpecmateError ? error.message : `${source} could not be read`;
+  }
+}
+
 /** The datum as it will be saved: found only when the quote is in a text file of the client, inferred otherwise. */
 async function verified(
   name: FieldName,
@@ -63,18 +85,30 @@ async function verified(
 ): Promise<{ candidate: Candidate; notice?: string }> {
   const { value, source, quote } = field;
   if (field.kind === 'inferred' || quote === undefined) return { candidate: { value, state: 'inferred', source } };
-  let reason: string;
-  if (!READABLE_AS_TEXT.has(extension(source))) reason = `${source} cannot be read as text`;
-  else {
-    try {
-      const { bytes } = await folder.readFile(clientDir, source, QUOTE_FILE_BYTES);
-      if (quoteIn(decoder.decode(bytes), quote)) return { candidate: { value, state: 'found', source, quote } };
-      reason = `the quote is not in ${source}`;
-    } catch (error) {
-      reason = error instanceof SpecmateError ? error.message : `${source} could not be read`;
-    }
-  }
+  const reason = await quoteProblem(source, quote, folder, clientDir);
+  if (reason === undefined) return { candidate: { value, state: 'found', source, quote } };
   return { candidate: { value, state: 'inferred', source }, notice: `${name}: ${reason}; saved as inferred` };
+}
+
+/**
+ * The references of a proposal that can be kept: the quote must hold the address literally and be in the file. One that
+ * cannot is discarded with a notice, never kept as inferred: an address that is not in the text was invented (D5-B).
+ */
+async function verifiedReferences(
+  proposed: readonly ProposedReference[],
+  folder: InventoryDeps['folder'],
+  clientDir: string,
+): Promise<{ kept: ProposedReference[]; notices: string[] }> {
+  const kept: ProposedReference[] = [];
+  const notices: string[] = [];
+  for (const reference of proposed) {
+    const reason = reference.quote.includes(reference.literal)
+      ? await quoteProblem(reference.source, reference.quote, folder, clientDir)
+      : 'the quote does not contain the address';
+    if (reason === undefined) kept.push(reference);
+    else notices.push(`references: ${reference.url} discarded: ${reason}`);
+  }
+  return { kept, notices };
 }
 
 export interface ProposeRequest {
@@ -108,8 +142,36 @@ export async function proposeProfile(request: ProposeRequest, deps: ProfileDeps)
     if (checked.notice) notices.push(checked.notice);
   }
   const merged = mergeProposal(saved, candidates, proposal.samples);
-  await relevamiento.writeStep(siteDir, 'profile', merged.profile);
-  return { profile: merged.profile, notices: [...notices, ...merged.notices], file, saved: true };
+  const references = await proposedReferences(proposal.references, siteDir, clientDir, deps);
+  if (references.step) await relevamiento.writeSteps(siteDir, { profile: merged.profile, references: references.step });
+  else await relevamiento.writeStep(siteDir, 'profile', merged.profile);
+  return {
+    profile: merged.profile,
+    notices: [...notices, ...merged.notices, ...references.notices],
+    file,
+    saved: true,
+  };
+}
+
+/** The step of references to write with the profile, when the proposal changes it (plan decision 9). */
+async function proposedReferences(
+  proposed: readonly ProposedReference[] | undefined,
+  siteDir: string,
+  clientDir: string,
+  deps: ProfileDeps,
+): Promise<{ step?: ReferencesStep; notices: string[] }> {
+  if (!proposed || proposed.length === 0) return { notices: [] };
+  const checked = await verifiedReferences(proposed, deps.folder, clientDir);
+  const saved = parseReferencesStep(await deps.relevamiento.readStep(siteDir, 'references'));
+  const merged = mergeProposedReferences(saved, checked.kept);
+  const notices = [
+    ...checked.notices,
+    ...merged.applied.map(
+      ({ url, opinion }) => `references: ${url} proposed as found${opinion ? ` (${opinion})` : ''}`,
+    ),
+    ...merged.notices,
+  ];
+  return merged.applied.length > 0 ? { step: merged.step, notices } : { notices };
 }
 
 export interface ChangeRequest {

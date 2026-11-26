@@ -17,9 +17,32 @@ import {
   type InventoryResult,
   inventoryClientFolder,
 } from '../application/inventory-client-folder.ts';
+import {
+  type LogoDeps,
+  type LogoResult,
+  setLogoFile,
+  setQuote,
+  setWordmark,
+  showLogo,
+} from '../application/logo-step.ts';
+import {
+  changeReferences,
+  type ReferencesChangeRequest,
+  type ReferencesDeps,
+  type ReferencesResult,
+  showReferences,
+} from '../application/references-step.ts';
+import {
+  changeSections,
+  type SectionsChangeRequest,
+  type SectionsDeps,
+  type SectionsResult,
+  showSections,
+} from '../application/sections-step.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
+import { SECTION_TYPES } from '../domain/sections.ts';
 import { parseSlug } from '../domain/slug.ts';
 import { isUnsafe } from '../domain/text-safety.ts';
 
@@ -30,6 +53,9 @@ export const USAGE = `Usage: specmate new <slug>
        specmate tokens <slug> [--clients <dir>] [--file <path>] [--confirm]
        specmate profile <slug> [propose] [--clients <dir>]
        specmate profile <slug> set <field> <value> | confirm <field> | pick <field>
+       specmate logo <slug> [file <path> --alt <text> [--dark <path>] | wordmark <text> | quote] [--clients <dir>]
+       specmate references <slug> [add <url> like|dislike [--note <text>] | remove <url> | confirm <url>]
+       specmate sections <slug> [confirm <type>... | remove <type> | order <type>,<type>,... | pick] [--clients <dir>]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
@@ -44,11 +70,37 @@ tokens     Translates the client's tokens file found by inventory to the site's 
 profile    Steps 2 to 4 of the intake: the business, the main action and the tone, saved in steps.profile of
            ./<slug>/relevamiento.json. Without a subcommand it shows what was found, inferred and what is missing.
            propose   reads a proposal as JSON from stdin (at most 64 KB), validates it whole and saves it as found or
-                     inferred; it needs --clients (default: $${CLIENTS_ENV}) to check the quotes against the files
+                     inferred; it needs --clients (default: $${CLIENTS_ENV}) to check the quotes against the files.
+                     The proposal may hold fields, samples and references: the links the client wrote, saved as found
+                     in steps.references together with the profile when the quote holds the address and is in the file
            set       Harvi's own value for a field, confirmed
            confirm   confirms what was found or inferred, as it is
            pick      "no sé, elegí vos": takes the suggestion, confirmed and marked as delegated
            fields: ${FIELD_NAMES.join(', ')}
+sections   Step 6 of the intake: the sections of the site, saved in steps.sections of ./<slug>/relevamiento.json.
+           Without a subcommand it shows what the category suggests and, for each section, what the inventory holds
+           and what is missing. Nothing is invented: a section without material is confirmed with its lack recorded.
+           confirm   confirms one or more sections, in that order (suggested or any of the catalog)
+           remove    removes a confirmed section
+           order     reorders the confirmed sections: the list must be exactly them
+           pick      "no sé, elegí vos": confirms the whole suggestion, marked as delegated
+           types: ${SECTION_TYPES.join(', ')}
+logo       Step 7 of the intake: the logo, saved in steps.logo of ./<slug>/relevamiento.json. It is required as a decision:
+           a file, a wordmark or "se cotiza aparte". Without a subcommand it shows the logo files of the inventory and
+           what is pending. Choosing again replaces the earlier choice; a file already copied is not deleted.
+           file      copies a logo file of the inventory (svg, png, jpg, jpeg or webp, up to 5 MB) to the site's
+                     src/assets/brand/ and confirms it; needs --clients (default: $${CLIENTS_ENV}) and --alt
+           --alt <text>   the alternative text of the logo
+           --dark <path>  another logo file of the inventory, for dark backgrounds
+           wordmark  a typographic logo: the text (at most 60 characters), confirmed; nothing is drawn
+           quote     "se cotiza aparte": records the decision, no amount
+references Step 10 of the intake: the sites the client likes and dislikes, saved in steps.references of
+           ./<slug>/relevamiento.json. They are optional (none is not a lack), are never published and no address is
+           ever visited: an address must be http or https, without credentials, at most 500 characters.
+           add <url> like|dislike   loads one, confirmed; the same address twice is one, the last opinion wins
+           --note <text>            a short note for add (at most 200 characters)
+           remove <url>             removes one
+           confirm <url>            confirms one that the reading agent proposed, as it is
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -60,7 +112,13 @@ export interface Io {
   stdin: () => Promise<string>;
 }
 
-export type CliDeps = CreateClientRepoDeps & InventoryDeps & TokensDeps & ProfileDeps;
+export type CliDeps = CreateClientRepoDeps &
+  InventoryDeps &
+  TokensDeps &
+  ProfileDeps &
+  SectionsDeps &
+  LogoDeps &
+  ReferencesDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -183,6 +241,39 @@ export function formatProfile({ profile, notices, file, saved }: ProfileResult):
     .join('\n');
 }
 
+export function formatSections({ category, suggested, confirmed, notices, file, saved }: SectionsResult): string {
+  const material = (m: { files: string[]; missing: string[]; fromBusiness: boolean }) => [
+    ...m.files.map((name) => `    found: ${name}`),
+    ...m.missing.map((what) => `    missing: ${what}`),
+    ...(m.fromBusiness ? ['    from the business step'] : []),
+  ];
+  return [
+    `Sections in ${file}`,
+    `Category: ${category ?? 'not confirmed'}`,
+    ...(suggested.length
+      ? [
+          'Suggested by the category (not confirmed yet):',
+          ...suggested.flatMap(({ type, material: m }) => [`  inferí: ${type}`, ...material(m)]),
+        ]
+      : ['Suggested: nothing']),
+    ...(confirmed.length
+      ? [
+          'Confirmed:',
+          ...confirmed.flatMap((section) => [
+            `  confirmed: ${section.type} (${section.confirmedBy}${section.delegated ? ', delegated' : ''})`,
+            ...material({ files: section.files, missing: section.missing, fromBusiness: false }),
+            ...(section.files.length === 0 && section.missing.length === 0 ? ['    from the business step'] : []),
+          ]),
+        ]
+      : ['Confirmed: nothing yet']),
+    ...notices.map((notice) => `Notice: ${notice}`),
+    `Catalog: ${SECTION_TYPES.join(', ')}`,
+    ...(saved ? [`Saved in ${file}`] : []),
+  ]
+    .map(printable)
+    .join('\n');
+}
+
 // Only inventory errors can carry a client file name; `new` keeps its messages as they were (git stderr included).
 async function run(
   io: Io,
@@ -270,6 +361,239 @@ async function profileCommand(
   );
 }
 
+export function formatReferences({ step, file, saved }: ReferencesResult): string {
+  const toConfirm = step.items.filter((item) => item.state === 'found').map((item) => item.url);
+  return [
+    `References in ${file}`,
+    `Step 10 · references (optional): ${step.items.length === 0 ? 'none' : `${step.items.length}`}`,
+    ...step.items.map((item) => {
+      const where = [
+        item.note,
+        item.source,
+        item.quote === undefined ? undefined : `"${item.quote}"`,
+        item.state === 'confirmed' ? undefined : 'not confirmed',
+      ].filter(Boolean);
+      return `  ${item.state}: ${item.opinion ?? 'no opinion yet'} ${item.url}${where.length ? ` (${where.join(', ')})` : ''}`;
+    }),
+    ...(toConfirm.length ? [`To confirm: ${toConfirm.join(', ')}`] : []),
+    ...(saved ? [`Saved in ${file}`] : []),
+  ]
+    .map(printable)
+    .join('\n');
+}
+
+export function formatLogo({ step, resolved, candidates, file, saved }: LogoResult): string {
+  const where = (logo: { source: string; copiedTo: string }) => `${logo.source} -> ${logo.copiedTo}`;
+  const state = !step
+    ? 'pending (the logo is required: choose a file, a wordmark or quote)'
+    : step.resolution === 'file'
+      ? `resolved (file: ${where(step.light)}${step.dark ? `, dark ${where(step.dark)}` : ''}; alt "${step.alt}"; ${step.confirmedBy})`
+      : step.resolution === 'wordmark'
+        ? `resolved (wordmark: ${step.text}; ${step.confirmedBy})`
+        : `resolved (quote; ${step.confirmedBy})`;
+  return [
+    `Logo in ${file}`,
+    `Step 7 · logo: ${state}`,
+    ...(candidates.length
+      ? ['Logo files in the inventory:', ...candidates.map((name) => `  logo: ${name}`)]
+      : resolved
+        ? []
+        : ['no logo file in the inventory: choose wordmark <text> or quote']),
+    'Options: file <path> --alt <text> [--dark <path>] | wordmark <text> | quote',
+    ...(saved ? [`Saved in ${file}`] : []),
+  ]
+    .map(printable)
+    .join('\n');
+}
+
+/** `specmate sections <slug> [confirm <type>... | remove <type> | order <list> | pick]` (US-18). */
+async function sectionsCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  clientsOption: string | undefined,
+): Promise<number> {
+  const [, sub, ...args] = rest;
+  const clients = clientsOption || io.env[CLIENTS_ENV];
+  const siteDir = path.resolve(io.cwd, slugArg);
+  if (sub === undefined) {
+    if (args.length > 0) return usageError(io, `unexpected arguments: ${rest.join(' ')}`);
+    return run(
+      io,
+      'sections',
+      async () => {
+        const slug = parseSlug(slugArg);
+        const root = clients ? path.resolve(io.cwd, clients) : undefined;
+        const client = root ? { clientsRoot: root, clientDir: path.join(root, slug) } : undefined;
+        return formatSections(await showSections({ siteDir, ...(client ? { client } : {}) }, deps));
+      },
+      printable,
+    );
+  }
+  let request: SectionsChangeRequest;
+  switch (sub) {
+    case 'confirm':
+      if (args.length === 0)
+        return usageError(io, `sections confirm needs one or more types: ${SECTION_TYPES.join(', ')}`);
+      request = { siteDir, action: 'confirm', types: args };
+      break;
+    case 'remove':
+      if (args.length !== 1) return usageError(io, 'sections remove needs one type');
+      request = { siteDir, action: 'remove', type: args[0] as string };
+      break;
+    case 'order':
+      if (args.length !== 1) return usageError(io, 'sections order needs one list: <type>,<type>,...');
+      request = { siteDir, action: 'order', types: (args[0] as string).split(',') };
+      break;
+    case 'pick':
+      if (args.length > 0) return usageError(io, 'sections pick takes no arguments');
+      request = { siteDir, action: 'pick' };
+      break;
+    default:
+      return usageError(io, `unknown sections subcommand: ${printable(sub)} (use confirm, remove, order or pick)`);
+  }
+  if (clientsOption !== undefined) return usageError(io, `sections ${sub} does not take --clients`);
+  return run(
+    io,
+    'sections',
+    async () => {
+      parseSlug(slugArg);
+      return formatSections(await changeSections(request, deps));
+    },
+    printable,
+  );
+}
+
+/** `specmate references <slug> [add <url> like|dislike [--note <text>] | remove <url> | confirm <url>]` (US-18). */
+async function referencesCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  clientsOption: string | undefined,
+  note: string | undefined,
+): Promise<number> {
+  const [, sub, ...args] = rest;
+  const siteDir = path.resolve(io.cwd, slugArg);
+  if (clientsOption !== undefined) return usageError(io, 'references does not take --clients');
+  if (sub !== 'add' && note !== undefined) return usageError(io, '--note belongs to references add');
+  if (sub === undefined) {
+    if (args.length > 0) return usageError(io, `unexpected arguments: ${rest.join(' ')}`);
+    return run(
+      io,
+      'references',
+      async () => {
+        parseSlug(slugArg);
+        return formatReferences(await showReferences({ siteDir }, deps));
+      },
+      printable,
+    );
+  }
+  let request: ReferencesChangeRequest;
+  switch (sub) {
+    case 'add':
+      if (args.length !== 2)
+        return usageError(io, 'references add needs an address and an opinion: <url> like|dislike');
+      request = {
+        siteDir,
+        action: 'add',
+        url: args[0] as string,
+        opinion: args[1] as string,
+        ...(note === undefined ? {} : { note }),
+      };
+      break;
+    case 'remove':
+    case 'confirm':
+      if (args.length !== 1) return usageError(io, `references ${sub} needs one address`);
+      request = { siteDir, action: sub, url: args[0] as string };
+      break;
+    default:
+      return usageError(io, `unknown references subcommand: ${printable(sub)} (use add, remove or confirm)`);
+  }
+  return run(
+    io,
+    'references',
+    async () => {
+      parseSlug(slugArg);
+      return formatReferences(await changeReferences(request, deps));
+    },
+    printable,
+  );
+}
+
+/** `specmate logo <slug> [file <path> --alt <text> [--dark <path>] | wordmark <text> | quote]` (US-18). */
+async function logoCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  clientsOption: string | undefined,
+  alt: string | undefined,
+  dark: string | undefined,
+): Promise<number> {
+  const [, sub, ...args] = rest;
+  const clients = clientsOption || io.env[CLIENTS_ENV];
+  const siteDir = path.resolve(io.cwd, slugArg);
+  const clientFolder = () => {
+    const root = path.resolve(io.cwd, clients as string);
+    return { clientsRoot: root, clientDir: path.join(root, parseSlug(slugArg)) };
+  };
+  if (sub !== 'file' && (alt !== undefined || dark !== undefined))
+    return usageError(io, '--alt and --dark belong to logo file');
+  if (sub === undefined) {
+    if (args.length > 0) return usageError(io, `unexpected arguments: ${rest.join(' ')}`);
+    return run(
+      io,
+      'logo',
+      async () => {
+        parseSlug(slugArg);
+        return formatLogo(await showLogo({ siteDir, ...(clients ? { client: clientFolder() } : {}) }, deps));
+      },
+      printable,
+    );
+  }
+  if (sub === 'file') {
+    if (args.length !== 1) return usageError(io, 'logo file needs one path: a logo file of the inventory');
+    if (alt === undefined) return usageError(io, 'logo file needs --alt <text>: the alternative text of the logo');
+    if (!clients)
+      return usageError(
+        io,
+        `logo file needs the root of the client folders: pass --clients <dir> or set ${CLIENTS_ENV}`,
+      );
+    return run(
+      io,
+      'logo',
+      async () =>
+        formatLogo(
+          await setLogoFile(
+            { ...clientFolder(), siteDir, light: args[0] as string, alt, ...(dark === undefined ? {} : { dark }) },
+            deps,
+          ),
+        ),
+      printable,
+    );
+  }
+  if (sub !== 'wordmark' && sub !== 'quote')
+    return usageError(io, `unknown logo subcommand: ${printable(sub)} (use file, wordmark or quote)`);
+  if (clientsOption !== undefined) return usageError(io, `logo ${sub} does not take --clients`);
+  if (args.length !== (sub === 'wordmark' ? 1 : 0))
+    return usageError(io, sub === 'wordmark' ? 'logo wordmark needs one text' : 'logo quote takes no arguments');
+  return run(
+    io,
+    'logo',
+    async () => {
+      parseSlug(slugArg);
+      return formatLogo(
+        sub === 'wordmark'
+          ? await setWordmark({ siteDir, text: args[0] as string }, deps)
+          : await setQuote({ siteDir }, deps),
+      );
+    },
+    printable,
+  );
+}
+
 export async function main(argv: readonly string[], io: Io, deps: CliDeps): Promise<number> {
   let parsed: ReturnType<
     typeof parseArgs<{
@@ -278,6 +602,9 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         clients: { type: 'string' };
         file: { type: 'string' };
         confirm: { type: 'boolean' };
+        alt: { type: 'string' };
+        note: { type: 'string' };
+        dark: { type: 'string' };
       };
       allowPositionals: true;
       strict: true;
@@ -293,6 +620,9 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         clients: { type: 'string' },
         file: { type: 'string' },
         confirm: { type: 'boolean' },
+        alt: { type: 'string' },
+        note: { type: 'string' },
+        dark: { type: 'string' },
       },
     });
   } catch (error) {
@@ -303,9 +633,20 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     io.out(USAGE);
     return 0;
   }
-  const slugArg = command === 'profile' ? rest[0] : rest.length === 1 ? rest[0] : undefined;
+  const slugArg =
+    command === 'profile' || command === 'sections' || command === 'logo' || command === 'references'
+      ? rest[0]
+      : rest.length === 1
+        ? rest[0]
+        : undefined;
   if (
-    (command !== 'new' && command !== 'inventory' && command !== 'tokens' && command !== 'profile') ||
+    (command !== 'new' &&
+      command !== 'inventory' &&
+      command !== 'tokens' &&
+      command !== 'profile' &&
+      command !== 'sections' &&
+      command !== 'logo' &&
+      command !== 'references') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -313,9 +654,12 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command === undefined ? 'missing command' : `unexpected arguments: ${parsed.positionals.join(' ')}`,
     );
   }
-  const { clients: clientsOption, file, confirm } = parsed.values;
+  const { clients: clientsOption, file, confirm, alt, dark, note } = parsed.values;
   if (command !== 'tokens' && (file !== undefined || confirm !== undefined))
     return usageError(io, `${command} does not take --file or --confirm`);
+  if (command !== 'logo' && (alt !== undefined || dark !== undefined))
+    return usageError(io, `${command} does not take --alt or --dark`);
+  if (command !== 'references' && note !== undefined) return usageError(io, `${command} does not take --note`);
   if (command === 'new') {
     if (clientsOption !== undefined) return usageError(io, 'new does not take --clients');
     return run(io, 'new', async () => {
@@ -325,6 +669,9 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     });
   }
   if (command === 'profile') return profileCommand(io, deps, rest, slugArg, clientsOption);
+  if (command === 'sections') return sectionsCommand(io, deps, rest, slugArg, clientsOption);
+  if (command === 'logo') return logoCommand(io, deps, rest, slugArg, clientsOption, alt, dark);
+  if (command === 'references') return referencesCommand(io, deps, rest, slugArg, clientsOption, note);
   const clients = clientsOption || io.env[CLIENTS_ENV];
   if (!clients)
     return usageError(

@@ -203,6 +203,14 @@ export function filesOfKind(saved: unknown, kind: Kind): string[] {
     .map((entry) => entry.path);
 }
 
+/** The saved entry of a file of `kind` that is still there, with the hash the inventory took (US-18); fails naming a bad field. */
+export function fileEntry(saved: unknown, kind: Kind, file: string): { path: string; sha256?: string } | undefined {
+  if (!filesOfKind(saved, kind).includes(file)) return undefined;
+  const entries = (saved as { entries: { path: string; sha256?: unknown }[] }).entries;
+  const found = entries.find((entry) => entry.path === file);
+  return found && { path: file, ...(typeof found.sha256 === 'string' ? { sha256: found.sha256 } : {}) };
+}
+
 /**
  * Merges a new scan with the saved inventory (FR-004, FR-005): a kind corrected by hand wins over detection, a file
  * that is no longer there stays as "gone", and the result is sorted and dated nowhere, so equal runs give equal JSON.
