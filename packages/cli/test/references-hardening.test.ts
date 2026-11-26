@@ -56,11 +56,6 @@ describe('the proposed address and quote are checked for hidden characters and s
       { quote: `no me gusta ${hidden}https://otro.com` },
       /\.quote has control or invisible characters/,
     ],
-    [
-      'a quote that looks like a secret',
-      { quote: 'https://otro.com ghp_abcdefghijklmnop' },
-      /\.quote looks like a secret/,
-    ],
   ])('fails the whole proposal naming the field: %s', (_label, over, message) => {
     expect(() => parseProposal({ references: [ref(over)] }, SOURCES)).toThrow(InvalidProposalError);
     expect(() => parseProposal({ references: [ref(over)] }, SOURCES)).toThrow(message);
@@ -75,6 +70,15 @@ describe('the proposed address and quote are checked for hidden characters and s
     expect(proposal.references?.map((r) => r.url)).toEqual(['https://otro.com/']);
     expect(proposal.droppedReferences).toEqual([{ index: 1, source: 'textos/ideas.txt' }]);
     expect(JSON.stringify(proposal)).not.toContain('ghp_');
+  });
+
+  it('drops only the reference whose quote looks like a secret, keeping the rest of the proposal', () => {
+    const secret = ref({ quote: 'me gusta https://otro.com instagram.com/peluqueriaanaoficial2024' });
+    const other = ref({ url: 'https://b.com', quote: 'me gusta https://b.com mucho' });
+    const proposal = parseProposal({ fields: {}, references: [secret, other] }, SOURCES);
+    expect(proposal.references?.map((r) => r.url)).toEqual(['https://b.com/']);
+    expect(proposal.droppedReferences).toEqual([{ index: 0, source: 'textos/ideas.txt' }]);
+    expect(JSON.stringify(proposal)).not.toContain('peluqueriaanaoficial2024');
   });
 
   it('still accepts an ordinary address and quote', () => {
@@ -114,7 +118,9 @@ describe('profile propose and an address that looks like a secret (B3)', () => {
     expect((await fx.step('profile')).fields['business.audience'].value).toBe('familias');
     const urls = (await fx.step('references')).items.map((item: { url: string }) => item.url);
     expect(urls).toEqual(['https://otro.com/']);
-    expect(res.out).toContain('Notice: references[0] (textos/ideas.txt) discarded: the address looks like a secret');
+    expect(res.out).toContain(
+      'Notice: references[0] (textos/ideas.txt) discarded: the address or its quote looks like a secret',
+    );
     expect(res.out).not.toContain('ghp_');
     expect(await fx.raw()).not.toContain('ghp_');
   });

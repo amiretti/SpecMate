@@ -170,7 +170,7 @@ async function proposedReferences(
   deps: ProfileDeps,
 ): Promise<{ step?: ReferencesStep; notices: string[] }> {
   const droppedNotices = (dropped ?? []).map(
-    ({ index, source }) => `references[${index}] (${source}) discarded: the address looks like a secret`,
+    ({ index, source }) => `references[${index}] (${source}) discarded: the address or its quote looks like a secret`,
   );
   if (!proposed || proposed.length === 0) return { notices: droppedNotices };
   const checked = await verifiedReferences(proposed, deps.folder, clientDir);

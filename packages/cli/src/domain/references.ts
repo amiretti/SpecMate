@@ -242,18 +242,18 @@ export function parseProposedReferences(
         `${at}.source`,
         `${JSON.stringify(raw.source)} is not a text, brand manual or prices file of the inventory`,
       );
-    // An address shaped like a secret is dropped alone: not saved and never echoed, so the rest of the proposal stands.
-    if (looksLikeSecret(raw.url)) {
-      dropped.push({ index: i, source: raw.source });
-      return;
-    }
     if (typeof raw.quote !== 'string' || raw.quote.trim() === '')
       throw fail(`${at}.quote`, 'is required: copy the phrase from the file');
     if (length(raw.quote) > maxQuote) throw fail(`${at}.quote`, `is longer than ${maxQuote} characters`);
     // The line breaks of a copied phrase are spacing, not hidden characters: the quote is kept with them collapsed.
     const quote = raw.quote.replace(/\s+/g, ' ').trim();
-    const quoteIssue = textProblem(quote);
-    if (quoteIssue) throw fail(`${at}.quote`, quoteIssue);
+    if (hasUnsafeCharacters(quote)) throw fail(`${at}.quote`, 'has control or invisible characters');
+    // An address or quote shaped like a secret drops that reference alone: not saved and never echoed, so the rest of
+    // the proposal stands (a long ordinary path such as a social profile also matches the shape).
+    if (looksLikeSecret(raw.url) || looksLikeSecret(quote)) {
+      dropped.push({ index: i, source: raw.source });
+      return;
+    }
     kept.push({
       url: new URL(raw.url.trim()).href,
       literal: raw.url.trim(),

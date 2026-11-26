@@ -63,7 +63,7 @@ publicación. Comandos previstos:
   `test/no-network.test.ts` (`test/lib/no-network.ts`). Las referencias que propone el agente (`references` de
   `profile propose`) se guardan `found` solo si la cita contiene la dirección literal, seguida de fin de texto, espacio o
   un cierre (`https://a.com.evil.net/` no avala `https://a.com`), y está en el archivo `.txt`/`.md`; la dirección y la
-  cita no pueden traer caracteres ocultos (se rechaza la propuesta); una dirección con forma de secreto descarta solo esa
+  cita no pueden traer caracteres ocultos (se rechaza la propuesta); una dirección o una cita con forma de secreto descarta solo esa
   referencia, sin guardarla ni mostrarla. Si no se verifica, se descartan con
   aviso (no quedan inferidas), y `profile propose` escribe `steps.profile` y `steps.references` en una sola escritura
   atómica (`RelevamientoStore.writeSteps`) sin pisar una referencia confirmada.
