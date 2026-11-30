@@ -23,3 +23,4 @@ Todas van con test primero (constitución IV). Runner: `npm test -w packages/cli
 
 - L1 — 2026-11-25 "Ok, arranquemos con US-18 entonces"; ruta SDD por zona crítica, aceptada ("dale, avisame cuando esté el borrador").
 - L2 — 2026-11-26 spec aprobada ("dale, aprobala y seguí con el plan"); plan aprobado con la corrección de D7-B ("sí, dale").
+- L3 — 2026-11-30 build y suite entera: exit 0 en 564 s (tools 83/83, CLI 678 + 2 skipped, plantilla 700/701 con 0 fail). Revisión Gentle AI (lentes riesgo y confiabilidad) sobre `93b2ff0..d7d770f`: aprobada y acusada; el rango entero no entró en el presupuesto del revisor. Avisos no bloqueantes: TOCTOU entre `lstat` y `rename` en `node-site-brand.ts:42-49`; renombre después de guardar el paso (`logo-step.ts:144`, el residual de M2); el número negativo enmascarado en `main.ts:604-607` podría verse en un mensaje.
