@@ -216,6 +216,8 @@ export interface Proposal {
   references?: ProposedReference[];
   /** Proposed references dropped because their address looks like a secret (US-18 review, B3). */
   droppedReferences?: DroppedReference[];
+  /** Step 5 as the agent proposed it, unvalidated here: `parseProposedBusiness` checks it (US-19, FR-003). */
+  business?: unknown;
 }
 
 const PROPOSED_KEYS = ['value', 'kind', 'source', 'quote'];
@@ -225,8 +227,8 @@ export function parseProposal(input: unknown, sources: ReadonlySet<string>): Pro
   const fail = (at: string, problem: string) => new InvalidProposalError(`proposal${at} ${problem}`);
   if (!isRecord(input)) throw fail('', 'must be an object');
   for (const key of Object.keys(input))
-    if (key !== 'fields' && key !== 'samples' && key !== 'references')
-      throw fail(`.${key}`, 'is not a known key (allowed: fields, samples, references)');
+    if (key !== 'fields' && key !== 'samples' && key !== 'references' && key !== 'business')
+      throw fail(`.${key}`, 'is not a known key (allowed: fields, samples, references, business)');
   const fields: Proposal['fields'] = {};
   const given = input.fields ?? {};
   if (!isRecord(given)) throw fail('.fields', 'must be an object');
@@ -260,6 +262,7 @@ export function parseProposal(input: unknown, sources: ReadonlySet<string>): Pro
     };
   }
   const proposal: Proposal = { fields };
+  if (input.business !== undefined) proposal.business = input.business;
   if (input.samples !== undefined) {
     if (!isRecord(input.samples)) throw fail('.samples', 'must be an object');
     for (const key of Object.keys(input.samples))

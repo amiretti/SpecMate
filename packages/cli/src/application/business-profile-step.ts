@@ -2,9 +2,17 @@
 // Harvi confirms, corrects or delegates. No model is called here: the proposal arrives as text and is validated whole
 // before anything is saved, and the quote of each found value is checked against the client's file (principle V).
 import {
+  type BusinessCandidate,
+  type DataField,
+  mergeProposedBusiness,
+  parseBusinessStep,
+  parseProposedBusiness,
+} from '../domain/business-data.ts';
+import {
   type Candidate,
   confirmField,
   type FieldName,
+  InvalidProposalError,
   mergeProposal,
   type Profile,
   type ProposedField,
@@ -15,7 +23,7 @@ import {
 } from '../domain/business-profile.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { extension, filesOfKind } from '../domain/inventory.ts';
-import { quoteIn } from '../domain/quote.ts';
+import { MAX_QUOTE, quoteIn } from '../domain/quote.ts';
 import {
   type DroppedReference,
   mergeProposedReferences,
@@ -80,8 +88,8 @@ async function quoteProblem(
 
 /** The datum as it will be saved: found only when the quote is in a text file of the client, inferred otherwise. */
 async function verified(
-  name: FieldName,
-  field: ProposedField,
+  name: string,
+  field: Pick<ProposedField, 'kind' | 'source' | 'quote'> & { value: string },
   folder: InventoryDeps['folder'],
   clientDir: string,
 ): Promise<{ candidate: Candidate; notice?: string }> {
@@ -135,6 +143,15 @@ export async function proposeProfile(request: ProposeRequest, deps: ProfileDeps)
     throw new SpecmateError(`the proposal is not valid JSON: ${(error as Error).message}`);
   }
   const proposal = parseProposal(given, sources);
+  const proposedBusiness =
+    proposal.business === undefined
+      ? undefined
+      : parseProposedBusiness(
+          proposal.business,
+          sources,
+          MAX_QUOTE,
+          (at, problem) => new InvalidProposalError(`proposal${at} ${problem}`),
+        );
   const saved = parseProfileStep(await relevamiento.readStep(siteDir, 'profile'));
   const candidates: Partial<Record<FieldName, Candidate>> = {};
   const notices: string[] = [];
@@ -151,14 +168,43 @@ export async function proposeProfile(request: ProposeRequest, deps: ProfileDeps)
     clientDir,
     deps,
   );
-  if (references.step) await relevamiento.writeSteps(siteDir, { profile: merged.profile, references: references.step });
-  else await relevamiento.writeStep(siteDir, 'profile', merged.profile);
+  const business = proposedBusiness ? await businessFrom(proposedBusiness, siteDir, clientDir, deps) : undefined;
+  await relevamiento.writeSteps(siteDir, {
+    profile: merged.profile,
+    ...(references.step ? { references: references.step } : {}),
+    ...(business ? { business: business.step } : {}),
+  });
   return {
     profile: merged.profile,
-    notices: [...notices, ...merged.notices, ...references.notices],
+    notices: [...notices, ...merged.notices, ...references.notices, ...(business?.notices ?? [])],
     file,
     saved: true,
   };
+}
+
+/** Step 5 as proposed, each quote verified, merged into what is saved without touching a confirmed value (FR-003). */
+async function businessFrom(
+  proposed: ReturnType<typeof parseProposedBusiness>,
+  siteDir: string,
+  clientDir: string,
+  deps: ProfileDeps,
+) {
+  const candidates: Partial<Record<DataField, BusinessCandidate>> = {};
+  const notices: string[] = [];
+  for (const [name, field] of Object.entries(proposed) as [DataField, NonNullable<(typeof proposed)[DataField]>][]) {
+    const checked = await verified(name, { ...field, value: '' }, deps.folder, clientDir);
+    const { state, source, quote } = checked.candidate;
+    candidates[name] = {
+      value: field.value,
+      state,
+      source: source ?? field.source,
+      ...(quote === undefined ? {} : { quote }),
+    };
+    if (checked.notice) notices.push(checked.notice);
+  }
+  const saved = parseBusinessStep(await deps.relevamiento.readStep(siteDir, 'business'));
+  const merged = mergeProposedBusiness(saved, candidates);
+  return { step: merged.business, notices: [...notices, ...merged.notices] };
 }
 
 /** The step of references to write with the profile, when the proposal changes it (plan decision 9). */

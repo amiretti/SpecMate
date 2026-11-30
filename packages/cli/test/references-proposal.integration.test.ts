@@ -187,7 +187,7 @@ describe('a proposal without references, as in US-17', () => {
     await setup();
     const res = propose({ nope: 1 });
     expect(res.status).toBe(1);
-    expect(res.err).toContain('proposal.nope is not a known key (allowed: fields, samples, references)');
+    expect(res.err).toContain('proposal.nope is not a known key (allowed: fields, samples, references, business)');
     const help = fx.run(['--help']);
     expect(help.out).toContain('samples and references');
   });
