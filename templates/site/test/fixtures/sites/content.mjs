@@ -1,5 +1,5 @@
 // FICTITIOUS fixture (US-14 AC-2, AC-7): the address example plus two free sections (text and list), a logo for
-// light and dark backgrounds, and unconfirmed optional data (an hours entry, a profile, a free section) that must
+// light and dark backgrounds, a confirmed credential (US-19 D4-A), and unconfirmed optional data (an hours entry, a profile, a free section) that must
 // not reach the HTML nor the JSON-LD. The section texts carry markup that must come out escaped.
 import { readExample } from '../../lib/build.mjs';
 
@@ -15,7 +15,9 @@ export const CONTENT = {
     dark: 'src/assets/brand/logo-oscuro.svg',
     alt: 'Logo inventado de la panadería',
   },
+  credential: { label: 'Matrícula profesional', value: 'MP 0000 <b>inventada</b>' },
   unconfirmed: {
+    credential: { label: 'Registro sin confirmar', value: 'RS 9999' },
     hours: { label: 'Feriados', days: ['Sunday'], opens: '09:00', closes: '12:00' },
     profile: 'https://social-cuatro.example/no-confirmado',
     section: { id: 'promociones', title: 'Promociones sin confirmar', body: 'Texto que no debe publicarse.' },
@@ -28,6 +30,10 @@ data.brief.sections = [
   { ...CONTENT.unconfirmed.section, source: 'fixture: borrador' },
 ];
 data.brief.logo = { ...CONTENT.logo, source: 'fixture', confirmedBy: CONFIRMED };
+data.brief.credentials = [
+  { ...CONTENT.credential, source: 'fixture', confirmedBy: CONFIRMED },
+  { ...CONTENT.unconfirmed.credential, source: 'fixture: borrador' },
+];
 data.brief.hours.push({ ...CONTENT.unconfirmed.hours, source: 'fixture: borrador' });
 data.brief.profiles.push({ url: CONTENT.unconfirmed.profile, source: 'fixture: borrador' });
 export default data;

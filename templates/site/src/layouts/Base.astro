@@ -64,6 +64,7 @@ const sections = [
     <footer class="site-footer">
       <div class="container">
         <p>{site.name}</p>
+        {site.credentials.map((c) => <p>{c.label}: {c.value}</p>)}
       </div>
     </footer>
   </body>

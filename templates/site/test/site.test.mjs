@@ -597,3 +597,43 @@ describe('display helpers', () => {
     assert.equal(directionsUrl({}), undefined);
   });
 });
+
+describe('credentials (US-19 D4-A)', () => {
+  const credential = (extra) => ({
+    label: 'Matrícula profesional',
+    value: 'MP 0000',
+    source: 's',
+    confirmedBy: CONFIRMED,
+    ...extra,
+  });
+  it('keeps a confirmed credential with its label and value', () => {
+    const d = base();
+    d.brief.credentials = [credential()];
+    assert.deepEqual(parse(d).credentials, [{ label: 'Matrícula profesional', value: 'MP 0000' }]);
+  });
+  it('drops a credential without confirmedBy', () => {
+    const d = base();
+    d.brief.credentials = [credential({ confirmedBy: undefined })];
+    assert.deepEqual(parse(d).credentials, []);
+  });
+  it('is optional: a brief without credentials parses to an empty list', () => {
+    assert.deepEqual(parse(base()).credentials, []);
+  });
+  for (const [what, extra, name] of [
+    ['an unknown key', { extra: 'x' }, 'brief.credentials[0].extra'],
+    ['an empty value', { value: '' }, 'brief.credentials[0].value'],
+    ['a missing label', { label: undefined }, 'brief.credentials[0].label'],
+    ['a missing source', { source: undefined }, 'brief.credentials[0].source'],
+  ]) {
+    it(`fails naming the field for ${what}`, () => {
+      throwsNaming((d) => {
+        d.brief.credentials = [credential(extra)];
+      }, name);
+    });
+  }
+  it('fails naming the key when credentials is not a list', () => {
+    throwsNaming((d) => {
+      d.brief.credentials = { label: 'x' };
+    }, 'brief.credentials');
+  });
+});

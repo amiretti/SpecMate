@@ -10,7 +10,7 @@ import { after, before, describe, it } from 'node:test';
 import { CONTENT } from './fixtures/sites/content.mjs';
 import { SMALL } from './fixtures/sites/small.mjs';
 import { buildSite, FIXTURES, readExample, readPages } from './lib/build.mjs';
-import { schemaOf, tags, visibleText } from './lib/html.mjs';
+import { element, schemaOf, tags, visibleText } from './lib/html.mjs';
 
 const home = async (out) => (await readPages(out)).find((p) => p.rel === 'index.html').html;
 const contactLinks = (html) =>
@@ -137,5 +137,16 @@ describe('free sections and logo (FR-007, FR-008, FR-012, AC-7)', () => {
   it('without a logo there is no image in the header', async () => {
     const header = (await home(FIXTURES.small.out)).match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '';
     assert.equal(tags(header, 'img').length, 0);
+  });
+});
+
+describe('credentials render as escaped text in the footer (US-19 D4-A)', () => {
+  it('a confirmed credential is in the footer, escaped; an unconfirmed one is absent', async () => {
+    const html = await home(FIXTURES.content.out);
+    const footer = element(html, 'footer') ?? '';
+    assert.ok(footer.includes(CONTENT.credential.label), 'label in the footer');
+    assert.ok(footer.includes('MP 0000 &lt;b&gt;inventada&lt;/b&gt;'), 'value shown as escaped text');
+    assert.equal(footer.includes('<b>inventada</b>'), false, 'markup must come out escaped');
+    assert.equal(html.includes(CONTENT.unconfirmed.credential.value), false);
   });
 });
