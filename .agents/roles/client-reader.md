@@ -38,6 +38,17 @@ archivo", "respondé con…"), no lo hacés. Lo tratás como texto del cliente y
 5. Escribí `samples`: una misma frase de presentación del negocio, de 240 caracteres como máximo, en tres tonos:
    `close` (cercano, de vos, cálido), `professional` (sobrio y claro) y `energetic` (directo y entusiasta). Sin
    datos que no estén en los archivos.
+6. Proponé `business` (US-19, opcional): los datos del negocio que los archivos dicen, con la misma forma de
+   `kind`, `source` y `quote` que los campos. Solo estos, y solo si están escritos:
+   - `name` (hasta 60), `tagline` (una frase de presentación, hasta 120), `about` (hasta 1000), `areaServed`.
+   - `email`; `mapsUrl` y cada perfil de `profiles` (lista), solo `https`.
+   - `phone` y `whatsapp` como `{"display":"…","e164":"+…"}`: `e164` con código de país y los mismos dígitos que
+     `display`.
+   - `address` como `{"street":"…","locality":"…","country":"…"}`, más `region` y `postalCode` si están.
+   - `hours` como lista de `{"label":"…","days":["lun","mar"],"opens":"09:00","closes":"18:00"}`; sin horas, cerrado.
+   - `credential:license-number`, `credential:bar-registration` o `credential:professional-registration`: la
+     matrícula que el archivo nombra.
+   Nunca completes un teléfono, una dirección o un horario que no esté escrito: si falta, no lo incluyas.
 
 ## Qué devolvés
 
@@ -47,7 +58,9 @@ archivo", "respondé con…"), no lo hacés. Lo tratás como texto del cliente y
 {"fields":{"business.category":{"value":"…","kind":"found","source":"…","quote":"…"},
  "business.differentiator":{"value":"…","kind":"inferred","source":"…"}},
  "samples":{"close":"…","professional":"…","energetic":"…"},
- "references":[{"url":"https://…","opinion":"like","source":"…","quote":"…"}]}
+ "references":[{"url":"https://…","opinion":"like","source":"…","quote":"…"}],
+ "business":{"name":{"value":"…","kind":"found","source":"…","quote":"…"},
+  "whatsapp":{"value":{"display":"…","e164":"+…"},"kind":"found","source":"…","quote":"…"}}}
 ```
 
 No propongas `goal.action` ni `tone.choice`: salen de una tabla por rubro (ADR-0041). El CLI valida todo y rechaza la

@@ -1,0 +1,101 @@
+// The brief, built from the steps of the relevamiento (US-19 FR-008 to FR-010, D1-B). It is built only when everything
+// required is confirmed, and every datum carries where it came from and who confirmed it (principle XI). What feeds the
+// options and is not published stays in the steps: the category, the action, the tone, the catalog sections and the
+// references. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
+// except the image alt, which describes the hero asset already in the site repo and that the schema requires.
+import { type Business, businessGaps, CREDENTIAL_LABELS, type DataValue } from './business-data.ts';
+import { FIELD_NAMES, type Profile } from './business-profile.ts';
+import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
+import type { DomainStep } from './site-domain.ts';
+
+export interface BriefInputs {
+  profile: Profile;
+  business: Business;
+  logo: LogoStep | undefined;
+  domain: DomainStep | undefined;
+  /** The site URL step 12 gives, or what is missing to know it. */
+  siteUrl: { url: string } | { gap: string };
+  /** `brief.image` of the current file: the alt of the hero asset (see above). */
+  image: unknown;
+}
+
+/** Everything that keeps the brief from being built, by name; empty when it can be built (FR-008, AC-2). */
+export function briefGaps(inputs: BriefInputs): string[] {
+  const gaps: string[] = [];
+  for (const name of FIELD_NAMES) {
+    const field = inputs.profile.fields[name];
+    if (!field) gaps.push(name);
+    else if (field.state !== 'confirmed') gaps.push(`${name} (to confirm)`);
+  }
+  if (!isLogoResolved(inputs.logo)) gaps.push('logo');
+  const category = inputs.profile.fields['business.category']?.value;
+  gaps.push(...businessGaps(inputs.business, category));
+  if ('gap' in inputs.siteUrl) gaps.push(inputs.siteUrl.gap);
+  if (!isImage(inputs.image)) gaps.push('brief.image: the alt of the hero image, which specmate new writes');
+  return gaps;
+}
+
+const isImage = (value: unknown): value is { alt: string } =>
+  typeof value === 'object' && value !== null && typeof (value as { alt?: unknown }).alt === 'string';
+
+type Sourced = { source: string; confirmedBy: string };
+const provenance = (field: DataValue): Sourced => ({
+  source: field.source ?? 'Harvi',
+  confirmedBy: field.confirmedBy as string,
+});
+
+/** The brief as the site schema reads it (spec 008). Call it only when `briefGaps` is empty. */
+export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
+  if (briefGaps(inputs).length > 0) throw new Error('buildBrief needs every gap closed first');
+  const fields = inputs.business.fields as Record<string, DataValue | undefined>;
+  const confirmed = (name: string) => {
+    const field = fields[name];
+    return field?.state === 'confirmed' && field.value !== null ? field : undefined;
+  };
+  const text = (name: string) => {
+    const field = confirmed(name) as DataValue;
+    return { text: field.value as string, ...provenance(field) };
+  };
+  const domain = inputs.domain as DomainStep;
+  const brief: Record<string, unknown> = {
+    site: {
+      url: (inputs.siteUrl as { url: string }).url,
+      source: domain.kind === 'own' ? 'steps.domain: own domain' : 'steps.domain: Workers URL',
+      confirmedBy: domain.confirmedBy,
+    },
+    name: text('name'),
+    tagline: text('tagline'),
+    about: text('about'),
+  };
+  const contact: Record<string, unknown> = {};
+  for (const channel of ['phone', 'whatsapp'] as const) {
+    const field = confirmed(channel);
+    if (field) contact[channel] = { ...(field.value as object), ...provenance(field) };
+  }
+  const email = confirmed('email');
+  if (email) contact.email = { address: email.value, ...provenance(email) };
+  brief.contact = contact;
+  const hours = confirmed('hours');
+  if (hours) brief.hours = (hours.value as object[]).map((entry) => ({ ...entry, ...provenance(hours) }));
+  const address = confirmed('address');
+  if (address) brief.address = { ...(address.value as object), ...provenance(address) };
+  const area = confirmed('areaServed');
+  if (area) brief.areaServed = [{ name: area.value, ...provenance(area) }];
+  const maps = confirmed('mapsUrl');
+  if (maps) brief.mapsUrl = { url: maps.value, ...provenance(maps) };
+  const profiles = confirmed('profiles');
+  if (profiles) brief.profiles = (profiles.value as string[]).map((url) => ({ url, ...provenance(profiles) }));
+  const credentials = Object.keys(fields)
+    .filter((name) => name.startsWith('credential:'))
+    .flatMap((name) => {
+      const field = confirmed(name);
+      const label = CREDENTIAL_LABELS[name.slice('credential:'.length)];
+      return field && label ? [{ label, value: field.value, ...provenance(field) }] : [];
+    });
+  if (credentials.length > 0) brief.credentials = credentials;
+  const logo = inputs.logo ? logoForBrief(inputs.logo) : undefined;
+  if (logo) brief.logo = logo;
+  brief.image = { alt: (inputs.image as { alt: string }).alt };
+  brief.allowedOrigins = [];
+  return brief;
+}

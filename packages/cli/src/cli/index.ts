@@ -6,6 +6,7 @@ import { nodeClientFolder } from '../infrastructure/node-client-folder.ts';
 import { nodeFileSystem } from '../infrastructure/node-file-system.ts';
 import { nodeRelevamientoStore } from '../infrastructure/node-relevamiento-store.ts';
 import { nodeSiteBrand } from '../infrastructure/node-site-brand.ts';
+import { nodeSiteBrief } from '../infrastructure/node-site-brief.ts';
 import { nodeSiteTokens } from '../infrastructure/node-site-tokens.ts';
 import { templateSourceFrom } from '../infrastructure/template-source.ts';
 import { main } from './main.ts';
@@ -41,6 +42,7 @@ process.exitCode = await main(
     folder: nodeClientFolder,
     relevamiento: nodeRelevamientoStore,
     siteTokens: nodeSiteTokens,
+    siteBrief: nodeSiteBrief,
     brand: nodeSiteBrand,
     now: () => new Date(),
     // templates/site lives two levels below the SpecMate repo root.

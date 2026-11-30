@@ -1,0 +1,179 @@
+// Rules (US-19 FR-008 to FR-011 · AC-2, AC-3, AC-7, AC-8, AC-9, AC-10; plan decisions 2, 3 and 5): `specmate brief <slug>`
+// run as a real process. The brief is built from steps only when everything required is confirmed; otherwise nothing
+// is written and every gap is named. The logo copies must still hash as recorded. The result passes the site's own
+// parseRelevamiento (copied from the template, as specmate new does), carries a source and confirmedBy per datum, and
+// never holds the references, the category, the action, the tone or the catalog sections. Clients are invented.
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type FakeFile, type Fixture, makeFixture, SLUG, specmate } from './lib/client-fixture.ts';
+
+const TEMPLATE_SITE = fileURLToPath(new URL('../../../templates/site/src/lib/site.ts', import.meta.url));
+const { parseRelevamiento } = (await import(pathToFileURL(TEMPLATE_SITE).href)) as {
+  parseRelevamiento: (input: unknown, options: { root: string }) => Record<string, unknown>;
+};
+const BY = 'Harvi, fixture, 2026-12-01';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+const IMAGE = { alt: 'Ilustración inventada de la vidriera' };
+
+const ok = (value: unknown, source = 'Harvi') => ({
+  state: 'confirmed',
+  value,
+  source,
+  confirmedBy: BY,
+  delegated: false,
+});
+const profile = (category: string) => ({
+  version: 1,
+  fields: {
+    'business.category': ok(category, 'textos/a.txt'),
+    'business.differentiator': ok('Atención sin turno', 'textos/a.txt'),
+    'business.audience': ok('Vecinos del barrio', 'textos/a.txt'),
+    'goal.action': ok('whatsapp', 'table'),
+    'tone.choice': ok('close', 'table'),
+  },
+});
+const business = (extra: Record<string, unknown> = {}) => ({
+  version: 1,
+  fields: {
+    name: ok('Peluquería Inventada'),
+    tagline: ok('Cortes cerca tuyo'),
+    about: ok('Una peluquería de barrio inventada para los tests.'),
+    whatsapp: ok({ display: '+54 351 555-0100', e164: '+543515550100' }),
+    hours: ok([{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00' }]),
+    profiles: ok(['https://social.example/inventada']),
+    ...extra,
+  },
+});
+const ALL = {
+  profile: profile('peluqueria'),
+  business: business(),
+  logo: { version: 1, resolution: 'wordmark', text: 'Peluquería Inventada', confirmedBy: BY },
+  domain: { version: 1, kind: 'workers', confirmedBy: BY },
+  sections: { version: 1, category: 'peluqueria', sections: [] },
+  references: {
+    version: 1,
+    items: [{ url: 'https://lindo.example/', opinion: 'like', state: 'confirmed', confirmedBy: BY }],
+  },
+};
+
+let fx: Fixture;
+afterEach(async () => {
+  await fx?.cleanup();
+});
+
+/** A site with the template's validator and a brief that, like the one `specmate new` writes, carries the image alt. */
+async function setup(steps: Record<string, unknown>, files: Record<string, FakeFile> = {}) {
+  fx = await makeFixture(files, steps);
+  await mkdir(path.join(fx.site, 'src', 'lib'), { recursive: true });
+  await copyFile(TEMPLATE_SITE, path.join(fx.site, 'src', 'lib', 'site.ts'));
+  const json = await fx.json();
+  json.brief = { exampleNotice: 'Ejemplo inventado', image: IMAGE };
+  await writeFile(path.join(fx.site, 'relevamiento.json'), `${JSON.stringify(json, null, 2)}\n`);
+  return fx;
+}
+const brief = (args: string[] = [], subdomain = 'cuenta-inventada') =>
+  specmate(['brief', SLUG, ...args], fx.sites, undefined, { SPECMATE_WORKERS_SUBDOMAIN: subdomain });
+
+describe('gaps: nothing is written and each one is named (FR-008, AC-2)', () => {
+  it('with no step done, --check and brief exit 1 listing the gaps, and the file is unchanged', async () => {
+    await setup({});
+    const before = await fx.raw();
+    for (const args of [['--check'], []]) {
+      const res = brief(args);
+      expect(res.status).toBe(1);
+      for (const gap of ['business.category', 'logo', 'name', 'a contact channel', 'domain'])
+        expect(res.err + res.out).toContain(gap);
+    }
+    expect(await fx.raw()).toBe(before);
+  });
+
+  it('one unconfirmed datum is enough to stop it (SC-002)', async () => {
+    await setup({
+      ...ALL,
+      business: business({ email: { state: 'found', value: 'hola@inventada.example', source: 'Harvi' } }),
+    });
+    const before = await fx.raw();
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err + res.out).toContain('email (to confirm)');
+    expect(await fx.raw()).toBe(before);
+  });
+
+  it('without the Workers subdomain the site URL is a gap (AC-10)', async () => {
+    await setup(ALL);
+    const res = brief([], '');
+    expect(res.status).toBe(1);
+    expect(res.err + res.out).toContain('SPECMATE_WORKERS_SUBDOMAIN');
+  });
+});
+
+describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', () => {
+  it('passes the site validator, carries provenance, and leaves out what is not published', async () => {
+    await setup({
+      ...ALL,
+      profile: profile('psicologia'),
+      business: business({ 'credential:license-number': ok('MP 0000') }),
+    });
+    const res = brief();
+    expect(res.status).toBe(0);
+    const json = await fx.json();
+    const site = parseRelevamiento(json, { root: fx.site });
+    expect(site.url).toBe('https://cliente-inventado.cuenta-inventada.workers.dev');
+    expect(site.name).toBe('Peluquería Inventada');
+    expect(site.credentials).toEqual([{ label: 'Matrícula profesional', value: 'MP 0000' }]);
+    expect(site.contact).toEqual({ whatsapp: { display: '+54 351 555-0100', e164: '+543515550100' } });
+    const written = json.brief as Record<string, unknown>;
+    expect(written.name).toEqual({ text: 'Peluquería Inventada', source: 'Harvi', confirmedBy: BY });
+    expect(written.image).toEqual(IMAGE);
+    expect(written.exampleNotice).toBeUndefined();
+    const text = JSON.stringify(written);
+    // Neither the references nor steps 2 to 4 (category, differentiator, audience, action, tone) are published (D1-B).
+    for (const absent of ['lindo.example', 'psicologia', 'Atención sin turno', 'Vecinos del barrio', '"close"'])
+      expect(text, absent).not.toContain(absent);
+    expect(written).not.toHaveProperty('sections');
+    expect(json.steps.references).toEqual(ALL.references);
+    expect(brief(['--check']).status).toBe(0);
+  });
+
+  it('an own domain gives its origin', async () => {
+    await setup({
+      ...ALL,
+      domain: { version: 1, kind: 'own', origin: 'https://inventada.example', dns: 'client', confirmedBy: BY },
+    });
+    expect(brief([], '').status).toBe(0);
+    expect(((await fx.json()).brief as { site: { url: string } }).site.url).toBe('https://inventada.example');
+  });
+});
+
+describe('the logo copies must still hash as recorded (FR-009, AC-7)', () => {
+  it('a logo file passes; once its copy changes, the brief is not written and the file is named', async () => {
+    await setup({ ...ALL, logo: undefined }, { 'logos/logo.svg': { kind: 'logo', content: SVG } });
+    const pick = fx.run(['logo', SLUG, 'file', '1', '--alt', 'Logo inventado', ...fx.clients()]);
+    expect(pick.status).toBe(0);
+    expect(brief().status).toBe(0);
+    expect(((await fx.json()).brief as { logo: unknown }).logo).toMatchObject({
+      light: 'src/assets/brand/logo-claro.svg',
+    });
+    const copy = path.join(fx.site, 'src', 'assets', 'brand', 'logo-claro.svg');
+    await writeFile(copy, `${SVG}\n<!-- changed -->`);
+    const before = await fx.raw();
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('src/assets/brand/logo-claro.svg');
+    expect(await fx.raw()).toBe(before);
+    expect(await readFile(copy, 'utf8')).toContain('changed');
+  });
+});
+
+describe('changing a datum after the brief (AC-9)', () => {
+  it('turns --check back to 1 until it is confirmed again', async () => {
+    await setup(ALL);
+    expect(brief().status).toBe(0);
+    expect(fx.run(['data', SLUG, 'set', 'name', 'Otro Nombre']).status).toBe(0);
+    const res = brief(['--check']);
+    expect(res.status).toBe(1);
+    expect(res.err + res.out).toContain('name (to confirm)');
+  });
+});

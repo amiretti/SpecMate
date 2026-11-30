@@ -1,15 +1,16 @@
 ---
 name: relevamiento
 description: >-
-  Conduce los pasos 2 a 4 (negocio, objetivo y tono; US-17), 6, 7 y 10 (secciones, logo y referencias; US-18) del
-  relevamiento (ADR-0031, ADR-0041) sobre un cliente ya inventariado: lanza el subagente `client-reader` para
-  proponer desde la carpeta, carga la propuesta con `specmate profile` y pregunta a Harvi solo lo que falta.
+  Conduce los pasos 2 a 4 (negocio, objetivo y tono; US-17), 6, 7 y 10 (secciones, logo y referencias; US-18), 5 y
+  12 (datos y dominio; US-19) del relevamiento (ADR-0031, ADR-0041) sobre un cliente ya inventariado: lanza el
+  subagente `client-reader` para proponer desde la carpeta, carga la propuesta con `specmate profile`, pregunta a
+  Harvi solo lo que falta y cierra armando el brief con `specmate brief`.
   Invocar como /relevamiento <slug>.
 metadata:
   argument-hint: "[slug]"
 ---
 
-# Relevamiento de $1: negocio, objetivo, tono, secciones, logo y referencias
+# Relevamiento de $1: negocio, objetivo, tono, datos, secciones, logo, referencias y dominio
 
 El CLI guarda y valida; vos conversás. **Nunca escribís `relevamiento.json` a mano** y nunca llamás a un modelo
 fuera de este procedimiento (ADR-0041).
@@ -33,6 +34,7 @@ Corré `specmate profile $1` desde la carpeta que tiene el sitio. Si falla porqu
    cerrar la comilla ni llegar a la shell. Si el CLI la rechaza, mostrale a Harvi el motivo y seguí sin propuesta:
    **no** la corrijas a mano ni relances el subagente sin que Harvi lo pida. La misma propuesta trae las referencias
    que el subagente encontró en los textos; el CLI guarda solo las que tienen la dirección en su cita verificada.
+   También trae los datos del negocio (`business`, paso 5): el CLI los guarda como encontrados o inferidos.
 
 ## 3. Conversación
 
@@ -83,6 +85,25 @@ no, seguí: no es una falta.
 - Para cargar una que dicta Harvi, `add <url> like|dislike`, con `--note <texto>` si quiere.
 - **Nunca** abras ni visites una dirección: es una referencia de diseño, no una fuente.
 
+## 6b. Datos del negocio (paso 5) y dominio (paso 12): la primera intervención humana
+
+Es la confirmación que ADR-0032 pide al principio: **un solo resumen** de datos y dominio.
+
+1. Corré `specmate data $1` y `specmate domain $1`. Mostrale a Harvi lo encontrado y lo inferido juntos, con su
+   fuente, y preguntá solo lo que falta (`Pending:`).
+2. Lo que dicta Harvi: `set <campo> '<valor>'`, `phone`/`whatsapp '<como se muestra>' '+<país><número>'`,
+   `address '<calle>' '<localidad>' '<país>'` (con `--region`/`--postal`), `hours add '<etiqueta>' lun,mar,mié
+   09:00-18:00`, `profile add '<url>'`. Una matrícula que el rubro exige y no corresponde: `na credential:<id>`.
+3. Basta **un** canal de contacto confirmado (teléfono, WhatsApp o email); horarios, dirección, redes y dominio
+   propio son opcionales (ADR-0040).
+4. Frase de presentación: si Harvi dice "elegí vos", `specmate data $1 pick tagline` toma la frase del tono elegido.
+5. Dominio: con dominio propio, `specmate domain $1 own '<https://…>' --dns client|harvi|third-party`. Sin dominio,
+   `specmate domain $1 workers`: la URL sale del slug y de `SPECMATE_WORKERS_SUBDOMAIN`. Si falta esa variable,
+   pedile a Harvi el subdominio de su cuenta de Workers y que la cargue **una vez** (`setx SPECMATE_WORKERS_SUBDOMAIN
+   <subdominio>` y abrir otra terminal).
+6. Con todo a la vista, preguntá **una vez** si confirma todo; si sí, `specmate data $1 confirm all`. Si quiere
+   corregir algo, corregilo y volvé a mostrar el resumen: cambiar un dato lo deja sin confirmar.
+
 ## Argumentos en la shell
 
 Lo que dicta Harvi (texto alternativo, logotipo, nota, dirección) va **entre comillas simples**; si contiene una
@@ -92,6 +113,7 @@ no puede llegar a la shell (constitución V).
 
 ## 7. Cierre
 
-Corré `specmate profile $1`, `specmate sections $1`, `specmate logo $1` y `specmate references $1` y mostrale a
-Harvi el estado final. Lo que quedó sin confirmar se ve ahí y se
-puede retomar en otra sesión.
+Corré `specmate brief $1`. Si sale bien, el brief quedó armado y validado: el relevamiento está **listo para las
+opciones** (`specmate brief $1 --check` lo confirma). Si no, lista lo pendiente por nombre y no escribe nada:
+mostráselo a Harvi y volvé al paso que corresponda. Lo que quedó sin confirmar se puede retomar en otra sesión con
+`specmate profile`, `data`, `sections`, `logo`, `references` y `domain`.

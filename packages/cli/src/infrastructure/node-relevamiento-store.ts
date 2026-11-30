@@ -47,19 +47,35 @@ export const nodeRelevamientoStore: RelevamientoStore = {
     await this.writeSteps(siteDir, { [name]: value });
   },
 
+  async readBrief(siteDir) {
+    return (await load(path.join(siteDir, FILE))).json.brief;
+  },
+
+  async writeBrief(siteDir, brief) {
+    const file = path.join(siteDir, FILE);
+    const { json } = await load(file);
+    json.brief = brief;
+    await replace(siteDir, file, json);
+  },
+
   async writeSteps(siteDir, values) {
     const file = path.join(siteDir, FILE);
     const { json, steps } = await load(file);
     const target = steps ?? {};
     for (const [name, value] of Object.entries(values)) target[name] = value;
     if (!steps) json.steps = target;
-    const temp = path.join(siteDir, `.${FILE}.tmp-${randomBytes(6).toString('hex')}`);
-    try {
-      await writeFile(temp, `${JSON.stringify(json, null, 2)}\n`, { flag: 'wx' });
-      await rename(temp, file);
-    } catch (error) {
-      await rm(temp, { force: true });
-      throw error;
-    }
+    await replace(siteDir, file, json);
   },
 };
+
+/** Writes the whole file through a temp file in the same folder and a rename. */
+async function replace(siteDir: string, file: string, json: Record<string, unknown>): Promise<void> {
+  const temp = path.join(siteDir, `.${FILE}.tmp-${randomBytes(6).toString('hex')}`);
+  try {
+    await writeFile(temp, `${JSON.stringify(json, null, 2)}\n`, { flag: 'wx' });
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+}

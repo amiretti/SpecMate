@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyClientTokens, type TokensDeps, type TokensResult } from '../application/apply-client-tokens.ts';
+import { type BriefDeps, type BriefResult, siteBrief } from '../application/brief-step.ts';
 import {
   changeData,
   type DataChange,
@@ -70,6 +71,7 @@ export const USAGE = `Usage: specmate new <slug>
                      [--region <r>] [--postal <code>] | hours add <label> <days> [<opens>-<closes>] | hours clear |
                      profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
        specmate domain <slug> [own <origin> --dns client|harvi|third-party | workers]
+       specmate brief <slug> [--check]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
@@ -141,6 +143,13 @@ domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/
            own <origin> --dns client|harvi|third-party   an own domain: https, the origin only; who runs its DNS
            workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
                      <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
+brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only when everything is confirmed: steps 2
+           to 4, the logo, the business data and the domain. The category, the action, the tone, the sections and the
+           references stay in the steps and are not published. The logo copies must still be the files steps.logo
+           recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
+           written and every gap is named (exit 1).
+           --check   writes nothing: exit 0 when the relevamiento is ready for the options (nothing pending and the
+                     saved brief is the one the steps give), exit 1 otherwise
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -160,7 +169,8 @@ export type CliDeps = CreateClientRepoDeps &
   LogoDeps &
   ReferencesDeps &
   DataDeps &
-  DomainDeps;
+  DomainDeps &
+  BriefDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -773,6 +783,15 @@ async function dataCommand(
   );
 }
 
+export function formatBrief({ ready, gaps, written, file }: BriefResult, check: boolean): string {
+  const lines = [`Brief of ${file}`];
+  if (written) lines.push(`Written: the brief in ${file}`);
+  lines.push(ready ? 'Ready for the options' : 'Not ready for the options');
+  if (gaps.length > 0) lines.push(`Pending: ${gaps.join(', ')}`);
+  if (!ready && !check) lines.push('Nothing was written');
+  return lines.map(printable).join('\n');
+}
+
 export function formatDomain({ step, site, file, saved }: DomainResult): string {
   const lines = [`Step 12 · domain in ${file}`];
   if (!step) lines.push('  missing: domain');
@@ -836,6 +855,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         region: { type: 'string' };
         postal: { type: 'string' };
         dns: { type: 'string' };
+        check: { type: 'boolean' };
       };
       allowPositionals: true;
       strict: true;
@@ -857,6 +877,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         region: { type: 'string' },
         postal: { type: 'string' },
         dns: { type: 'string' },
+        check: { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -873,7 +894,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     command === 'logo' ||
     command === 'references' ||
     command === 'data' ||
-    command === 'domain'
+    command === 'domain' ||
+    command === 'brief'
       ? rest[0]
       : rest.length === 1
         ? rest[0]
@@ -887,7 +909,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'logo' &&
       command !== 'references' &&
       command !== 'data' &&
-      command !== 'domain') ||
+      command !== 'domain' &&
+      command !== 'brief') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -925,6 +948,30 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (command === 'references') return referencesCommand(io, deps, rest, slugArg, clientsOption, note);
   const dns = parsed.values.dns === undefined ? undefined : unmask(parsed.values.dns);
   if (command !== 'domain' && dns !== undefined) return usageError(io, `${command} does not take --dns`);
+  if (command !== 'brief' && parsed.values.check !== undefined)
+    return usageError(io, `${command} does not take --check`);
+  if (command === 'brief') {
+    if (clientsOption !== undefined) return usageError(io, 'brief does not take --clients');
+    if (rest.length !== 1) return usageError(io, `unexpected brief arguments: ${printable(rest.slice(1).join(' '))}`);
+    const check = parsed.values.check === true;
+    return run(
+      io,
+      'brief',
+      async () => {
+        const result = await siteBrief(
+          {
+            siteDir: path.resolve(io.cwd, slugArg),
+            slug: slugArg,
+            subdomain: io.env[WORKERS_SUBDOMAIN_ENV] || undefined,
+            check,
+          },
+          deps,
+        );
+        return { out: formatBrief(result, check), code: result.ready ? 0 : 1 };
+      },
+      printable,
+    );
+  }
   if (command === 'domain') {
     if (clientsOption !== undefined) return usageError(io, 'domain does not take --clients');
     return domainCommand(io, deps, rest, slugArg, dns);
