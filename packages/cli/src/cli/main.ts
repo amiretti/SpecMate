@@ -4,6 +4,13 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyClientTokens, type TokensDeps, type TokensResult } from '../application/apply-client-tokens.ts';
 import {
+  changeData,
+  type DataChange,
+  type DataDeps,
+  type DataResult,
+  showData,
+} from '../application/business-data-step.ts';
+import {
   type ChangeRequest,
   changeProfile,
   type ProfileDeps,
@@ -39,6 +46,7 @@ import {
   type SectionsResult,
   showSections,
 } from '../application/sections-step.ts';
+import { DATA_FIELDS, type DataField, type DataValue, type HoursEntry, isDataField } from '../domain/business-data.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
@@ -56,6 +64,9 @@ export const USAGE = `Usage: specmate new <slug>
        specmate logo <slug> [file <number> --alt <text> [--dark <number>] | wordmark <text> | quote] [--clients <dir>]
        specmate references <slug> [add <url> like|dislike [--note <text>] | remove <number> | confirm <number>]
        specmate sections <slug> [confirm <type>... | remove <type> | order <type>,<type>,... | pick] [--clients <dir>]
+       specmate data <slug> [set <field> <value> | phone|whatsapp <display> <e164> | address <street> <locality> <country>
+                     [--region <r>] [--postal <code>] | hours add <label> <days> [<opens>-<closes>] | hours clear |
+                     profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
@@ -104,6 +115,22 @@ references Step 10 of the intake: the sites the client likes and dislikes, saved
            remove <number>          removes the one the list numbers
            confirm <number>         confirms one that the reading agent proposed, as it is
            Addresses come from client texts: remove and confirm take the number the list prints, never the address.
+data       Step 5 of the intake: the business data the site publishes, saved in steps.business of
+           ./<slug>/relevamiento.json. Without a subcommand it shows what was found, inferred and what is missing, and
+           what keeps the step pending. A value given here is found until confirmed; changing a confirmed value asks
+           for confirmation again. At least one contact channel (phone, whatsapp or email) must be confirmed, and the
+           credentials the category requires must be given or marked as not applicable.
+           set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https), or
+                     credential:<id> of the category
+           phone, whatsapp <display> <e164>   e164 is +<country><number>; display has the same digits
+           address   street, locality and country; --region and --postal are optional
+           hours add <label> <days> [<opens>-<closes>]   days as lun,mar,mié,jue,vie,sáb,dom; without times, closed
+           hours clear   removes every hours entry
+           profile add|remove <url>   a profile on a social network (https)
+           na        "no aplica" for a credential, confirmed
+           confirm   confirms one field as it is, or all of them
+           pick tagline   "no sé, elegí vos": the sample of the tone confirmed in step 4, delegated
+           fields: ${DATA_FIELDS.join(', ')}, credential:<id>
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -121,7 +148,8 @@ export type CliDeps = CreateClientRepoDeps &
   ProfileDeps &
   SectionsDeps &
   LogoDeps &
-  ReferencesDeps;
+  ReferencesDeps &
+  DataDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -599,6 +627,141 @@ async function logoCommand(
   );
 }
 
+function formatValue(value: unknown): string {
+  if (value === null) return 'no aplica';
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value))
+    return value
+      .map((item: string | HoursEntry) =>
+        typeof item === 'string'
+          ? item
+          : `${item.label}: ${item.days.join(',')}${item.opens ? ` ${item.opens}-${item.closes}` : ' closed'}`,
+      )
+      .join(' | ');
+  const record = value as Record<string, string | undefined>;
+  return record.e164 !== undefined
+    ? `${record.display} (${record.e164})`
+    : [record.street, record.locality, record.region, record.postalCode, record.country].filter(Boolean).join(', ');
+}
+
+export function formatData({ business, category, gaps, file, saved }: DataResult): string {
+  const lines = [`Step 5 · business data in ${file}`, `Category: ${category ?? 'none yet'}`];
+  const fields = business.fields as Record<string, DataValue | undefined>;
+  const credentials = [
+    ...Object.keys(fields).filter((name) => name.startsWith('credential:')),
+    ...gaps.filter((gap) => /^credential:\S+$/.test(gap) && !fields[gap]),
+  ];
+  for (const name of [...DATA_FIELDS, ...credentials]) {
+    const field = fields[name];
+    if (!field) {
+      lines.push(`  missing: ${name}`);
+      continue;
+    }
+    const where = [field.source, field.state === 'confirmed' && field.delegated ? 'delegated' : undefined].filter(
+      Boolean,
+    );
+    lines.push(
+      `  ${field.state}: ${name} = ${formatValue(field.value)}${where.length ? ` (${where.join(', ')})` : ''}`,
+    );
+  }
+  lines.push(`Pending: ${gaps.length ? gaps.join(', ') : 'nothing'}`);
+  if (saved) lines.push(`Saved in ${file}`);
+  return lines.map(printable).join('\n');
+}
+
+const TEXT_FIELDS: readonly string[] = ['name', 'tagline', 'about', 'email', 'areaServed', 'mapsUrl'];
+
+/** The change a `data` subcommand asks for, or a usage problem. */
+function dataChange(
+  sub: string,
+  args: readonly string[],
+  region: string | undefined,
+  postal: string | undefined,
+): DataChange | string {
+  const [a, b, c, d] = args;
+  const count = args.length;
+  const known = (name: string | undefined): name is DataField => name !== undefined && isDataField(name);
+  if (sub !== 'address' && (region !== undefined || postal !== undefined))
+    return `data ${sub} does not take --region or --postal`;
+  switch (sub) {
+    case 'set':
+      if (count !== 2) return 'data set takes <field> <value>';
+      if (!known(a) || !(TEXT_FIELDS.includes(a) || a.startsWith('credential:')))
+        return `data set takes name, tagline, about, email, areaServed, mapsUrl or credential:<id>; got ${JSON.stringify(a)}`;
+      return { action: 'set', field: a, value: b };
+    case 'phone':
+    case 'whatsapp':
+      if (count !== 2) return `data ${sub} takes <display> <e164>`;
+      return { action: 'set', field: sub, value: { display: a, e164: b } };
+    case 'address':
+      if (count !== 3) return 'data address takes <street> <locality> <country>';
+      return {
+        action: 'set',
+        field: 'address',
+        value: {
+          street: a,
+          locality: b,
+          country: c,
+          ...(region === undefined ? {} : { region }),
+          ...(postal === undefined ? {} : { postalCode: postal }),
+        },
+      };
+    case 'hours': {
+      if (a === 'clear' && count === 1) return { action: 'hours-clear' };
+      if (a !== 'add' || (count !== 3 && count !== 4))
+        return 'data hours takes add <label> <days> [<opens>-<closes>] or clear';
+      const days = (c as string).split(',') as HoursEntry['days'];
+      if (d === undefined) return { action: 'hours-add', entry: { label: b as string, days } };
+      const [opens, closes, extra] = d.split('-');
+      if (opens === undefined || closes === undefined || extra !== undefined)
+        return `hours: the times are <opens>-<closes>, like 09:00-18:00; got ${JSON.stringify(d)}`;
+      return { action: 'hours-add', entry: { label: b as string, days, opens, closes } };
+    }
+    case 'profile':
+      if ((a !== 'add' && a !== 'remove') || count !== 2) return 'data profile takes add <url> or remove <url>';
+      return a === 'add' ? { action: 'profile-add', url: b as string } : { action: 'profile-remove', url: b as string };
+    case 'na':
+      if (count !== 1 || !known(a)) return `data na takes credential:<id>; got ${JSON.stringify(a)}`;
+      return { action: 'na', field: a };
+    case 'confirm':
+      if (count !== 1) return 'data confirm takes <field> or all';
+      if (a === 'all') return { action: 'confirm-all' };
+      return known(a)
+        ? { action: 'confirm', field: a }
+        : `unknown field ${JSON.stringify(a)}: ${DATA_FIELDS.join(', ')}, credential:<id>`;
+    case 'pick':
+      return a === 'tagline' && count === 1 ? { action: 'pick-tagline' } : 'data pick takes tagline';
+    default:
+      return `unknown data subcommand: ${sub} (use set, phone, whatsapp, address, hours, profile, na, confirm or pick)`;
+  }
+}
+
+/** `specmate data <slug> [...]` (US-19, step 5). */
+async function dataCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  region: string | undefined,
+  postal: string | undefined,
+): Promise<number> {
+  const [, sub, ...args] = rest;
+  const siteDir = path.resolve(io.cwd, slugArg);
+  if (sub === undefined && (region !== undefined || postal !== undefined))
+    return usageError(io, 'data does not take --region or --postal without address');
+  const change = sub === undefined ? undefined : dataChange(sub, args, region, postal);
+  if (typeof change === 'string') return usageError(io, printable(change));
+  return run(
+    io,
+    'data',
+    async () => {
+      parseSlug(slugArg);
+      return formatData(change ? await changeData({ siteDir, change }, deps) : await showData({ siteDir }, deps));
+    },
+    printable,
+  );
+}
+
 // A number such as -1 would be read as an option and end in a usage error; it is a value that the number check
 // rejects naming its field (exit 1), so it is carried through the option parser as plain text.
 const NEGATIVE_NUMBER = /^-[0-9]+(?:\.[0-9]+)?$/;
@@ -617,6 +780,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         alt: { type: 'string' };
         note: { type: 'string' };
         dark: { type: 'string' };
+        region: { type: 'string' };
+        postal: { type: 'string' };
       };
       allowPositionals: true;
       strict: true;
@@ -635,6 +800,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         alt: { type: 'string' },
         note: { type: 'string' },
         dark: { type: 'string' },
+        region: { type: 'string' },
+        postal: { type: 'string' },
       },
     });
   } catch (error) {
@@ -646,7 +813,11 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     return 0;
   }
   const slugArg =
-    command === 'profile' || command === 'sections' || command === 'logo' || command === 'references'
+    command === 'profile' ||
+    command === 'sections' ||
+    command === 'logo' ||
+    command === 'references' ||
+    command === 'data'
       ? rest[0]
       : rest.length === 1
         ? rest[0]
@@ -658,7 +829,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'profile' &&
       command !== 'sections' &&
       command !== 'logo' &&
-      command !== 'references') ||
+      command !== 'references' &&
+      command !== 'data') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -679,6 +851,9 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (command !== 'logo' && (alt !== undefined || dark !== undefined))
     return usageError(io, `${command} does not take --alt or --dark`);
   if (command !== 'references' && note !== undefined) return usageError(io, `${command} does not take --note`);
+  const [region, postal] = [parsed.values.region, parsed.values.postal].map((v) => (v === undefined ? v : unmask(v)));
+  if (command !== 'data' && (region !== undefined || postal !== undefined))
+    return usageError(io, `${command} does not take --region or --postal`);
   if (command === 'new') {
     if (clientsOption !== undefined) return usageError(io, 'new does not take --clients');
     return run(io, 'new', async () => {
@@ -691,6 +866,10 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (command === 'sections') return sectionsCommand(io, deps, rest, slugArg, clientsOption);
   if (command === 'logo') return logoCommand(io, deps, rest, slugArg, clientsOption, alt, dark);
   if (command === 'references') return referencesCommand(io, deps, rest, slugArg, clientsOption, note);
+  if (command === 'data') {
+    if (clientsOption !== undefined) return usageError(io, 'data does not take --clients');
+    return dataCommand(io, deps, rest, slugArg, region, postal);
+  }
   const clients = clientsOption || io.env[CLIENTS_ENV];
   if (!clients)
     return usageError(

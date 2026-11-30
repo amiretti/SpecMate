@@ -79,7 +79,7 @@ export interface RelevamientoStore {
   writeSteps(siteDir: string, steps: Partial<Record<StepName, unknown>>): Promise<void>;
 }
 
-export type StepName = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references';
+export type StepName = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references' | 'business' | 'domain';
 
 /** The token contract of a client site, taken from the site's own `src/lib/tokens.ts` (US-16 plan decision 1). */
 export interface SiteContract {

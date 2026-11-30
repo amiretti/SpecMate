@@ -1,0 +1,389 @@
+// Step 5 of the relevamiento: the business data the site publishes (US-19, ADR-0031 step 5, ADR-0040 point 4). Each
+// value is checked here with the same rules the brief schema applies, so a bad one fails when it is loaded, naming the
+// field, and not later when the brief is built. A value Harvi types is "found" until confirmed, and changing a
+// confirmed value asks for confirmation again (FR-007): nothing reaches the brief without an action of Harvi
+// (principle XI). Deterministic: no model, no network.
+import { CATEGORIES } from './business-profile.ts';
+import { SpecmateError } from './errors.ts';
+import { textProblem } from './text-safety.ts';
+
+export class InvalidBusinessDataError extends SpecmateError {}
+export class InvalidBusinessStepError extends SpecmateError {}
+
+export interface PhoneNumber {
+  display: string;
+  e164: string;
+}
+
+export interface Address {
+  street: string;
+  locality: string;
+  region?: string;
+  postalCode?: string;
+  country: string;
+}
+
+export type Day = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+export const DAYS: readonly Day[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+export interface HoursEntry {
+  label: string;
+  days: Day[];
+  opens?: string;
+  closes?: string;
+}
+
+/** The fields of step 5 and the shape of each value. A credential's id comes from `CATEGORIES.required`. */
+export interface Values {
+  name: string;
+  tagline: string;
+  about: string;
+  phone: PhoneNumber;
+  whatsapp: PhoneNumber;
+  email: string;
+  address: Address;
+  areaServed: string;
+  mapsUrl: string;
+  hours: HoursEntry[];
+  profiles: string[];
+}
+
+export type CredentialField = `credential:${string}`;
+export type DataField = keyof Values | CredentialField;
+
+export const DATA_FIELDS: readonly (keyof Values)[] = [
+  'name',
+  'tagline',
+  'about',
+  'phone',
+  'whatsapp',
+  'email',
+  'address',
+  'areaServed',
+  'mapsUrl',
+  'hours',
+  'profiles',
+];
+
+/** The channels the brief accepts as contact; one of them must be confirmed (ADR-0040 point 4). */
+export const CHANNELS = ['phone', 'whatsapp', 'email'] as const;
+/** Required by the brief (spec 008 FR-004), besides a channel and the site URL. */
+export const REQUIRED: readonly (keyof Values)[] = ['name', 'tagline', 'about'];
+
+/** The label each credential shows on the site: from this table, never from client text (data-model). */
+export const CREDENTIAL_LABELS: Readonly<Record<string, string>> = {
+  'license-number': 'Matrícula profesional',
+  'bar-registration': 'Matrícula del colegio de abogados',
+  'professional-registration': 'Matrícula del consejo profesional',
+};
+
+export type State = 'found' | 'inferred' | 'confirmed';
+
+export interface DataValue<T = unknown> {
+  state: State;
+  /** `null` only for a credential confirmed as "no aplica". */
+  value: T | null;
+  /** A file of the inventory, "Harvi" or "steps.profile.samples". */
+  source?: string;
+  quote?: string;
+  confirmedBy?: string;
+  delegated?: boolean;
+}
+
+/** `steps.business`. A field that is missing is simply not there. */
+export interface Business {
+  version: 1;
+  fields: Partial<{ [K in keyof Values]: DataValue<Values[K]> }> & Partial<Record<CredentialField, DataValue<string>>>;
+}
+
+export const emptyBusiness = (): Business => ({ version: 1, fields: {} });
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const length = (text: string) => [...text].length;
+const digits = (text: string) => text.replace(/\D/g, '');
+
+const TEXT_MAX: Readonly<Record<string, number>> = { name: 60, tagline: 120, about: 1000 };
+const OTHER_MAX = 280;
+const URL_MAX = 500;
+// The brief schema's email (templates/site/src/lib/site.ts): plain ASCII local part and a dotted host name.
+const EMAIL =
+  /^[A-Za-z0-9._+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+const E164 = /^\+\d{8,15}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const SPANISH_DAYS: Readonly<Record<string, Day>> = {
+  lun: 'Monday',
+  lunes: 'Monday',
+  mar: 'Tuesday',
+  martes: 'Tuesday',
+  mie: 'Wednesday',
+  mié: 'Wednesday',
+  miercoles: 'Wednesday',
+  miércoles: 'Wednesday',
+  jue: 'Thursday',
+  jueves: 'Thursday',
+  vie: 'Friday',
+  viernes: 'Friday',
+  sab: 'Saturday',
+  sáb: 'Saturday',
+  sabado: 'Saturday',
+  sábado: 'Saturday',
+  dom: 'Sunday',
+  domingo: 'Sunday',
+};
+
+const KNOWN_CREDENTIALS = new Set(CATEGORIES.flatMap((row) => row.required));
+const isCredential = (name: string): name is CredentialField =>
+  name.startsWith('credential:') && KNOWN_CREDENTIALS.has(name.slice('credential:'.length));
+export const isDataField = (name: string): name is DataField =>
+  (DATA_FIELDS as readonly string[]).includes(name) || isCredential(name);
+
+/** The credentials a category requires, by id (`CATEGORIES.required`); none for "other:" or no category. */
+export const credentialsFor = (category: string | undefined): readonly string[] =>
+  CATEGORIES.find((row) => row.id === category)?.required ?? [];
+
+class Problem extends Error {}
+const problem = (text: string): never => {
+  throw new Problem(text);
+};
+
+function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return problem('must be text');
+  const text = value.trim();
+  if (text === '') return problem('must not be empty');
+  const hidden = textProblem(text);
+  if (hidden) return problem(hidden);
+  if (length(text) > max) return problem(`is longer than ${max} characters`);
+  return text;
+}
+
+function httpsUrl(value: unknown): string {
+  const text = cleanText(value, URL_MAX);
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return problem(`must be an https URL, got ${JSON.stringify(text)}`);
+  }
+  if (url.protocol !== 'https:') return problem(`must be an https URL, got ${JSON.stringify(text)}`);
+  if (url.username || url.password) return problem('must not carry credentials');
+  return url.href;
+}
+
+function phone(value: unknown): PhoneNumber {
+  if (!isRecord(value)) return problem('must be { display, e164 }');
+  for (const key of Object.keys(value))
+    if (key !== 'display' && key !== 'e164') problem(`has an unknown key ${JSON.stringify(key)}`);
+  const e164 = cleanText(value.e164, 16);
+  if (!E164.test(e164)) problem('e164 must be +<country><number>, 8 to 15 digits');
+  const display = cleanText(value.display, 40);
+  if (digits(display) !== digits(e164)) problem('display must have the same digits as e164');
+  return { display, e164 };
+}
+
+function address(value: unknown): Address {
+  if (!isRecord(value)) return problem('must be { street, locality, region?, postalCode?, country }');
+  const allowed = ['street', 'locality', 'region', 'postalCode', 'country'];
+  for (const key of Object.keys(value))
+    if (!allowed.includes(key)) problem(`has an unknown key ${JSON.stringify(key)}`);
+  const result: Address = {
+    street: cleanText(value.street, OTHER_MAX),
+    locality: cleanText(value.locality, OTHER_MAX),
+    country: cleanText(value.country, OTHER_MAX),
+  };
+  if (value.region !== undefined) result.region = cleanText(value.region, OTHER_MAX);
+  if (value.postalCode !== undefined) result.postalCode = cleanText(value.postalCode, OTHER_MAX);
+  return result;
+}
+
+function day(value: unknown): Day {
+  if (typeof value !== 'string') return problem('a day must be text');
+  const text = value.trim();
+  if ((DAYS as readonly string[]).includes(text)) return text as Day;
+  const spanish = SPANISH_DAYS[text.toLowerCase()];
+  return spanish ?? problem(`${JSON.stringify(text)} is not a day (lun, mar, mié, jue, vie, sáb, dom)`);
+}
+
+function hours(value: unknown): HoursEntry[] {
+  if (!Array.isArray(value) || value.length === 0) return problem('must be a non-empty list');
+  return value.map((raw) => {
+    if (!isRecord(raw)) return problem('each entry must be { label, days, opens?, closes? }');
+    for (const key of Object.keys(raw))
+      if (!['label', 'days', 'opens', 'closes'].includes(key)) problem(`has an unknown key ${JSON.stringify(key)}`);
+    if (!Array.isArray(raw.days) || raw.days.length === 0) problem('days must be a non-empty list');
+    const entry: HoursEntry = { label: cleanText(raw.label, OTHER_MAX), days: (raw.days as unknown[]).map(day) };
+    if ((raw.opens === undefined) !== (raw.closes === undefined))
+      problem('opens and closes go together, or neither (closed)');
+    if (raw.opens !== undefined) {
+      if (typeof raw.opens !== 'string' || !TIME.test(raw.opens)) problem('opens must be HH:MM');
+      if (typeof raw.closes !== 'string' || !TIME.test(raw.closes)) problem('closes must be HH:MM');
+      entry.opens = raw.opens as string;
+      entry.closes = raw.closes as string;
+    }
+    return entry;
+  });
+}
+
+/** The value of `name`, normalized; throws `Problem` with what is wrong. */
+function checkValue(name: DataField, value: unknown): unknown {
+  if (isCredential(name)) return cleanText(value, OTHER_MAX);
+  switch (name) {
+    case 'name':
+    case 'tagline':
+    case 'about':
+      return cleanText(value, TEXT_MAX[name] ?? OTHER_MAX);
+    case 'areaServed':
+      return cleanText(value, OTHER_MAX);
+    case 'email': {
+      const text = cleanText(value, 254);
+      return EMAIL.test(text) ? text : problem('must be an email address');
+    }
+    case 'mapsUrl':
+      return httpsUrl(value);
+    case 'phone':
+    case 'whatsapp':
+      return phone(value);
+    case 'address':
+      return address(value);
+    case 'hours':
+      return hours(value);
+    case 'profiles': {
+      if (!Array.isArray(value)) return problem('must be a list of https URLs');
+      return [...new Set(value.map(httpsUrl))];
+    }
+    default:
+      return problem('is not a known field');
+  }
+}
+
+const named = (name: string, run: () => unknown) => {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof Problem) throw new InvalidBusinessDataError(`${name}: ${error.message}`);
+    throw error;
+  }
+};
+
+function withValue(business: Business, name: DataField, next: DataValue): Business {
+  return { ...business, fields: { ...business.fields, [name]: next } };
+}
+
+/**
+ * Harvi's own value, or a correction: found, from Harvi, never confirmed (AC-9). With the category, a credential must
+ * be one it requires. Fails naming the field, and nothing changes.
+ */
+export function setData(business: Business, name: DataField, value: unknown, category?: string): Business {
+  if (!isDataField(name)) throw new InvalidBusinessDataError(`${name}: is not a known field (${fieldList()})`);
+  if (isCredential(name) && category !== undefined && !credentialsFor(category).includes(name.slice(11)))
+    throw new InvalidBusinessDataError(`${name}: the category ${JSON.stringify(category)} does not require it`);
+  const checked = named(name, () => checkValue(name, value));
+  return withValue(business, name, { state: 'found', value: checked, source: 'Harvi' });
+}
+
+const fieldList = () => [...DATA_FIELDS, ...[...KNOWN_CREDENTIALS].map((id) => `credential:${id}`)].join(', ');
+
+/** Confirms what was found or inferred, as it is. */
+export function confirmData(business: Business, name: DataField, by: string): Business {
+  const current = business.fields[name as keyof Business['fields']] as DataValue | undefined;
+  if (!current) throw new InvalidBusinessDataError(`${name}: nothing to confirm yet; give a value first`);
+  if (current.state === 'confirmed') return business;
+  return withValue(business, name, { ...current, state: 'confirmed', confirmedBy: by, delegated: false });
+}
+
+/** Confirms every field that was found or inferred (AC-1). */
+export function confirmAll(business: Business, by: string): Business {
+  let next = business;
+  for (const [name, value] of Object.entries(business.fields))
+    if (value && value.state !== 'confirmed') next = confirmData(next, name as DataField, by);
+  return next;
+}
+
+/** "No aplica" for a credential the category requires: confirmed, with no value (FR-005). */
+export function markNotApplicable(business: Business, name: DataField, by: string): Business {
+  if (!isCredential(name))
+    throw new InvalidBusinessDataError(`${name}: only a credential can be marked as not applicable`);
+  return withValue(business, name, {
+    state: 'confirmed',
+    value: null,
+    source: 'Harvi',
+    confirmedBy: by,
+    delegated: false,
+  });
+}
+
+/** "No sé, elegí vos" for the tagline: the sample of the tone chosen in step 4, confirmed and delegated (D3-A). */
+export function pickTagline(business: Business, sample: string, by: string): Business {
+  const value = named('tagline', () => checkValue('tagline', sample));
+  return withValue(business, 'tagline', {
+    state: 'confirmed',
+    value,
+    source: 'steps.profile.samples',
+    confirmedBy: by,
+    delegated: true,
+  });
+}
+
+/** What keeps step 5 from closing, by name; empty when it can close (FR-005, AC-5, AC-6). */
+export function businessGaps(business: Business, category: string | undefined): string[] {
+  const gaps: string[] = [];
+  const fields = business.fields as Record<string, DataValue | undefined>;
+  const required = [...REQUIRED, ...credentialsFor(category).map((id) => `credential:${id}`)];
+  for (const name of required) if (!fields[name]) gaps.push(name);
+  for (const [name, value] of Object.entries(fields))
+    if (value && value.state !== 'confirmed') gaps.push(`${name} (to confirm)`);
+  if (!CHANNELS.some((channel) => fields[channel]?.state === 'confirmed') && !CHANNELS.some((c) => fields[c]))
+    gaps.push('a contact channel: phone, whatsapp or email');
+  return gaps;
+}
+
+// ---- what is saved ----
+
+const FIELD_KEYS = ['state', 'value', 'source', 'quote', 'confirmedBy', 'delegated'];
+const STATES: readonly string[] = ['found', 'inferred', 'confirmed'];
+
+/** Reads `steps.business` as saved; an absent step is empty. Fails naming the field that has another shape. */
+export function parseBusinessStep(saved: unknown): Business {
+  if (saved === undefined) return emptyBusiness();
+  const fail = (at: string, text: string) => new InvalidBusinessStepError(`steps.business${at} ${text}`);
+  if (!isRecord(saved)) throw fail('', 'must be an object');
+  if (saved.version !== 1) throw fail('.version', 'must be 1');
+  if (!isRecord(saved.fields)) throw fail('.fields', 'must be an object');
+  let business = emptyBusiness();
+  for (const [key, raw] of Object.entries(saved.fields)) {
+    const at = `.fields[${JSON.stringify(key)}]`;
+    if (!isDataField(key)) throw fail(at, 'is not a known field');
+    if (!isRecord(raw)) throw fail(at, 'must be an object');
+    for (const extra of Object.keys(raw))
+      if (!FIELD_KEYS.includes(extra)) throw fail(`${at}.${extra}`, 'is not a known key');
+    if (typeof raw.state !== 'string' || !STATES.includes(raw.state))
+      throw fail(`${at}.state`, `must be one of: ${STATES.join(', ')}`);
+    const notApplicable = raw.value === null && isCredential(key) && raw.state === 'confirmed';
+    let value: unknown = null;
+    if (!notApplicable) {
+      try {
+        value = checkValue(key, raw.value);
+      } catch (error) {
+        if (error instanceof Problem) throw fail(`${at}.value`, error.message);
+        throw error;
+      }
+    }
+    for (const text of ['source', 'quote'] as const)
+      if (raw[text] !== undefined && typeof raw[text] !== 'string') throw fail(`${at}.${text}`, 'must be text');
+    if (raw.state === 'confirmed') {
+      if (typeof raw.confirmedBy !== 'string' || raw.confirmedBy === '')
+        throw fail(`${at}.confirmedBy`, 'must be text');
+      if (typeof raw.delegated !== 'boolean') throw fail(`${at}.delegated`, 'must be true or false');
+    }
+    business = withValue(business, key, {
+      state: raw.state as State,
+      value,
+      ...(typeof raw.source === 'string' ? { source: raw.source } : {}),
+      ...(typeof raw.quote === 'string' ? { quote: raw.quote } : {}),
+      ...(raw.state === 'confirmed'
+        ? { confirmedBy: raw.confirmedBy as string, delegated: raw.delegated as boolean }
+        : {}),
+    });
+  }
+  return business;
+}

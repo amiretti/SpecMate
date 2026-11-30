@@ -111,7 +111,16 @@ export interface InventoryResult {
 }
 
 type ResolveDeps = Pick<InventoryDeps, 'folder' | 'relevamiento' | 'specmateRoot'>;
-type SiteCommand = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references';
+type SiteCommand =
+  | 'inventory'
+  | 'tokens'
+  | 'profile'
+  | 'sections'
+  | 'logo'
+  | 'references'
+  | 'data'
+  | 'domain'
+  | 'brief';
 
 async function guardInside(deps: ResolveDeps) {
   const specmate = await deps.folder.realPath(await deps.specmateRoot());
