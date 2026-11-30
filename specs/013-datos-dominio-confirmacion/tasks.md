@@ -8,7 +8,7 @@ estimacion_total: ~300k tok · ~10 h
 
 **Escribe**: el lead, inline y en orden: T002 a T005 comparten `ports.ts`, `main.ts` e `index.ts`, así que no hay
 unidades disjuntas para escritores en paralelo. **Verifica**: `security`, nivel máximo, sobre T001 y T005.
-**Estado**: hechas (2026-11-30), salvo el guion manual de `quickstart.md`.
+**Estado**: hechas (2026-11-30), salvo el guion manual de `quickstart.md`, que pasa a #98 junto con B3.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV). Runner del CLI: `npm test -w @specmate/cli`; lint:

@@ -1,7 +1,7 @@
 ---
 id: US-19 (#71)
 titulo: Confirmar los datos del negocio y el dominio en un solo paso, y armar el brief con todo confirmado
-estado: aprobada          # borrador | aprobada | en curso | hecha | bloqueada | descartada
+estado: hecha             # borrador | aprobada | en curso | hecha | bloqueada | descartada
 origen: https://github.com/amiretti/SpecMate/issues/71
 analisis: no existe analysis.md; la spec parte del issue, ADR-0031 (pasos 5 y 12), ADR-0032 punto 1, ADR-0040 puntos 1 y 4, ADR-0041 y las specs 008 a 012
 depende_de: [US-14, US-17, US-18]
