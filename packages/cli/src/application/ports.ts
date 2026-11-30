@@ -75,9 +75,11 @@ export interface RelevamientoStore {
   readStep(siteDir: string, name: StepName): Promise<unknown>;
   /** Replaces `steps.<name>` and keeps every other byte of meaning; the file is replaced atomically. */
   writeStep(siteDir: string, name: StepName, value: unknown): Promise<void>;
+  /** Replaces several steps in one atomic replacement of the file: all of them change or none does. */
+  writeSteps(siteDir: string, steps: Partial<Record<StepName, unknown>>): Promise<void>;
 }
 
-export type StepName = 'inventory' | 'tokens' | 'profile';
+export type StepName = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references';
 
 /** The token contract of a client site, taken from the site's own `src/lib/tokens.ts` (US-16 plan decision 1). */
 export interface SiteContract {
@@ -94,4 +96,22 @@ export interface SiteTokens {
   file(siteDir: string): string;
   /** Replaces the site's `src/data/tokens.json` atomically. */
   write(siteDir: string, tokens: unknown): Promise<void>;
+}
+
+/** Logo copies written as temp files, not yet in place (security review of US-18, M2). */
+export interface StagedBrand {
+  /** Puts every staged copy in place, with a rename each. */
+  commit(): Promise<void>;
+  /** Removes the staged temp files; the old copies are left as they were. */
+  discard(): Promise<void>;
+}
+
+/** The brand folder of a client site, `src/assets/brand/` (US-18 plan decision 7): where the chosen logo is copied. */
+export interface SiteBrand {
+  /**
+   * Writes each file as a temp file in the site's `src/assets/brand/`, creating that folder level by level and refusing
+   * any link. Each `name` is `logo-claro.<ext>` or `logo-oscuro.<ext>`, nothing else, and its target must be absent or a
+   * regular file. If anything fails the temp files already written are removed and nothing else changes.
+   */
+  stage(siteDir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<StagedBrand>;
 }

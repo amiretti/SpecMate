@@ -4,7 +4,9 @@
 // confirmed without an action of Harvi (principle XI).
 import { SpecmateError } from './errors.ts';
 import { MAX_QUOTE } from './quote.ts';
-import { hasUnsafeCharacters, looksLikeSecret } from './text-safety.ts';
+import { type DroppedReference, type ProposedReference, parseProposedReferences } from './references.ts';
+import type { SectionType } from './sections.ts';
+import { textProblem } from './text-safety.ts';
 
 export type Action = 'call' | 'whatsapp' | 'book' | 'visit' | 'quote';
 export type Tone = 'close' | 'professional' | 'energetic';
@@ -24,33 +26,82 @@ export interface CategoryRow {
   tone: Tone;
   /** Data the category requires beyond the common ones, for US-19. */
   required: readonly string[];
+  /** Suggested sections, in order (US-18 FR-002). */
+  sections: readonly SectionType[];
 }
 
-const row = (id: string, action: Action, tone: Tone, required: readonly string[] = []): CategoryRow => ({
+const row = (
+  id: string,
+  action: Action,
+  tone: Tone,
+  sections: readonly SectionType[],
+  required: readonly string[] = [],
+): CategoryRow => ({
   id,
   action,
   tone,
   required,
+  sections,
 });
+
+const CLOSE = ['hours', 'location', 'contact'] as const;
 
 /** The closed catalog (plan decision 2). Adding a category is one line here. */
 export const CATEGORIES: readonly CategoryRow[] = [
-  row('peluqueria', 'book', 'close'),
-  row('estetica', 'book', 'close'),
-  row('restaurante', 'book', 'close'),
-  row('cafeteria', 'visit', 'close'),
-  row('panaderia', 'visit', 'close'),
-  row('comercio', 'visit', 'close'),
-  row('ferreteria', 'visit', 'close'),
-  row('taller-mecanico', 'quote', 'professional'),
-  row('veterinaria', 'book', 'close', ['license-number']),
-  row('consultorio-medico', 'book', 'professional', ['license-number']),
-  row('odontologia', 'book', 'professional', ['license-number']),
-  row('psicologia', 'book', 'professional', ['license-number']),
-  row('estudio-juridico', 'call', 'professional', ['bar-registration']),
-  row('estudio-contable', 'quote', 'professional', ['professional-registration']),
-  row('gimnasio', 'visit', 'energetic'),
-  row('oficios', 'quote', 'close'),
+  row('peluqueria', 'book', 'close', ['hero', 'services', 'prices', 'gallery', 'team', 'testimonials', ...CLOSE]),
+  row('estetica', 'book', 'close', ['hero', 'services', 'prices', 'gallery', 'team', 'testimonials', 'faq', ...CLOSE]),
+  row('restaurante', 'book', 'close', ['hero', 'about', 'gallery', 'prices', 'testimonials', ...CLOSE]),
+  row('cafeteria', 'visit', 'close', ['hero', 'about', 'gallery', 'prices', ...CLOSE]),
+  row('panaderia', 'visit', 'close', ['hero', 'about', 'gallery', 'prices', ...CLOSE]),
+  row('comercio', 'visit', 'close', ['hero', 'services', 'gallery', 'prices', 'about', ...CLOSE]),
+  row('ferreteria', 'visit', 'close', ['hero', 'services', 'prices', 'about', ...CLOSE]),
+  row('taller-mecanico', 'quote', 'professional', [
+    'hero',
+    'services',
+    'prices',
+    'about',
+    'testimonials',
+    'faq',
+    ...CLOSE,
+  ]),
+  row(
+    'veterinaria',
+    'book',
+    'close',
+    ['hero', 'services', 'team', 'prices', 'faq', 'testimonials', ...CLOSE],
+    ['license-number'],
+  ),
+  row(
+    'consultorio-medico',
+    'book',
+    'professional',
+    ['hero', 'services', 'team', 'about', 'faq', ...CLOSE],
+    ['license-number'],
+  ),
+  row(
+    'odontologia',
+    'book',
+    'professional',
+    ['hero', 'services', 'team', 'gallery', 'prices', 'faq', ...CLOSE],
+    ['license-number'],
+  ),
+  row('psicologia', 'book', 'professional', ['hero', 'about', 'services', 'faq', ...CLOSE], ['license-number']),
+  row(
+    'estudio-juridico',
+    'call',
+    'professional',
+    ['hero', 'about', 'services', 'team', 'faq', ...CLOSE],
+    ['bar-registration'],
+  ),
+  row(
+    'estudio-contable',
+    'quote',
+    'professional',
+    ['hero', 'about', 'services', 'team', 'faq', ...CLOSE],
+    ['professional-registration'],
+  ),
+  row('gimnasio', 'visit', 'energetic', ['hero', 'services', 'prices', 'gallery', 'team', 'testimonials', ...CLOSE]),
+  row('oficios', 'quote', 'close', ['hero', 'services', 'gallery', 'testimonials', 'faq', 'contact']),
 ];
 
 export const FIELD_NAMES = [
@@ -110,14 +161,6 @@ const rowOf = (category: string | undefined) => CATEGORIES.find((candidate) => c
 
 const OTHER = 'other:';
 
-/** Text that is saved or shown must carry no hidden characters and nothing shaped like a secret. */
-const textProblem = (text: string): string | undefined =>
-  hasUnsafeCharacters(text)
-    ? 'has control or invisible characters'
-    : looksLikeSecret(text)
-      ? 'looks like a secret: it is not saved'
-      : undefined;
-
 /** Why `value` is not valid for `name`, or undefined when it is. */
 function valueProblem(name: FieldName, value: unknown): string | undefined {
   if (typeof value !== 'string') return 'must be text';
@@ -169,6 +212,10 @@ export interface ProposedField {
 export interface Proposal {
   fields: Partial<Record<FieldName, ProposedField>>;
   samples?: Record<Tone, string>;
+  /** Present only when the proposal had the key (US-18, D5-B). */
+  references?: ProposedReference[];
+  /** Proposed references dropped because their address looks like a secret (US-18 review, B3). */
+  droppedReferences?: DroppedReference[];
 }
 
 const PROPOSED_KEYS = ['value', 'kind', 'source', 'quote'];
@@ -178,7 +225,8 @@ export function parseProposal(input: unknown, sources: ReadonlySet<string>): Pro
   const fail = (at: string, problem: string) => new InvalidProposalError(`proposal${at} ${problem}`);
   if (!isRecord(input)) throw fail('', 'must be an object');
   for (const key of Object.keys(input))
-    if (key !== 'fields' && key !== 'samples') throw fail(`.${key}`, 'is not a known key (allowed: fields, samples)');
+    if (key !== 'fields' && key !== 'samples' && key !== 'references')
+      throw fail(`.${key}`, 'is not a known key (allowed: fields, samples, references)');
   const fields: Proposal['fields'] = {};
   const given = input.fields ?? {};
   if (!isRecord(given)) throw fail('.fields', 'must be an object');
@@ -226,6 +274,11 @@ export function parseProposal(input: unknown, sources: ReadonlySet<string>): Pro
       samples[tone] = text.trim();
     }
     proposal.samples = samples;
+  }
+  if (input.references !== undefined) {
+    const parsed = parseProposedReferences(input.references, sources, MAX_QUOTE, (at, problem) => fail(at, problem));
+    proposal.references = parsed.kept;
+    if (parsed.dropped.length > 0) proposal.droppedReferences = parsed.dropped;
   }
   return proposal;
 }
