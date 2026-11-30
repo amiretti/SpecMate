@@ -1,7 +1,7 @@
 ---
 id: US-18 (#70)
 titulo: Proponer secciones según el material, fijar el logo y registrar referencias para llegar a las opciones sin huecos
-estado: aprobada          # borrador | aprobada | en curso | hecha | bloqueada | descartada
+estado: hecha             # borrador | aprobada | en curso | hecha | bloqueada | descartada
 origen: https://github.com/amiretti/SpecMate/issues/70
 analisis: no existe analysis.md; la spec parte del issue, ADR-0031 (pasos 6, 7 y 10), ADR-0032, ADR-0040, ADR-0041 y las specs 008 a 011
 depende_de: [US-17]
