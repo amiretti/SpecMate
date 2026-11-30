@@ -84,6 +84,8 @@ profile    Steps 2 to 4 of the intake: the business, the main action and the ton
                      inferred; it needs --clients (default: $${CLIENTS_ENV}) to check the quotes against the files.
                      The proposal may hold fields, samples and references: the links the client wrote, saved as found
                      in steps.references together with the profile when the quote holds the address and is in the file
+                     The proposal may also hold business: step 5 (see data), saved in steps.business as found when the
+                     quote is in the file and as inferred otherwise, never over a confirmed value
            set       Harvi's own value for a field, confirmed
            confirm   confirms what was found or inferred, as it is
            pick      "no sé, elegí vos": takes the suggestion, confirmed and marked as delegated

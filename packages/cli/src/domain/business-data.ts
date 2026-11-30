@@ -387,3 +387,93 @@ export function parseBusinessStep(saved: unknown): Business {
   }
   return business;
 }
+
+// ---- the proposal of the reading agent (FR-003, D3-A) ----
+
+export interface ProposedData {
+  value: unknown;
+  kind: 'found' | 'inferred';
+  source: string;
+  quote?: string;
+}
+
+const PROPOSED_KEYS = ['value', 'kind', 'source', 'quote'];
+
+/**
+ * Validates the `business` key of a proposal whole; fails naming the first field that does not hold. `sources` are the
+ * inventory's text files; a found value needs the phrase it was copied from (`quote`, at most `maxQuote` characters).
+ */
+export function parseProposedBusiness(
+  input: unknown,
+  sources: ReadonlySet<string>,
+  maxQuote: number,
+  fail: (at: string, problem: string) => Error,
+): Partial<Record<DataField, ProposedData>> {
+  if (!isRecord(input)) throw fail('.business', 'must be an object');
+  const result: Partial<Record<DataField, ProposedData>> = {};
+  for (const [key, raw] of Object.entries(input)) {
+    const at = `.business[${JSON.stringify(key)}]`;
+    if (!isDataField(key)) throw fail(at, `is not a known field (allowed: ${fieldList()})`);
+    if (!isRecord(raw)) throw fail(at, 'must be an object');
+    for (const extra of Object.keys(raw))
+      if (!PROPOSED_KEYS.includes(extra)) throw fail(`${at}.${extra}`, 'is not a known key');
+    let value: unknown;
+    try {
+      value = checkValue(key, raw.value);
+    } catch (error) {
+      if (error instanceof Problem) throw fail(`${at}.value`, error.message);
+      throw error;
+    }
+    if (raw.kind !== 'found' && raw.kind !== 'inferred') throw fail(`${at}.kind`, 'must be "found" or "inferred"');
+    if (typeof raw.source !== 'string' || !sources.has(raw.source))
+      throw fail(
+        `${at}.source`,
+        `${JSON.stringify(raw.source)} is not a text, brand manual or prices file of the inventory`,
+      );
+    if (raw.quote !== undefined && typeof raw.quote !== 'string') throw fail(`${at}.quote`, 'must be text');
+    if (raw.kind === 'found' && (raw.quote === undefined || raw.quote.trim() === ''))
+      throw fail(`${at}.quote`, 'is required for a found value: copy the phrase from the file');
+    if (typeof raw.quote === 'string') {
+      if (length(raw.quote) > maxQuote) throw fail(`${at}.quote`, `is longer than ${maxQuote} characters`);
+      const hidden = textProblem(raw.quote);
+      if (hidden) throw fail(`${at}.quote`, hidden);
+    }
+    result[key] = {
+      value,
+      kind: raw.kind,
+      source: raw.source,
+      ...(typeof raw.quote === 'string' ? { quote: raw.quote } : {}),
+    };
+  }
+  return result;
+}
+
+export interface BusinessCandidate {
+  value: unknown;
+  state: 'found' | 'inferred';
+  source: string;
+  quote?: string;
+}
+
+/** Adds what the agent proposed; a confirmed value is never changed (principle XI). */
+export function mergeProposedBusiness(
+  saved: Business,
+  candidates: Partial<Record<DataField, BusinessCandidate>>,
+): { business: Business; notices: string[] } {
+  let business = saved;
+  const notices: string[] = [];
+  for (const [name, candidate] of Object.entries(candidates) as [DataField, BusinessCandidate][]) {
+    const current = (saved.fields as Record<string, DataValue | undefined>)[name];
+    if (current?.state === 'confirmed') {
+      notices.push(`${name}: already confirmed; the proposal did not change it`);
+      continue;
+    }
+    business = withValue(business, name, {
+      state: candidate.state,
+      value: candidate.value,
+      source: candidate.source,
+      ...(candidate.quote === undefined ? {} : { quote: candidate.quote }),
+    });
+  }
+  return { business, notices };
+}
