@@ -88,3 +88,16 @@ describe('writeSteps', () => {
     expect(await readdir(dir)).toEqual([]);
   });
 });
+
+describe('readBrief and writeBrief (US-19 FR-010)', () => {
+  it('reads the brief, replaces it whole, keeps the steps and the other keys, and leaves no temp file', async () => {
+    expect(await nodeRelevamientoStore.readBrief(dir)).toEqual({ name: 'x' });
+    await nodeRelevamientoStore.writeBrief(dir, { name: { text: 'y' } });
+    expect(await read()).toEqual({
+      $schemaVersion: 1,
+      brief: { name: { text: 'y' } },
+      steps: { inventory: { a: 1 }, other: { keep: true } },
+    });
+    expect(await readdir(dir)).toEqual(['relevamiento.json']);
+  });
+});

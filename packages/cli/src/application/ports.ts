@@ -77,6 +77,16 @@ export interface RelevamientoStore {
   writeStep(siteDir: string, name: StepName, value: unknown): Promise<void>;
   /** Replaces several steps in one atomic replacement of the file: all of them change or none does. */
   writeSteps(siteDir: string, steps: Partial<Record<StepName, unknown>>): Promise<void>;
+  /** `brief` as saved (unvalidated), or undefined (US-19). */
+  readBrief(siteDir: string): Promise<unknown>;
+  /** Replaces `brief` and keeps the steps and every other key; the file is replaced atomically (US-19 FR-010). */
+  writeBrief(siteDir: string, brief: unknown): Promise<void>;
+}
+
+/** The brief schema of a client site, taken from the site's own `src/lib/site.ts` (US-19 plan decision 3). */
+export interface SiteBrief {
+  /** Runs the site's `parseRelevamiento` on a whole relevamiento; throws a SpecmateError with its message. */
+  validate(siteDir: string, relevamiento: unknown): Promise<void>;
 }
 
 export type StepName = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references' | 'business' | 'domain';
