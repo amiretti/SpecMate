@@ -7,6 +7,7 @@ import {
   mergeProposedBusiness,
   parseBusinessStep,
   parseProposedBusiness,
+  quoteHoldsValue,
 } from '../domain/business-data.ts';
 import {
   type Candidate,
@@ -192,6 +193,11 @@ async function businessFrom(
   const candidates: Partial<Record<DataField, BusinessCandidate>> = {};
   const notices: string[] = [];
   for (const [name, field] of Object.entries(proposed) as [DataField, NonNullable<(typeof proposed)[DataField]>][]) {
+    if (field.kind === 'found' && field.quote !== undefined && !quoteHoldsValue(name, field.value, field.quote)) {
+      candidates[name] = { value: field.value, state: 'inferred', source: field.source };
+      notices.push(`${name}: the quote does not contain the value; saved as inferred`);
+      continue;
+    }
     const checked = await verified(name, { ...field, value: '' }, deps.folder, clientDir);
     const { state, source, quote } = checked.candidate;
     candidates[name] = {

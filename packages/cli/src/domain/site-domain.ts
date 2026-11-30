@@ -15,8 +15,10 @@ export type DomainStep =
   | { version: 1; kind: 'own'; origin: string; dns: DnsManager; confirmedBy: string }
   | { version: 1; kind: 'workers'; confirmedBy: string };
 
-// The hostname rule of the brief schema (templates/site/src/lib/site.ts): exact labels, no wildcard.
-const HOSTNAME = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+// The hostname rule of the brief schema (templates/site/src/lib/site.ts), stricter here (security review B2): exact
+// labels, no wildcard, at least two labels (no "localhost") and not an IPv4 address.
+const HOSTNAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const IPV4 = /^\d+(\.\d+){3}$/;
 // One DNS label, as a slug (src/domain/slug.ts).
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -37,7 +39,8 @@ export function parseOrigin(value: unknown): string {
   if (url.username || url.password) throw fail('must not carry credentials');
   if (url.search || url.hash || url.pathname !== '/')
     throw fail(`must be the origin only, without a path, query or fragment (got ${JSON.stringify(value)})`);
-  if (!HOSTNAME.test(url.hostname)) throw fail(`must name one exact host, got ${JSON.stringify(url.hostname)}`);
+  if (!HOSTNAME.test(url.hostname) || IPV4.test(url.hostname))
+    throw fail(`must name one exact host, got ${JSON.stringify(url.hostname)}`);
   return url.origin;
 }
 

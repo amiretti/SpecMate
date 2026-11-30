@@ -24,6 +24,8 @@ describe('own domain (AC-11)', () => {
     ['https://inventada.example/?a=1', 'origin'],
     ['https://user:pass@inventada.example', 'origin'],
     ['https://*.inventada.example', 'origin'],
+    ['https://localhost', 'origin'],
+    ['https://127.0.0.1', 'origin'],
     ['no es una url', 'origin'],
   ])('%s fails naming the field', (origin, name) => {
     expect(() => ownDomain(origin, 'client', BY)).toThrow(SpecmateError);

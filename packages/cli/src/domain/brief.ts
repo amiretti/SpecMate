@@ -3,7 +3,7 @@
 // options and is not published stays in the steps: the category, the action, the tone, the catalog sections and the
 // references. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
 // except the image alt, which describes the hero asset already in the site repo and that the schema requires.
-import { type Business, businessGaps, CREDENTIAL_LABELS, type DataValue } from './business-data.ts';
+import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
 import type { DomainStep } from './site-domain.ts';
@@ -85,8 +85,10 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   if (maps) brief.mapsUrl = { url: maps.value, ...provenance(maps) };
   const profiles = confirmed('profiles');
   if (profiles) brief.profiles = (profiles.value as string[]).map((url) => ({ url, ...provenance(profiles) }));
+  // Only the credentials the confirmed category requires: one left from an earlier category is not published (B1).
+  const required = credentialsFor(inputs.profile.fields['business.category']?.value);
   const credentials = Object.keys(fields)
-    .filter((name) => name.startsWith('credential:'))
+    .filter((name) => name.startsWith('credential:') && required.includes(name.slice('credential:'.length)))
     .flatMap((name) => {
       const field = confirmed(name);
       const label = CREDENTIAL_LABELS[name.slice('credential:'.length)];

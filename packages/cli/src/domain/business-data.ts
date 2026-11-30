@@ -448,6 +448,26 @@ export function parseProposedBusiness(
   return result;
 }
 
+const normalized = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Whether a found value is in the phrase it was copied from (security review M2): an agent cannot pair an invented
+ * phone or credential with a real phrase of the file. A value that is not there is saved as inferred.
+ */
+export function quoteHoldsValue(name: DataField, value: unknown, quote: string): boolean {
+  const said = normalized(quote);
+  const holds = (text: string) => said.includes(normalized(text));
+  if (typeof value === 'string') return holds(value);
+  if (name === 'phone' || name === 'whatsapp') {
+    const { display, e164 } = value as PhoneNumber;
+    return holds(display) || digits(quote).includes(digits(e164));
+  }
+  if (name === 'address') return holds((value as Address).street);
+  if (name === 'hours') return (value as HoursEntry[]).every((entry) => holds(entry.label));
+  if (name === 'profiles') return (value as string[]).every((url) => holds(url.replace(/\/$/, '')));
+  return false;
+}
+
 export interface BusinessCandidate {
   value: unknown;
   state: 'found' | 'inferred';

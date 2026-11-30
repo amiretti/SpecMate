@@ -137,6 +137,12 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(brief(['--check']).status).toBe(0);
   });
 
+  it('a credential of a category no longer confirmed is not published (security review B1)', async () => {
+    await setup({ ...ALL, business: business({ 'credential:license-number': ok('MP 0000') }) });
+    expect(brief().status).toBe(0);
+    expect(JSON.stringify((await fx.json()).brief)).not.toContain('MP 0000');
+  });
+
   it('an own domain gives its origin', async () => {
     await setup({
       ...ALL,
