@@ -68,6 +68,8 @@ export interface Site {
   mapsUrl?: string;
   profiles: string[];
   faq: Array<{ question: string; answer: string }>;
+  /** Data a regulated category must show (a license number, a bar registration), each with its label (US-19 D4-A). */
+  credentials: Array<{ label: string; value: string }>;
   sections: Section[];
   logo?: Logo;
   image: { alt: string };
@@ -397,6 +399,7 @@ const BRIEF_KEYS = [
   'mapsUrl',
   'profiles',
   'faq',
+  'credentials',
   'sections',
   'logo',
   'image',
@@ -447,6 +450,14 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     return confirmed(item, at) ? [{ question, answer }] : [];
   });
 
+  const credentials = list(brief, 'credentials', 'brief.credentials').flatMap((raw, i) => {
+    const at = `brief.credentials[${i}]`;
+    const item = strict(raw, at, ['label', 'value', ...SOURCED]);
+    const label = text(item, 'label', `${at}.label`);
+    const value = text(item, 'value', `${at}.value`);
+    return confirmed(item, at) ? [{ label, value }] : [];
+  });
+
   const image = strict(field(brief, 'image'), 'brief.image', ['alt']);
 
   const site: Site = {
@@ -460,6 +471,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     areaServed,
     profiles,
     faq,
+    credentials,
     sections: parseSections(brief),
     image: { alt: text(image, 'alt', 'brief.image.alt') },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
