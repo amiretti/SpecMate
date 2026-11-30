@@ -19,6 +19,7 @@ import {
   showProfile,
 } from '../application/business-profile-step.ts';
 import { type CreateClientRepoDeps, createClientRepo } from '../application/create-client-repo.ts';
+import { type DomainDeps, type DomainResult, domainStep } from '../application/domain-step.ts';
 import {
   type InventoryDeps,
   type InventoryResult,
@@ -51,6 +52,7 @@ import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domai
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
 import { SECTION_TYPES } from '../domain/sections.ts';
+import { DNS_MANAGERS, WORKERS_SUBDOMAIN_ENV } from '../domain/site-domain.ts';
 import { parseSlug } from '../domain/slug.ts';
 import { isUnsafe } from '../domain/text-safety.ts';
 
@@ -67,6 +69,7 @@ export const USAGE = `Usage: specmate new <slug>
        specmate data <slug> [set <field> <value> | phone|whatsapp <display> <e164> | address <street> <locality> <country>
                      [--region <r>] [--postal <code>] | hours add <label> <days> [<opens>-<closes>] | hours clear |
                      profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
+       specmate domain <slug> [own <origin> --dns client|harvi|third-party | workers]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
@@ -133,6 +136,11 @@ data       Step 5 of the intake: the business data the site publishes, saved in 
            confirm   confirms one field as it is, or all of them
            pick tagline   "no sé, elegí vos": the sample of the tone confirmed in step 4, delegated
            fields: ${DATA_FIELDS.join(', ')}, credential:<id>
+domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/relevamiento.json, and the site URL
+           it gives. Nothing is done on the DNS and nothing is deployed.
+           own <origin> --dns client|harvi|third-party   an own domain: https, the origin only; who runs its DNS
+           workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
+                     <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -151,7 +159,8 @@ export type CliDeps = CreateClientRepoDeps &
   SectionsDeps &
   LogoDeps &
   ReferencesDeps &
-  DataDeps;
+  DataDeps &
+  DomainDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -764,6 +773,48 @@ async function dataCommand(
   );
 }
 
+export function formatDomain({ step, site, file, saved }: DomainResult): string {
+  const lines = [`Step 12 · domain in ${file}`];
+  if (!step) lines.push('  missing: domain');
+  else if (step.kind === 'own') lines.push(`  confirmed: own domain ${step.origin} (DNS run by ${step.dns})`);
+  else lines.push('  confirmed: no own domain, the Workers URL');
+  lines.push('url' in site ? `Site URL: ${site.url}` : `Pending: ${site.gap}`);
+  if (saved) lines.push(`Saved in ${file}`);
+  return lines.map(printable).join('\n');
+}
+
+/** `specmate domain <slug> [own <origin> --dns <who> | workers]` (US-19, step 12). */
+async function domainCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  dns: string | undefined,
+): Promise<number> {
+  const [, sub, origin, ...more] = rest;
+  let change: { kind: 'own'; origin: string; dns: string } | { kind: 'workers' } | undefined;
+  if (sub === 'own' && origin !== undefined && more.length === 0) {
+    if (dns === undefined) return usageError(io, `domain own needs --dns ${DNS_MANAGERS.join('|')}`);
+    change = { kind: 'own', origin, dns };
+  } else if (sub === 'workers' && origin === undefined) change = { kind: 'workers' };
+  else if (sub !== undefined)
+    return usageError(io, `unexpected domain arguments: ${printable(rest.slice(1).join(' '))}`);
+  if (dns !== undefined && change?.kind !== 'own') return usageError(io, 'only domain own takes --dns');
+  const subdomain = io.env[WORKERS_SUBDOMAIN_ENV] || undefined;
+  return run(
+    io,
+    'domain',
+    async () =>
+      formatDomain(
+        await domainStep(
+          { siteDir: path.resolve(io.cwd, slugArg), slug: slugArg, subdomain, ...(change ? { change } : {}) },
+          deps,
+        ),
+      ),
+    printable,
+  );
+}
+
 // A number such as -1 would be read as an option and end in a usage error; it is a value that the number check
 // rejects naming its field (exit 1), so it is carried through the option parser as plain text.
 const NEGATIVE_NUMBER = /^-[0-9]+(?:\.[0-9]+)?$/;
@@ -784,6 +835,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         dark: { type: 'string' };
         region: { type: 'string' };
         postal: { type: 'string' };
+        dns: { type: 'string' };
       };
       allowPositionals: true;
       strict: true;
@@ -804,6 +856,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
         dark: { type: 'string' },
         region: { type: 'string' },
         postal: { type: 'string' },
+        dns: { type: 'string' },
       },
     });
   } catch (error) {
@@ -819,7 +872,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     command === 'sections' ||
     command === 'logo' ||
     command === 'references' ||
-    command === 'data'
+    command === 'data' ||
+    command === 'domain'
       ? rest[0]
       : rest.length === 1
         ? rest[0]
@@ -832,7 +886,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'sections' &&
       command !== 'logo' &&
       command !== 'references' &&
-      command !== 'data') ||
+      command !== 'data' &&
+      command !== 'domain') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -868,6 +923,12 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (command === 'sections') return sectionsCommand(io, deps, rest, slugArg, clientsOption);
   if (command === 'logo') return logoCommand(io, deps, rest, slugArg, clientsOption, alt, dark);
   if (command === 'references') return referencesCommand(io, deps, rest, slugArg, clientsOption, note);
+  const dns = parsed.values.dns === undefined ? undefined : unmask(parsed.values.dns);
+  if (command !== 'domain' && dns !== undefined) return usageError(io, `${command} does not take --dns`);
+  if (command === 'domain') {
+    if (clientsOption !== undefined) return usageError(io, 'domain does not take --clients');
+    return domainCommand(io, deps, rest, slugArg, dns);
+  }
   if (command === 'data') {
     if (clientsOption !== undefined) return usageError(io, 'data does not take --clients');
     return dataCommand(io, deps, rest, slugArg, region, postal);
