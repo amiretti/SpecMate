@@ -1,6 +1,6 @@
 {
   "integration": "speckit",
-  "version": "1.2.2.dev0",
+  "version": "1.2.2",
   "installed_at": "2026-10-28T12:46:14.924074+00:00",
   "files": {
     ".specify/scripts/powershell/common.ps1": "9837a02a1ca9e61a16a1ff7ec7429c95d8e1c87ec49400cc2807133bb89a5317",
