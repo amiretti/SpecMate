@@ -63,6 +63,27 @@ describe('proposed business data (FR-003)', () => {
     });
   });
 
+  it('a quote that does not contain the value saves it as inferred (security review M2)', async () => {
+    await setup();
+    const res = propose({
+      business: {
+        whatsapp: {
+          value: { display: '+54 351 999-9999', e164: '+543519999999' },
+          kind: 'found',
+          source: SOURCE,
+          quote: 'Escribinos al +54 351 555-0100',
+        },
+        name: { value: 'Nombre Inventado', kind: 'found', source: SOURCE, quote: 'Somos Peluquería Inventada' },
+      },
+    });
+    expect(res.status).toBe(0);
+    expect(res.out).toContain('Notice: whatsapp: the quote does not contain the value; saved as inferred');
+    expect(res.out).toContain('Notice: name: the quote does not contain the value; saved as inferred');
+    const { fields } = await fx.step('business');
+    expect(fields.whatsapp.state).toBe('inferred');
+    expect(fields.name).toEqual({ state: 'inferred', value: 'Nombre Inventado', source: SOURCE });
+  });
+
   it('never overwrites a confirmed value', async () => {
     const confirmed = {
       state: 'confirmed',

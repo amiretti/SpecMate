@@ -94,6 +94,7 @@ Es la confirmación que ADR-0032 pide al principio: **un solo resumen** de datos
 2. Lo que dicta Harvi: `set <campo> '<valor>'`, `phone`/`whatsapp '<como se muestra>' '+<país><número>'`,
    `address '<calle>' '<localidad>' '<país>'` (con `--region`/`--postal`), `hours add '<etiqueta>' lun,mar,mié
    09:00-18:00`, `profile add '<url>'`. Una matrícula que el rubro exige y no corresponde: `na credential:<id>`.
+   La descripción de la imagen de portada es obligatoria: `set imageAlt '<qué muestra la foto>'`.
 3. Basta **un** canal de contacto confirmado (teléfono, WhatsApp o email); horarios, dirección, redes y dominio
    propio son opcionales (ADR-0040).
 4. Frase de presentación: si Harvi dice "elegí vos", `specmate data $1 pick tagline` toma la frase del tono elegido.

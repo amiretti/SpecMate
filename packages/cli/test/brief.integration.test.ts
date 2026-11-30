@@ -16,6 +16,7 @@ const { parseRelevamiento } = (await import(pathToFileURL(TEMPLATE_SITE).href)) 
 const BY = 'Harvi, fixture, 2026-12-01';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
 const IMAGE = { alt: 'Ilustración inventada de la vidriera' };
+const ALT = 'Foto inventada de la vidriera, confirmada en el paso 5';
 
 const ok = (value: unknown, source = 'Harvi') => ({
   state: 'confirmed',
@@ -43,6 +44,7 @@ const business = (extra: Record<string, unknown> = {}) => ({
     whatsapp: ok({ display: '+54 351 555-0100', e164: '+543515550100' }),
     hours: ok([{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00' }]),
     profiles: ok(['https://social.example/inventada']),
+    imageAlt: ok(ALT),
     ...extra,
   },
 });
@@ -101,6 +103,16 @@ describe('gaps: nothing is written and each one is named (FR-008, AC-2)', () => 
     expect(await fx.raw()).toBe(before);
   });
 
+  it('the alt the example brief carried is not enough: step 5 must confirm one (security review M1)', async () => {
+    const { imageAlt: _, ...fields } = business().fields;
+    await setup({ ...ALL, business: { version: 1, fields } });
+    const before = await fx.raw();
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err + res.out).toContain('imageAlt');
+    expect(await fx.raw()).toBe(before);
+  });
+
   it('without the Workers subdomain the site URL is a gap (AC-10)', async () => {
     await setup(ALL);
     const res = brief([], '');
@@ -126,7 +138,8 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(site.contact).toEqual({ whatsapp: { display: '+54 351 555-0100', e164: '+543515550100' } });
     const written = json.brief as Record<string, unknown>;
     expect(written.name).toEqual({ text: 'Peluquería Inventada', source: 'Harvi', confirmedBy: BY });
-    expect(written.image).toEqual(IMAGE);
+    // The alt comes from step 5, confirmed; the one the example brief carried is not copied (security review M1).
+    expect(written.image).toEqual({ alt: ALT });
     expect(written.exampleNotice).toBeUndefined();
     const text = JSON.stringify(written);
     // Neither the references nor steps 2 to 4 (category, differentiator, audience, action, tone) are published (D1-B).
@@ -135,6 +148,12 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(written).not.toHaveProperty('sections');
     expect(json.steps.references).toEqual(ALL.references);
     expect(brief(['--check']).status).toBe(0);
+  });
+
+  it('a credential of a category no longer confirmed is not published (security review B1)', async () => {
+    await setup({ ...ALL, business: business({ 'credential:license-number': ok('MP 0000') }) });
+    expect(brief().status).toBe(0);
+    expect(JSON.stringify((await fx.json()).brief)).not.toContain('MP 0000');
   });
 
   it('an own domain gives its origin', async () => {

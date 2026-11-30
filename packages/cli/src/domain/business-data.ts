@@ -46,6 +46,8 @@ export interface Values {
   mapsUrl: string;
   hours: HoursEntry[];
   profiles: string[];
+  /** The alt of the hero image the site shows (security review M1): published, so Harvi confirms it. */
+  imageAlt: string;
 }
 
 export type CredentialField = `credential:${string}`;
@@ -63,12 +65,13 @@ export const DATA_FIELDS: readonly (keyof Values)[] = [
   'mapsUrl',
   'hours',
   'profiles',
+  'imageAlt',
 ];
 
 /** The channels the brief accepts as contact; one of them must be confirmed (ADR-0040 point 4). */
 export const CHANNELS = ['phone', 'whatsapp', 'email'] as const;
 /** Required by the brief (spec 008 FR-004), besides a channel and the site URL. */
-export const REQUIRED: readonly (keyof Values)[] = ['name', 'tagline', 'about'];
+export const REQUIRED: readonly (keyof Values)[] = ['name', 'tagline', 'about', 'imageAlt'];
 
 /** The label each credential shows on the site: from this table, never from client text (data-model). */
 export const CREDENTIAL_LABELS: Readonly<Record<string, string>> = {
@@ -233,6 +236,7 @@ function checkValue(name: DataField, value: unknown): unknown {
     case 'about':
       return cleanText(value, TEXT_MAX[name] ?? OTHER_MAX);
     case 'areaServed':
+    case 'imageAlt':
       return cleanText(value, OTHER_MAX);
     case 'email': {
       const text = cleanText(value, 254);
@@ -446,6 +450,26 @@ export function parseProposedBusiness(
     };
   }
   return result;
+}
+
+const normalized = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Whether a found value is in the phrase it was copied from (security review M2): an agent cannot pair an invented
+ * phone or credential with a real phrase of the file. A value that is not there is saved as inferred.
+ */
+export function quoteHoldsValue(name: DataField, value: unknown, quote: string): boolean {
+  const said = normalized(quote);
+  const holds = (text: string) => said.includes(normalized(text));
+  if (typeof value === 'string') return holds(value);
+  if (name === 'phone' || name === 'whatsapp') {
+    const { display, e164 } = value as PhoneNumber;
+    return holds(display) || digits(quote).includes(digits(e164));
+  }
+  if (name === 'address') return holds((value as Address).street);
+  if (name === 'hours') return (value as HoursEntry[]).every((entry) => holds(entry.label));
+  if (name === 'profiles') return (value as string[]).every((url) => holds(url.replace(/\/$/, '')));
+  return false;
 }
 
 export interface BusinessCandidate {

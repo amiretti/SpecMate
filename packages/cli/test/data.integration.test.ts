@@ -23,12 +23,23 @@ describe('showing step 5 (FR-001, AC-1)', () => {
     expect(res.status).toBe(0);
     expect(res.out).toContain('missing: name');
     expect(res.out).toContain('missing: credential:license-number');
-    expect(res.out).toContain('Pending: name, tagline, about, credential:license-number, a contact channel');
+    expect(res.out).toContain('Pending: name, tagline, about, imageAlt, credential:license-number, a contact channel');
     expect(await fx.raw()).toBe(before);
   });
 });
 
 describe('giving and confirming values (FR-004, FR-007, AC-1, AC-4, AC-9)', () => {
+  it('the alt of the hero image is given with data set, found until confirmed (security review M1)', async () => {
+    await setup();
+    const res = data('set', 'imageAlt', 'Foto inventada de la vidriera');
+    expect(res.status).toBe(0);
+    expect((await fx.step('business')).fields.imageAlt).toEqual({
+      state: 'found',
+      value: 'Foto inventada de la vidriera',
+      source: 'Harvi',
+    });
+  });
+
   it('a value from Harvi is found until confirmed; confirm all confirms it; other steps are kept', async () => {
     await setup();
     expect(data('set', 'name', 'Peluquería Inventada').status).toBe(0);
@@ -100,6 +111,7 @@ describe('contact channel and credentials (FR-005, AC-5, AC-6)', () => {
       ['name', 'Peluquería Inventada'],
       ['tagline', 'Cortes cerca tuyo'],
       ['about', 'Texto inventado.'],
+      ['imageAlt', 'Foto inventada de la vidriera'],
     ])
       data('set', f as string, v as string);
     data('confirm', 'all');
