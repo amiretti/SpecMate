@@ -4,7 +4,7 @@
 **Escribe**: `developer` (nivel estándar) el CLI, por respaldo de contexto de la sesión del lead, como una sola cadena
 (U1 → U5 comparten `ports.ts`, `main.ts` e `index.ts`); el lead escribe el rol y la skill · **Verifica**: `security`,
 nivel máximo · **Estimación total**: ~200k tok · ~7 h
-**Estado**: en curso (2026-11-26)
+**Estado**: hechas (2026-11-30), salvo el AC manual de la skill (#88)
 
 Todas van con test primero (constitución IV). Runner: `npm test -w packages/cli` (vitest); lint: `npm run lint -w packages/cli`.
 
