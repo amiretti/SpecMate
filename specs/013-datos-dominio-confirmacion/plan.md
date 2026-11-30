@@ -1,6 +1,6 @@
 # Plan de implementación: US-19, datos, dominio y confirmación
 
-**Rama**: `071-datos-dominio-confirmacion` | **Fecha**: 2026-11-30 | **Spec**: [spec.md](./spec.md) (aprobada 2026-11-30) | **Plan**: borrador
+**Rama**: `071-datos-dominio-confirmacion` | **Fecha**: 2026-11-30 | **Spec**: [spec.md](./spec.md) (aprobada 2026-11-30) | **Plan**: aprobado (2026-11-30, developer: "dale, aprobado")
 **Artefactos**: este plan · [data-model.md](./data-model.md) (forma de `steps.business`, `steps.domain`,
 `brief.credentials` y el mapeo al brief) · [quickstart.md](./quickstart.md) (zona crítica). Sin `research.md`: no hay
 librería ni enfoque que elegir. Sin `contracts/`: la interfaz son los comandos de abajo.
