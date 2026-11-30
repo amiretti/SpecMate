@@ -127,8 +127,8 @@ data       Step 5 of the intake: the business data the site publishes, saved in 
            what keeps the step pending. A value given here is found until confirmed; changing a confirmed value asks
            for confirmation again. At least one contact channel (phone, whatsapp or email) must be confirmed, and the
            credentials the category requires must be given or marked as not applicable.
-           set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https), or
-                     credential:<id> of the category
+           set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https),
+                     imageAlt (the alt of the hero image, required), or credential:<id> of the category
            phone, whatsapp <display> <e164>   e164 is +<country><number>; display has the same digits
            address   street, locality and country; --region and --postal are optional
            hours add <label> <days> [<opens>-<closes>]   days as lun,mar,mié,jue,vie,sáb,dom; without times, closed
@@ -690,7 +690,7 @@ export function formatData({ business, category, gaps, file, saved }: DataResult
   return lines.map(printable).join('\n');
 }
 
-const TEXT_FIELDS: readonly string[] = ['name', 'tagline', 'about', 'email', 'areaServed', 'mapsUrl'];
+const TEXT_FIELDS: readonly string[] = ['name', 'tagline', 'about', 'email', 'areaServed', 'mapsUrl', 'imageAlt'];
 
 /** The change a `data` subcommand asks for, or a usage problem. */
 function dataChange(
@@ -708,7 +708,7 @@ function dataChange(
     case 'set':
       if (count !== 2) return 'data set takes <field> <value>';
       if (!known(a) || !(TEXT_FIELDS.includes(a) || a.startsWith('credential:')))
-        return `data set takes name, tagline, about, email, areaServed, mapsUrl or credential:<id>; got ${JSON.stringify(a)}`;
+        return `data set takes name, tagline, about, email, areaServed, mapsUrl, imageAlt or credential:<id>; got ${JSON.stringify(a)}`;
       return { action: 'set', field: a, value: b };
     case 'phone':
     case 'whatsapp':

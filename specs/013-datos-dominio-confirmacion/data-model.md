@@ -17,6 +17,7 @@ ausencia es **falta**). Cada paso lleva `version: 1`; un relevamiento anterior s
     "email":       { "state": "found", "value": "hola@ejemplo.invalid", "source": "…" },
     "address":     { "state": "confirmed", "value": { "street": "…", "locality": "…", "region": "…", "postalCode": "…", "country": "AR" }, "source": "…", "confirmedBy": "…" },
     "areaServed":  { "state": "…", "value": "…" },
+    "imageAlt":    { "state": "…", "value": "…" },
     "mapsUrl":     { "state": "…", "value": "https://maps.app.goo.gl/…" },
     "hours":       { "state": "…", "value": [ { "label": "Semana", "days": ["Monday","Tuesday"], "opens": "09:00", "closes": "18:00" } ] },
     "profiles":    { "state": "…", "value": [ "https://instagram.com/…" ] },
@@ -66,8 +67,9 @@ plantilla lo muestra como texto en el pie, escapado por Astro. El `label` sale d
 | `contact.{phone,whatsapp,email}` | `steps.business` (al menos uno confirmado) |
 | `address`, `areaServed`, `hours`, `mapsUrl`, `profiles` | `steps.business`, solo si están confirmados |
 | `credentials` | `steps.business` `credential:*` confirmados con valor |
+| `image.alt` | `steps.business.imageAlt`, obligatorio y confirmado (revisión de seguridad M1); su procedencia queda en `steps` porque `brief.image` solo admite `alt` |
 | `logo` | `logoForBrief(steps.logo)`, tras recalcular el sha256 de cada `copiedTo` |
 
 No entran: `steps.profile` (rubro, acción, tono), `steps.sections`, `steps.references` (D1-B). Las claves que ningún
-paso llena (`exampleNotice`, `faq`, `sections`, `image`, `geo`, `allowedOrigins`) **no se copian** del brief de ejemplo:
+paso llena (`exampleNotice`, `faq`, `sections`, `geo`, `allowedOrigins`) **no se copian** del brief de ejemplo:
 el brief se arma entero desde `steps`. Se escribe solo si `parseRelevamiento` de la plantilla lo acepta.

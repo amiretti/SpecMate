@@ -68,7 +68,6 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
     logo,
     domain,
     siteUrl: siteUrlOf(domain, slug, request.subdomain),
-    image: (saved as { image?: unknown } | undefined)?.image,
   };
   const gaps = briefGaps(inputs);
   if (gaps.length > 0) return { ready: false, gaps, written: false, file };

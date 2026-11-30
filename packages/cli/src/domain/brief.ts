@@ -2,7 +2,7 @@
 // required is confirmed, and every datum carries where it came from and who confirmed it (principle XI). What feeds the
 // options and is not published stays in the steps: the category, the action, the tone, the catalog sections and the
 // references. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
-// except the image alt, which describes the hero asset already in the site repo and that the schema requires.
+// not even the image alt, which step 5 confirms like any other published text (security review M1).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
@@ -15,8 +15,6 @@ export interface BriefInputs {
   domain: DomainStep | undefined;
   /** The site URL step 12 gives, or what is missing to know it. */
   siteUrl: { url: string } | { gap: string };
-  /** `brief.image` of the current file: the alt of the hero asset (see above). */
-  image: unknown;
 }
 
 /** Everything that keeps the brief from being built, by name; empty when it can be built (FR-008, AC-2). */
@@ -31,12 +29,8 @@ export function briefGaps(inputs: BriefInputs): string[] {
   const category = inputs.profile.fields['business.category']?.value;
   gaps.push(...businessGaps(inputs.business, category));
   if ('gap' in inputs.siteUrl) gaps.push(inputs.siteUrl.gap);
-  if (!isImage(inputs.image)) gaps.push('brief.image: the alt of the hero image, which specmate new writes');
   return gaps;
 }
-
-const isImage = (value: unknown): value is { alt: string } =>
-  typeof value === 'object' && value !== null && typeof (value as { alt?: unknown }).alt === 'string';
 
 type Sourced = { source: string; confirmedBy: string };
 const provenance = (field: DataValue): Sourced => ({
@@ -97,7 +91,8 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   if (credentials.length > 0) brief.credentials = credentials;
   const logo = inputs.logo ? logoForBrief(inputs.logo) : undefined;
   if (logo) brief.logo = logo;
-  brief.image = { alt: (inputs.image as { alt: string }).alt };
+  // The schema takes only the alt here (brief.image is strict): its provenance stays in steps.business.
+  brief.image = { alt: (confirmed('imageAlt') as DataValue).value };
   brief.allowedOrigins = [];
   return brief;
 }

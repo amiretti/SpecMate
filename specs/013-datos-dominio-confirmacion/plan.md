@@ -37,7 +37,7 @@ nuevo: el import del validador ya lo fijó la spec 010).
 
 ```
 specmate data <slug> [--clients <dir>]          muestra el paso 5: encontré / inferí / falta, y los datos del rubro
-specmate data <slug> set <campo> <valor>        name|tagline|about|email|areaServed|mapsUrl|credential:<id>
+specmate data <slug> set <campo> <valor>        name|tagline|about|email|areaServed|mapsUrl|imageAlt|credential:<id>
 specmate data <slug> phone|whatsapp <display> <e164>
 specmate data <slug> address <calle> <localidad> <país> [--region <r>] [--postal <cp>]
 specmate data <slug> hours add <etiqueta> <días> [<abre>-<cierra>] | hours clear
@@ -61,7 +61,7 @@ Salidas como en 012: 0 hecho · 1 falló nombrando el campo, nada cambia · 2 us
 
 1. **Subdominio de Workers en `SPECMATE_WORKERS_SUBDOMAIN`** (D2-A), como `SPECMATE_CLIENTS_DIR`. Se carga una vez con
    `setx`; la skill lo explica. Sin archivo de configuración nuevo (principio I).
-2. **El brief se arma entero desde `steps`**: lo que ningún paso llena (`faq`, `sections` libres, `image`, `geo`,
+2. **El brief se arma entero desde `steps`**: lo que ningún paso llena (`faq`, `sections` libres, `geo`,
    `allowedOrigins`, `exampleNotice`) no se copia del brief de ejemplo. Una historia futura que los llene los suma.
 3. **Escritura del brief**: método nuevo `RelevamientoStore.writeBrief(siteDir, brief)`, mismo reemplazo atómico.
    Validación con un puerto `SiteBrief.validate(siteDir, relevamiento)` cuyo adaptador importa `src/lib/site.ts` del

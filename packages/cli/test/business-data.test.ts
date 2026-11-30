@@ -26,6 +26,7 @@ function filled(): Business {
   b = setData(b, 'tagline', 'Cortes cerca tuyo');
   b = setData(b, 'about', 'Una peluquería de barrio inventada para los tests.');
   b = setData(b, 'whatsapp', PHONE);
+  b = setData(b, 'imageAlt', 'Ilustración inventada de la vidriera');
   return b;
 }
 
@@ -88,6 +89,7 @@ describe('at least one contact channel and the required data of the category (FR
     b = setData(b, 'name', 'Peluquería Inventada');
     b = setData(b, 'tagline', 'Cortes cerca tuyo');
     b = setData(b, 'about', 'Texto inventado.');
+    b = setData(b, 'imageAlt', 'Ilustración inventada');
     b = confirmAll(b, BY);
     expect(businessGaps(b, 'peluqueria')).toEqual(['a contact channel: phone, whatsapp or email']);
   });
@@ -113,6 +115,12 @@ describe('at least one contact channel and the required data of the category (FR
       () => setData(emptyBusiness(), 'credential:bar-registration', 'T 1 F 2', 'psicologia'),
       'credential:bar-registration',
     );
+  });
+
+  it('the alt of the hero image is required and confirmed like any other datum (security review M1)', () => {
+    const { imageAlt: _, ...rest } = confirmAll(filled(), BY).fields;
+    expect(businessGaps({ version: 1, fields: rest }, 'peluqueria')).toEqual(['imageAlt']);
+    fails(() => setData(emptyBusiness(), 'imageAlt', 'x'.repeat(281)), 'imageAlt');
   });
 
   it('a complete step has no gaps', () => {
