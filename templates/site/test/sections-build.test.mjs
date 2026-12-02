@@ -7,7 +7,6 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { buildSite, VARIANTS } from './lib/build.mjs';
-import { distDir } from './lib/paths.mjs';
 import { listFiles } from './lib/scan.mjs';
 import { removeCopy, templateCopy } from './lib/template-copy.mjs';
 
@@ -18,7 +17,7 @@ describe('a composition of section variants', () => {
   before(async () => {
     copy = await templateCopy(['services/Good']);
   });
-  after(() => removeCopy(copy));
+  after(() => copy && removeCopy(copy));
 
   it('renders a variant found by its path, after the page content (AC-1)', async () => {
     const out = path.join(copy, 'out-good');
@@ -65,6 +64,10 @@ describe('a composition of section variants', () => {
     const out = path.join(copy, 'out-none');
     const built = buildSite({ data: VARIANTS.address.data, out, site: copy });
     assert.equal(built.status, 0, built.output);
-    assert.equal(await indexOf(out), await indexOf(distDir));
+    // The baseline is the template itself, built here from the same data, so the test never leans on a prior dist/.
+    const base = path.join(copy, 'out-template');
+    const template = buildSite({ data: VARIANTS.address.data, out: base });
+    assert.equal(template.status, 0, template.output);
+    assert.equal(await indexOf(out), await indexOf(base));
   });
 });

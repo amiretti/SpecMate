@@ -213,16 +213,29 @@ describe('TOKEN_PATHS', () => {
     assert.deepEqual([...TOKEN_PATHS], leaves(tokens));
   });
 
+  const PARTNER = {
+    bg: 'text',
+    text: 'bg',
+    surface: 'text',
+    accent: 'on-accent',
+    'on-accent': 'accent',
+    secondary: 'on-secondary',
+    'on-secondary': 'secondary',
+    tint: 'on-tint',
+    'on-tint': 'tint',
+    inverse: 'on-inverse',
+    'on-inverse': 'inverse',
+  };
+
   it('each one is required: dropping it fails naming it', () => {
     for (const tokenPath of TOKEN_PATHS) {
       const copy = clone();
       const keys = tokenPath.split('.');
       const last = keys.pop();
       delete keys.reduce((node, key) => node[key], copy)[last];
-      // A colour of a pair names its partner: the other end of the first pair it belongs to (AC-6).
+      // A colour of a pair names its partner (AC-6); text, in two pairs, names the first one's background.
       const [, mode, name] = keys.length === 2 && keys[0] === 'color' ? [...keys, last] : [];
-      const pair = mode && TOKEN_PAIRS.find((p) => p.includes(name));
-      const partner = pair ? ` (pair of color.${mode}.${pair.find((n) => n !== name)})` : '';
+      const partner = PARTNER[name] ? ` (pair of color.${mode}.${PARTNER[name]})` : '';
       assert.throws(() => buildTokensCss(copy), {
         message: `tokens.json: token "${tokenPath}" is missing${partner}`,
       });

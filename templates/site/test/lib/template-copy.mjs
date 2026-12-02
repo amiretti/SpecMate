@@ -17,6 +17,16 @@ export const fixtureSections = path.join(root, 'test', 'fixtures', 'sections');
  */
 export async function templateCopy(variants = []) {
   const copy = await mkdtemp(path.join(tmpdir(), 'site-copy-'));
+  try {
+    await fill(copy, variants);
+  } catch (error) {
+    await removeCopy(copy);
+    throw error;
+  }
+  return copy;
+}
+
+async function fill(copy, variants) {
   await cp(root, copy, {
     recursive: true,
     filter: (source) => !SKIP.has(path.relative(root, source).split(path.sep)[0] ?? ''),
@@ -30,11 +40,12 @@ export async function templateCopy(variants = []) {
       path.join(copy, 'src', 'sections', type, `${name}.astro`),
     );
   }
-  return copy;
 }
 
 /** Removes a copy: the node_modules link first, so removing the copy can never reach the template's node_modules. */
 export async function removeCopy(copy) {
-  await unlink(path.join(copy, 'node_modules'));
+  await unlink(path.join(copy, 'node_modules')).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
   await rm(copy, { recursive: true, force: true });
 }

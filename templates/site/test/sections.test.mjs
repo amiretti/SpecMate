@@ -2,10 +2,10 @@
 // found by its path; a composition is an ordered list of "<type>/<Variant>"; naming one that does not exist fails
 // naming it. The types are the CLI's section ids (the CLI test section-types checks they stay equal).
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import { compositionSource, loadComposition, parseComposition, SECTION_TYPES } from '../src/lib/sections.ts';
 
 describe('SECTION_TYPES', () => {
@@ -79,18 +79,26 @@ describe('compositionSource', () => {
 });
 
 describe('loadComposition', () => {
+  const dirs = [];
+  const tempFile = async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'composition-'));
+    dirs.push(dir);
+    return path.join(dir, 'composition.json');
+  };
+  after(() => Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))));
+
   it('without a file the composition is empty', () => {
     assert.deepEqual(loadComposition(''), []);
   });
 
   it('reads and validates a JSON file', async () => {
-    const file = path.join(await mkdtemp(path.join(tmpdir(), 'composition-')), 'composition.json');
+    const file = await tempFile();
     await writeFile(file, '["services/Good"]');
     assert.deepEqual(loadComposition(file), [{ key: 'services/Good', type: 'services', variant: 'Good' }]);
   });
 
   it('a file that is not JSON fails naming it', async () => {
-    const file = path.join(await mkdtemp(path.join(tmpdir(), 'composition-')), 'composition.json');
+    const file = await tempFile();
     await writeFile(file, '[services/Good');
     assert.throws(
       () => loadComposition(file),
