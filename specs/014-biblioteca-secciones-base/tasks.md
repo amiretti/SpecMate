@@ -1,0 +1,70 @@
+---
+spec: spec.md
+plan: plan.md
+estimacion_total: ~300k tok · ~10 h
+---
+
+# Tareas: US-20, base de la biblioteca de secciones
+
+**Escribe**: el lead, inline y en orden. T002 a T004 comparten el build de prueba (`test/lib/build.mjs`,
+`template-copy.mjs` y las variantes de prueba), y T001 cambia los tokens que esos builds usan. No hay unidades disjuntas
+para escritores en paralelo. **Verifica**: `qa` independiente (cambia un contrato que lee el CLI, riesgo ítem 3) y
+`security` en nivel `máximo` (plantilla y CSP, zona crítica), una vez cada uno, al final.
+
+Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
+Todas van con test primero (constitución IV). Plantilla: `npm test --prefix templates/site` (~6 min; durante la tarea se
+corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm test -w @specmate/cli` y
+`npm run lint -w @specmate/cli`.
+
+## Fase 1 · US2 (P1): contrato de tokens común (commit propio, es un contrato que consume el CLI)
+
+- [ ] T001 [US2] Contrato ampliado según `data-model.md`: "`secondary`/`on-secondary`, `tint`/`on-tint`,
+  `inverse`/`on-inverse`" en `light` y `dark`, "`font.familyHeading` → `--font-heading`", "`font.size.display` →
+  `--font-size-display`", "`TOKEN_PATHS` pasa de 28 a 42 hojas"; `PAIRS` rechaza un fondo sin su texto con
+  `tokens.json: token "color.light.on-tint" is missing (pair of color.light.tint)`; valores inventados en el
+  `tokens.json` de ejemplo con contraste ≥ 4,5 en cada pareja; `tokens.test.mjs` al día (hoy fija 21/7/28); el CLI suma
+  las tres parejas a `CONTRAST_PAIRS` y `ColorName` (decisión 6) y un test de `tokens.integration.test.ts` muestra el
+  token nuevo faltante por nombre — `templates/site/src/lib/tokens.ts`, `src/data/tokens.json`, `test/tokens.test.mjs`,
+  `packages/cli/src/domain/contrast.ts`, tests del CLI · cierra: AC-5, AC-6, AC-7 · nivel: máximo · est: 40k · 90 min ·
+  verifica: `node --test templates/site/test/tokens.test.mjs` y `npm test -w @specmate/cli`
+
+## Fase 2 · US1 (P1): sumar y combinar variantes por ruta
+
+- [ ] T002 [US1] Descubrimiento y composición: `src/lib/sections.ts` (`SECTION_TYPES`, `import.meta.glob`,
+  `resolveComposition` con el error `section variant "services/NoExiste" does not exist in src/sections/`),
+  `src/components/Sections.astro`, `SITE_COMPOSITION` en `scripts/site-env.mjs` y `astro.config.mjs` (sin la variable,
+  la lista es vacía), `<Sections />` al final de `index.astro`, `src/sections/` vacía con un README de una línea;
+  `consistency.test.mjs` exige `SECTION_TYPES` igual al del CLI; `test/lib/template-copy.mjs` (copia `src`, config y
+  `public`, `node_modules` por junction) y `buildSite` acepta `composition` y `sections`; variante de prueba
+  `test/fixtures/sections/services/Good.astro`; `sections-build.test.mjs` cubre AC-1, AC-2 y "sin composición el
+  `index.html` no cambia" (D1) — `templates/site/...` · cierra: AC-1, AC-2 · nivel: estándar · est: 60k · 150 min ·
+  verifica: `node --test templates/site/test/sections-build.test.mjs templates/site/test/consistency.test.mjs`
+- [ ] T003 [US1] Control de la biblioteca: `test/lib/section-rules.mjs` devuelve `{file, line, rule}` para "carpeta de
+  tipo desconocida", "nombre `^[A-Z][A-Za-z0-9]*$`", literal (reusa `findLiterals` sobre cada `<style>`), `style=`,
+  `is:global` o `:global(`; `sections-rules.test.mjs` lo aplica a `src/sections/` (cero hallazgos) y a fixtures que
+  fallan (`servicios/`, nombre en minúscula, `color: #333`, `font-size: 18px`, `padding: 12px`); el caso de AC-4 (dos
+  variantes, el estilo de una no toca a la otra) se mide en el navegador sobre el build de T002 —
+  `templates/site/test/...` · cierra: AC-3, AC-4, AC-8 · nivel: estándar · est: 40k · 90 min · verifica:
+  `node --test templates/site/test/sections-rules.test.mjs`
+
+## Fase 3 · US3 (P1): verificar una variante sola
+
+- [ ] T004 [US3] Control `scripts/controls/weight.mjs` ("HTML + CSS + JS del build, menos el de un build con composición
+  vacía, ≤ 30 KB") con su mutación en `test/lib/mutations-*.mjs` y su caso en `controls-isolation`;
+  `scripts/verify-section.mjs <tipo>/<Variante> [--from <dir>]` con el brief inventado `test/fixtures/sites/section.mjs`
+  y los controles `a11y`, `behavior`, `html` y `weight`; variantes de prueba `services/LowContrast` y
+  `services/InlineScript`; `sections-verify.test.mjs`; `templates/site/AGENTS.md` y la sección de controles al día —
+  `templates/site/...` · cierra: AC-9, AC-10 · nivel: máximo (CSP) · est: 60k · 150 min · verifica:
+  `node --test templates/site/test/sections-verify.test.mjs templates/site/test/controls-isolation.test.mjs`
+
+## Fase 4 · Cierre
+
+- [ ] T005 Verificación contra AC y gates: `npm test` (plantilla y CLI, una sola corrida, con conteo y duración), lint,
+  `quickstart.md` pasos 1 a 6; `qa` independiente y `security` en nivel `máximo` · cierra: AC-1 a AC-10 · nivel: máximo ·
+  est: 60k · 60 min · verifica: los reportes con `Veredicto: aprobado`
+
+## Registro
+
+- L1 (2026-12-01) Spec aprobada: "sí, aprobada"; D1 = solo variantes de prueba.
+- L2 (2026-12-02) Plan aprobado: "sí, perfecto", con el desvío de la decisión 6 (el CLI suma tres parejas de contraste;
+  FR-010 sigue valiendo para la lista de tokens).
