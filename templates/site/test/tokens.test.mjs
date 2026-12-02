@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { buildTokensCss, TOKEN_PATHS } from '../src/lib/tokens.ts';
+import { buildTokensCss, TOKEN_PAIRS, TOKEN_PATHS } from '../src/lib/tokens.ts';
 import { findLiterals } from './lib/css-literals.mjs';
 import { distDir, srcDir } from './lib/paths.mjs';
 import { listFiles } from './lib/scan.mjs';
@@ -13,7 +13,8 @@ const tokens = JSON.parse(await readFile(path.join(srcDir, 'data', 'tokens.json'
 const clone = () => structuredClone(tokens);
 const declarations = (css) => [...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
 
-// Custom properties and values that US-09's tokens.css defined: the example tokens.json keeps them.
+// Custom properties and values that US-09's tokens.css defined, plus the ones the section library adds (US-20,
+// ADR-0040 point 3): the example tokens.json keeps them.
 const LEGACY = {
   '--color-bg': '#fffaf2',
   '--color-surface': '#f4e9d8',
@@ -22,11 +23,19 @@ const LEGACY = {
   '--color-accent': '#7a3e0c',
   '--color-on-accent': '#ffffff',
   '--color-focus': '#1d4ed8',
+  '--color-secondary': '#2f5d50',
+  '--color-on-secondary': '#ffffff',
+  '--color-tint': '#f6ead6',
+  '--color-on-tint': '#1f1a14',
+  '--color-inverse': '#1a1612',
+  '--color-on-inverse': '#f3ead9',
   '--font-body': '"Inter Variable", system-ui, sans-serif',
+  '--font-heading': 'Georgia, "Times New Roman", serif',
   '--font-size-base': '1.125rem',
   '--font-size-small': '1rem',
   '--font-size-h1': 'clamp(2rem, 1.4rem + 3vw, 3.25rem)',
   '--font-size-h2': 'clamp(1.5rem, 1.2rem + 1.5vw, 2rem)',
+  '--font-size-display': 'clamp(2.5rem, 1.6rem + 4.5vw, 4.5rem)',
   '--line-height': '1.6',
   '--space-1': '0.5rem',
   '--space-2': '1rem',
@@ -45,13 +54,19 @@ const LEGACY_DARK = {
   '--color-accent': '#f0b06e',
   '--color-on-accent': '#1a1612',
   '--color-focus': '#93c5fd',
+  '--color-secondary': '#8cc7b3',
+  '--color-on-secondary': '#1a1612',
+  '--color-tint': '#3a2f24',
+  '--color-on-tint': '#f3ead9',
+  '--color-inverse': '#0f0c09',
+  '--color-on-inverse': '#f3ead9',
 };
 
 describe('tokens.json -> CSS custom properties', () => {
   const css = buildTokensCss(tokens);
   const [lightPart, darkPart] = css.split('@media (prefers-color-scheme: dark)');
 
-  it('keeps the custom properties and light values of the US-09 stylesheet', () => {
+  it('keeps the custom properties and light values of the contract', () => {
     assert.deepEqual(Object.fromEntries(declarations(lightPart ?? '')), LEGACY);
     assert.match(lightPart ?? '', /color-scheme:\s*light dark/);
   });
@@ -60,9 +75,9 @@ describe('tokens.json -> CSS custom properties', () => {
     assert.deepEqual(Object.fromEntries(declarations(darkPart ?? '')), LEGACY_DARK);
   });
 
-  it('declares one custom property per token (21 light + 7 dark)', () => {
-    assert.equal(declarations(lightPart ?? '').length, 21);
-    assert.equal(declarations(darkPart ?? '').length, 7);
+  it('declares one custom property per token (29 light + 13 dark)', () => {
+    assert.equal(declarations(lightPart ?? '').length, 29);
+    assert.equal(declarations(darkPart ?? '').length, 13);
   });
 
   it('changing a token value changes the generated CSS, only that declaration', () => {
@@ -114,6 +129,9 @@ describe('invalid tokens fail naming the token', () => {
     ],
     ['a non-numeric line height', (t) => Object.assign(t.font, { lineHeight: 'tall' }), 'font.lineHeight'],
     ['an unknown token', (t) => Object.assign(t.color.light, { extra: '#000000' }), 'color.light.extra'],
+    ['a missing heading family', (t) => delete t.font.familyHeading, 'font.familyHeading'],
+    ['a missing display size', (t) => delete t.font.size.display, 'font.size.display'],
+    ['an invalid heading family', (t) => Object.assign(t.font, { familyHeading: 'a; } x {' }), 'font.familyHeading'],
   ];
   for (const [label, mutate, name] of cases) {
     it(`${label} -> error naming ${name}`, () => {
@@ -190,8 +208,8 @@ describe('TOKEN_PATHS', () => {
       return typeof value === 'object' && value !== null ? leaves(value, here) : [here];
     });
 
-  it('lists the 28 leaves of the contract, in the order of the example tokens.json', () => {
-    assert.equal(TOKEN_PATHS.length, 28);
+  it('lists the 42 leaves of the contract, in the order of the example tokens.json', () => {
+    assert.equal(TOKEN_PATHS.length, 42);
     assert.deepEqual([...TOKEN_PATHS], leaves(tokens));
   });
 
@@ -201,9 +219,65 @@ describe('TOKEN_PATHS', () => {
       const keys = tokenPath.split('.');
       const last = keys.pop();
       delete keys.reduce((node, key) => node[key], copy)[last];
-      assert.throws(() => buildTokensCss(copy), { message: `tokens.json: token "${tokenPath}" is missing` });
+      assert.throws(
+        () => buildTokensCss(copy),
+        (error) => error.message.startsWith(`tokens.json: token "${tokenPath}" is missing`),
+        tokenPath,
+      );
     }
   });
+});
+
+// Rule (US-20 FR-005, FR-006, AC-5, AC-6; ADR-0040 point 3): the contract adds a secondary colour, a soft tint and a
+// fixed dark background, each with the text that goes on it, in light and dark; a heading family and a display size.
+// Colours come in pairs: a background without its text, or a text without its background, fails naming both.
+describe('the section library contract', () => {
+  const css = buildTokensCss(tokens);
+  const [lightPart, darkPart] = css.split('@media (prefers-color-scheme: dark)');
+  const NEW_COLORS = ['secondary', 'on-secondary', 'tint', 'on-tint', 'inverse', 'on-inverse'];
+
+  it('declares the new colours in light and in dark (AC-5)', () => {
+    for (const part of [lightPart, darkPart]) {
+      const names = declarations(part ?? '').map(([name]) => name);
+      for (const color of NEW_COLORS) assert.ok(names.includes(`--color-${color}`), color);
+    }
+  });
+
+  it('declares the heading family and the display size (AC-5)', () => {
+    assert.match(lightPart ?? '', /--font-heading:\s*Georgia/);
+    assert.match(lightPart ?? '', /--font-size-display:\s*clamp\(/);
+  });
+
+  it('exports the pairs, background first', () => {
+    assert.deepEqual(
+      TOKEN_PAIRS.map((pair) => pair.join('/')),
+      ['bg/text', 'surface/text', 'accent/on-accent', 'secondary/on-secondary', 'tint/on-tint', 'inverse/on-inverse'],
+    );
+  });
+
+  for (const mode of ['light', 'dark']) {
+    for (const [back, fore] of [
+      ['tint', 'on-tint'],
+      ['secondary', 'on-secondary'],
+      ['inverse', 'on-inverse'],
+      ['accent', 'on-accent'],
+    ]) {
+      it(`${mode}: a ${back} without ${fore} fails naming both (AC-6)`, () => {
+        const copy = clone();
+        delete copy.color[mode][fore];
+        assert.throws(() => buildTokensCss(copy), {
+          message: `tokens.json: token "color.${mode}.${fore}" is missing (pair of color.${mode}.${back})`,
+        });
+      });
+      it(`${mode}: a ${fore} without ${back} fails naming both (AC-6)`, () => {
+        const copy = clone();
+        delete copy.color[mode][back];
+        assert.throws(() => buildTokensCss(copy), {
+          message: `tokens.json: token "color.${mode}.${back}" is missing (pair of color.${mode}.${fore})`,
+        });
+      });
+    }
+  }
 });
 
 // Rule (security review of US-16): a CSS comment inside clamp() would swallow the rest of the generated CSS.

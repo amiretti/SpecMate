@@ -60,7 +60,21 @@ export interface TokensResult {
   blocked: boolean;
 }
 
-const COLOR_NAMES: readonly ColorName[] = ['bg', 'surface', 'text', 'text-muted', 'accent', 'on-accent', 'focus'];
+const COLOR_NAMES: readonly ColorName[] = [
+  'bg',
+  'surface',
+  'text',
+  'text-muted',
+  'accent',
+  'on-accent',
+  'focus',
+  'secondary',
+  'on-secondary',
+  'tint',
+  'on-tint',
+  'inverse',
+  'on-inverse',
+];
 
 /** Both palettes, if every color of the pairs has a value; otherwise contrast waits until they do. */
 function palettes(values: ReadonlyMap<string, ConvertedValue>): Record<Mode, Palette> | undefined {
