@@ -49,13 +49,14 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 
 ## Fase 3 · US3 (P1): verificar una variante sola
 
-- [ ] T004 [US3] Control `scripts/controls/weight.mjs` ("HTML + CSS + JS del build, menos el de un build con composición
+- [x] T004 [US3] Control `scripts/controls/weight.mjs` ("HTML + CSS + JS del build, menos el de un build con composición
   vacía, ≤ 30 KB") con su mutación en `test/lib/mutations-*.mjs` y su caso en `controls-isolation`;
   `scripts/verify-section.mjs <tipo>/<Variante> [--from <dir>]` con el brief inventado `test/fixtures/sites/section.mjs`
   y los controles `a11y`, `behavior`, `html` y `weight`; variantes de prueba `services/LowContrast` y
   `services/InlineScript`; `sections-verify.test.mjs`; `templates/site/AGENTS.md` y la sección de controles al día —
   `templates/site/...` · cierra: AC-9, AC-10 · nivel: máximo (CSP) · est: 60k · 150 min · verifica:
-  `node --test templates/site/test/sections-verify.test.mjs templates/site/test/controls-isolation.test.mjs`
+  `node --test templates/site/test/sections-verify.test.mjs templates/site/test/controls-isolation.test.mjs` · commit: 9bcdcd2 ·
+  RED 3 (weight que siempre pasa); GREEN plantilla 777/778 (1 skip, 461 s), CLI 783
 
 ## Fase 4 · Cierre
 
@@ -80,3 +81,7 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 - L5 (2026-12-02) Revisión de T002 aprobada (lente confiabilidad) con 4 avisos no bloqueantes, resueltos en 53e1cc3: línea base
   de D1 construida en el test, limpieza de copias y temporales, par esperado de cada color escrito a mano. T003: la
   variante `about/Plain` y `text-transform: uppercase` en Good sirven al caso de AC-4 (control positivo).
+- L6 (2026-12-02) Revisión del tramo 7d87aae..6691c01 declinada por el developer. T004: la verificación aislada encontró
+  un defecto real en la variante de prueba Good (el h2 repetía el nombre del negocio: `unique-landmark` de html-validate);
+  ahora tiene título propio. `check:weight` no entra en `npm run controls` (no hay build sin sección con qué comparar);
+  corre en `verify:section`, `controls-static` y `controls-isolation`. Script nuevo: `npm run verify:section`.
