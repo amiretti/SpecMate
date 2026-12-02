@@ -30,7 +30,7 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 
 ## Fase 2 · US1 (P1): sumar y combinar variantes por ruta
 
-- [ ] T002 [US1] Descubrimiento y composición: `src/lib/sections.ts` (`SECTION_TYPES`, `import.meta.glob`,
+- [x] T002 [US1] Descubrimiento y composición: `src/lib/sections.ts` (`SECTION_TYPES`, `import.meta.glob`,
   `resolveComposition` con el error `section variant "services/NoExiste" does not exist in src/sections/`),
   `src/components/Sections.astro`, `SITE_COMPOSITION` en `scripts/site-env.mjs` y `astro.config.mjs` (sin la variable,
   la lista es vacía), `<Sections />` al final de `index.astro`, `src/sections/` vacía con un README de una línea;
@@ -38,7 +38,7 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   `public`, `node_modules` por junction) y `buildSite` acepta `composition` y `sections`; variante de prueba
   `test/fixtures/sections/services/Good.astro`; `sections-build.test.mjs` cubre AC-1, AC-2 y "sin composición el
   `index.html` no cambia" (D1) — `templates/site/...` · cierra: AC-1, AC-2 · nivel: estándar · est: 60k · 150 min ·
-  verifica: `node --test templates/site/test/sections-build.test.mjs templates/site/test/consistency.test.mjs`
+  verifica: `node --test templates/site/test/sections-build.test.mjs` y `packages/cli/test/section-types.test.ts` · commit: f74e037 · RED (módulo ausente; CSS filtrado en D1), GREEN plantilla 752/753 (1 skip, 509 s), CLI 783
 - [ ] T003 [US1] Control de la biblioteca: `test/lib/section-rules.mjs` devuelve `{file, line, rule}` para "carpeta de
   tipo desconocida", "nombre `^[A-Z][A-Za-z0-9]*$`", literal (reusa `findLiterals` sobre cada `<style>`), `style=`,
   `is:global` o `:global(`; `sections-rules.test.mjs` lo aplica a `src/sections/` (cero hallazgos) y a fixtures que
@@ -70,3 +70,10 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   FR-010 sigue valiendo para la lista de tokens).
 - L3 (2026-12-02) T001 hecha. Desvío menor: `design-tokens.ts` trata `font.familyHeading` como tipografía (sin eso, `specmate
   tokens` la convertía como longitud y la rechazaba); `COLOR_NAMES` de `apply-client-tokens.ts` suma los seis colores.
+- L4 (2026-12-02) T002, dos desvíos del plan, mismo resultado:
+  - **Decisión 1:** `import.meta.glob`, eager o lazy, mete en la página el CSS de todas las variantes, aun las que la
+    composición no nombra (lo detectó el test de D1). Se reemplaza por el módulo virtual `virtual:specmate/sections`
+    (`scripts/sections-plugin.mjs`), que importa solo las nombradas, encontradas por su ruta y sin registro.
+  - **Decisión 3:** el control de que `SECTION_TYPES` sea igual en la plantilla y en el CLI va en
+    `packages/cli/test/section-types.test.ts` y no en `consistency.test.mjs`: los tests de la plantilla viajan al repo
+    de cada cliente, que no tiene el CLI.
