@@ -12,13 +12,13 @@ const SKIP = new Set(['node_modules', 'dist', '.astro']);
 export const fixtureSections = path.join(root, 'test', 'fixtures', 'sections');
 
 /**
- * Copies the template to a fresh temp dir and adds the fixture variants named as "<type>/<Variant>" to its
- * src/sections/. Returns the copy's root.
+ * Copies the template to a fresh temp dir and adds the variants named as "<type>/<Variant>", taken from `from`
+ * (a library folder: the test variants by default), to its src/sections/. Returns the copy's root.
  */
-export async function templateCopy(variants = []) {
+export async function templateCopy(variants = [], from = fixtureSections) {
   const copy = await mkdtemp(path.join(tmpdir(), 'site-copy-'));
   try {
-    await fill(copy, variants);
+    await fill(copy, variants, from);
   } catch (error) {
     await removeCopy(copy);
     throw error;
@@ -26,7 +26,7 @@ export async function templateCopy(variants = []) {
   return copy;
 }
 
-async function fill(copy, variants) {
+async function fill(copy, variants, from) {
   await cp(root, copy, {
     recursive: true,
     filter: (source) => !SKIP.has(path.relative(root, source).split(path.sep)[0] ?? ''),
@@ -35,10 +35,7 @@ async function fill(copy, variants) {
   for (const variant of variants) {
     const [type, name] = variant.split('/');
     await mkdir(path.join(copy, 'src', 'sections', type), { recursive: true });
-    await cp(
-      path.join(fixtureSections, type, `${name}.astro`),
-      path.join(copy, 'src', 'sections', type, `${name}.astro`),
-    );
+    await cp(path.join(from, type, `${name}.astro`), path.join(copy, 'src', 'sections', type, `${name}.astro`));
   }
 }
 

@@ -1,0 +1,76 @@
+// Isolated verification of one section variant (US-20 FR-009, AC-9, AC-10; plan decision 7): builds a throwaway copy
+// of the template on the invented brief test/fixtures/sites/section.mjs, once with the composition [variant] and once
+// without it, and runs check:a11y (axe, contrast included), check:behavior (the real CSP at 360, 768 and 1280 px),
+// check:html and check:weight (what the variant adds, at most 30 KB) on the build with it. No client site is built.
+// Every line names the variant; the exit code is 0 only when the 4 controls pass.
+// Usage: node scripts/verify-section.mjs <type>/<Variant> [--from <libraryDir>]   (default: src/sections)
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { parseComposition } from '../src/lib/sections.ts';
+import { buildSite, root, writeFixture } from '../test/lib/build.mjs';
+import { removeCopy, templateCopy } from '../test/lib/template-copy.mjs';
+import { run as a11y } from './controls/a11y.mjs';
+import { run as behavior } from './controls/behavior.mjs';
+import { run as html } from './controls/html.mjs';
+import { run as weight } from './controls/weight.mjs';
+
+const args = process.argv.slice(2);
+const at = args.indexOf('--from');
+const from = path.resolve(at === -1 ? path.join(root, 'src', 'sections') : (args[at + 1] ?? ''));
+const entry = (at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)])[0] ?? '';
+
+/** Prints `message` for the variant and ends with exit code 1. */
+function fail(name, message) {
+  console.error(`verify-section ${name}: ${message}`);
+  process.exitCode = 1;
+}
+
+async function verify() {
+  let key;
+  let type;
+  let variant;
+  try {
+    [{ key, type, variant }] = parseComposition([entry]);
+  } catch (error) {
+    return fail(entry, error.message);
+  }
+  if (!existsSync(path.join(from, type, `${variant}.astro`))) {
+    return fail(key, `${type}/${variant}.astro does not exist in ${from}`);
+  }
+  const copy = await templateCopy([key], from);
+  try {
+    const data = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
+    const out = path.join(copy, 'out-section');
+    const baseline = path.join(copy, 'out-baseline');
+    for (const [dir, composition] of [
+      [out, [key]],
+      [baseline, []],
+    ]) {
+      const built = buildSite({ data, out: dir, site: copy, composition });
+      if (built.status !== 0) {
+        console.error(built.output);
+        return fail(key, `the build ${composition.length ? 'with' : 'without'} the variant failed`);
+      }
+    }
+    const controls = {
+      a11y: () => a11y(out),
+      behavior: () => behavior(out),
+      html: () => html(out),
+      weight: () => weight(out, { baseline }),
+    };
+    const failed = [];
+    for (const [name, control] of Object.entries(controls)) {
+      const { ok, violations } = await control();
+      for (const v of violations) console.error(`verify-section ${key}: check:${name} FAIL ${v}`);
+      if (ok) console.log(`verify-section ${key}: check:${name} OK`);
+      else failed.push(name);
+    }
+    const total = Object.keys(controls).length;
+    if (failed.length === 0) console.log(`verify-section ${key}: ${total}/${total} controls passed`);
+    else fail(key, `FAILED ${failed.map((name) => `check:${name}`).join(', ')}`);
+  } finally {
+    await removeCopy(copy);
+  }
+}
+
+await verify();

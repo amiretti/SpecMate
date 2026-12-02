@@ -18,14 +18,20 @@ const runControl = async (control, dir, opts) =>
   (await import(pathToFileURL(controlPath(control)).href)).run(dir, opts);
 
 describe('static controls: each mutation fails its control and names the violation (AC-2)', () => {
-  for (const { control, mutation, expected } of STATIC_MUTATIONS) {
+  for (const { control, mutation, expected, compared } of STATIC_MUTATIONS) {
     it(`check:${control} fails on its mutant`, async () => {
       const dir = await mutant(VARIANTS.address.out, mutation);
+      // check:weight compares the mutant with the healthy build it was copied from (US-20).
+      const baseline = compared ? VARIANTS.address.out : undefined;
       try {
-        const result = await runControl(control, dir);
+        const result = await runControl(control, dir, baseline && { baseline });
         assert.equal(result.ok, false);
         assert.match(result.violations.join('\n'), expected);
-        const cli = spawnSync(process.execPath, [controlPath(control), dir], { encoding: 'utf8', timeout: 120_000 });
+        const extra = baseline ? ['--baseline', baseline] : [];
+        const cli = spawnSync(process.execPath, [controlPath(control), dir, ...extra], {
+          encoding: 'utf8',
+          timeout: 120_000,
+        });
         assert.notEqual(cli.status, 0, cli.stdout + cli.stderr);
         assert.match(cli.stderr, new RegExp(`check:${control} FAIL`));
         assert.match(cli.stderr, expected);

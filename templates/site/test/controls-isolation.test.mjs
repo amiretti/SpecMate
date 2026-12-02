@@ -1,6 +1,6 @@
 // Rule (US-12 AC-2 edge case, plan decision 2): every site that fails on purpose breaks EXACTLY ONE control. A
-// mutant that also breaks another control is useless as evidence, so each one runs against all 7 site controls:
-// its own must fail, naming the violation, and the other 6 must pass. check:deps audits a lockfile, not a build, so
+// mutant that also breaks another control is useless as evidence, so each one runs against all 8 site controls:
+// its own must fail, naming the violation, and the other 7 must pass. check:deps audits a lockfile, not a build, so
 // its fixture is isolated by construction (test/deps.test.mjs).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -11,6 +11,7 @@ import { run as lighthouse } from '../scripts/controls/lighthouse.mjs';
 import { run as links } from '../scripts/controls/links.mjs';
 import { run as origins } from '../scripts/controls/origins.mjs';
 import { run as secrets } from '../scripts/controls/secrets.mjs';
+import { run as weight } from '../scripts/controls/weight.mjs';
 import { VARIANTS } from './lib/build.mjs';
 import { mutant, removeBuild } from './lib/mutate.mjs';
 import { BROWSER_MUTATIONS } from './lib/mutations-browser.mjs';
@@ -26,6 +27,8 @@ const CONTROLS = {
   links: (dir) => links(dir),
   secrets: (dir) => secrets(dir),
   origins: (dir) => origins(dir, { data: VARIANTS.address.data }),
+  // A mutant is compared with the healthy build it was copied from (US-20).
+  weight: (dir) => weight(dir, { baseline: distDir }),
 };
 
 const ROWS = [...STATIC_MUTATIONS, ...BROWSER_MUTATIONS];

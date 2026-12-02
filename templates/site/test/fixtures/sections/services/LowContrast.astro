@@ -1,0 +1,25 @@
+---
+// A test variant that fails on purpose (US-20 AC-10): every value is a token, so the library control passes, but its
+// text is the soft tint on the page background, a pair with almost no contrast. Isolated verification must fail
+// check:a11y (axe color-contrast) naming the variant.
+interface Props {
+  site: { tagline: string };
+}
+
+const { site } = Astro.props;
+---
+
+<section class="low" aria-labelledby="titulo-variante-low-contrast">
+  <div class="container">
+    <h2 id="titulo-variante-low-contrast">Servicios</h2>
+    <p>{site.tagline}</p>
+  </div>
+</section>
+
+<style>
+  .low {
+    background: var(--color-bg);
+    color: var(--color-tint);
+    padding-block: var(--space-4);
+  }
+</style>
