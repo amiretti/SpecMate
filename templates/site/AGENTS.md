@@ -49,6 +49,8 @@ monorepo.
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
   Una variante nombrada sin archivo rompe el build nombrándola. Sin composición la página no cambia. Las variantes de
   prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
+  Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global` ni `:global(`. Lo controla
+  `test/lib/section-rules.mjs` (carpeta de tipo, nombre, literales con archivo y línea), y en Chromium `sections-rules`.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
