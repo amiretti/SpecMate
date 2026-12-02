@@ -18,7 +18,7 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 
 ## Fase 1 · US2 (P1): contrato de tokens común (commit propio, es un contrato que consume el CLI)
 
-- [ ] T001 [US2] Contrato ampliado según `data-model.md`: "`secondary`/`on-secondary`, `tint`/`on-tint`,
+- [x] T001 [US2] Contrato ampliado según `data-model.md`: "`secondary`/`on-secondary`, `tint`/`on-tint`,
   `inverse`/`on-inverse`" en `light` y `dark`, "`font.familyHeading` → `--font-heading`", "`font.size.display` →
   `--font-size-display`", "`TOKEN_PATHS` pasa de 28 a 42 hojas"; `PAIRS` rechaza un fondo sin su texto con
   `tokens.json: token "color.light.on-tint" is missing (pair of color.light.tint)`; valores inventados en el
@@ -26,7 +26,7 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   las tres parejas a `CONTRAST_PAIRS` y `ColorName` (decisión 6) y un test de `tokens.integration.test.ts` muestra el
   token nuevo faltante por nombre — `templates/site/src/lib/tokens.ts`, `src/data/tokens.json`, `test/tokens.test.mjs`,
   `packages/cli/src/domain/contrast.ts`, tests del CLI · cierra: AC-5, AC-6, AC-7 · nivel: máximo · est: 40k · 90 min ·
-  verifica: `node --test templates/site/test/tokens.test.mjs` y `npm test -w @specmate/cli`
+  verifica: `node --test templates/site/test/tokens.test.mjs` y `npm test -w @specmate/cli` · commit: afbc7b7 · RED (export y 5 de integración), GREEN plantilla 731/732 (1 skip, 514 s), CLI 782
 
 ## Fase 2 · US1 (P1): sumar y combinar variantes por ruta
 
@@ -68,3 +68,5 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 - L1 (2026-12-01) Spec aprobada: "sí, aprobada"; D1 = solo variantes de prueba.
 - L2 (2026-12-02) Plan aprobado: "sí, perfecto", con el desvío de la decisión 6 (el CLI suma tres parejas de contraste;
   FR-010 sigue valiendo para la lista de tokens).
+- L3 (2026-12-02) T001 hecha. Desvío menor: `design-tokens.ts` trata `font.familyHeading` como tipografía (sin eso, `specmate
+  tokens` la convertía como longitud y la rechazaba); `COLOR_NAMES` de `apply-client-tokens.ts` suma los seis colores.
