@@ -219,11 +219,13 @@ describe('TOKEN_PATHS', () => {
       const keys = tokenPath.split('.');
       const last = keys.pop();
       delete keys.reduce((node, key) => node[key], copy)[last];
-      assert.throws(
-        () => buildTokensCss(copy),
-        (error) => error.message.startsWith(`tokens.json: token "${tokenPath}" is missing`),
-        tokenPath,
-      );
+      // A colour of a pair names its partner: the other end of the first pair it belongs to (AC-6).
+      const [, mode, name] = keys.length === 2 && keys[0] === 'color' ? [...keys, last] : [];
+      const pair = mode && TOKEN_PAIRS.find((p) => p.includes(name));
+      const partner = pair ? ` (pair of color.${mode}.${pair.find((n) => n !== name)})` : '';
+      assert.throws(() => buildTokensCss(copy), {
+        message: `tokens.json: token "${tokenPath}" is missing${partner}`,
+      });
     }
   });
 });
