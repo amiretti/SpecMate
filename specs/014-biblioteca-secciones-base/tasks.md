@@ -39,13 +39,13 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   `test/fixtures/sections/services/Good.astro`; `sections-build.test.mjs` cubre AC-1, AC-2 y "sin composición el
   `index.html` no cambia" (D1) — `templates/site/...` · cierra: AC-1, AC-2 · nivel: estándar · est: 60k · 150 min ·
   verifica: `node --test templates/site/test/sections-build.test.mjs` y `packages/cli/test/section-types.test.ts` · commit: f74e037 · RED (módulo ausente; CSS filtrado en D1), GREEN plantilla 752/753 (1 skip, 509 s), CLI 783
-- [ ] T003 [US1] Control de la biblioteca: `test/lib/section-rules.mjs` devuelve `{file, line, rule}` para "carpeta de
+- [x] T003 [US1] Control de la biblioteca: `test/lib/section-rules.mjs` devuelve `{file, line, rule}` para "carpeta de
   tipo desconocida", "nombre `^[A-Z][A-Za-z0-9]*$`", literal (reusa `findLiterals` sobre cada `<style>`), `style=`,
   `is:global` o `:global(`; `sections-rules.test.mjs` lo aplica a `src/sections/` (cero hallazgos) y a fixtures que
   fallan (`servicios/`, nombre en minúscula, `color: #333`, `font-size: 18px`, `padding: 12px`); el caso de AC-4 (dos
   variantes, el estilo de una no toca a la otra) se mide en el navegador sobre el build de T002 —
   `templates/site/test/...` · cierra: AC-3, AC-4, AC-8 · nivel: estándar · est: 40k · 90 min · verifica:
-  `node --test templates/site/test/sections-rules.test.mjs`
+  `node --test templates/site/test/sections-rules.test.mjs` · commit: a077f07 · RED 10/13 (control vacío); AC-4 falla con `is:global` en Good; GREEN plantilla 765/766 (1 skip, 485 s), CLI 783
 
 ## Fase 3 · US3 (P1): verificar una variante sola
 
@@ -77,3 +77,6 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   - **Decisión 3:** el control de que `SECTION_TYPES` sea igual en la plantilla y en el CLI va en
     `packages/cli/test/section-types.test.ts` y no en `consistency.test.mjs`: los tests de la plantilla viajan al repo
     de cada cliente, que no tiene el CLI.
+- L5 (2026-12-02) Revisión de T002 aprobada (lente confiabilidad) con 4 avisos no bloqueantes, resueltos en 53e1cc3: línea base
+  de D1 construida en el test, limpieza de copias y temporales, par esperado de cada color escrito a mano. T003: la
+  variante `about/Plain` y `text-transform: uppercase` en Good sirven al caso de AC-4 (control positivo).
