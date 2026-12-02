@@ -42,6 +42,13 @@ monorepo.
 - **GEO y AEO:** los datos del negocio coinciden entre el HTML, el JSON-LD y los
   metadatos; los crawlers de IA están permitidos por defecto en `robots.txt`
   (`src/lib/ai-crawlers.ts`), con un ajuste por sitio para bloquearlos. Sin `llms.txt`.
+- **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
+  `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
+  y se encuentra por su ruta, sin registro. La composición (lista de `"<tipo>/<Variante>"`) llega por `SITE_COMPOSITION`
+  hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
+  importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
+  Una variante nombrada sin archivo rompe el build nombrándola. Sin composición la página no cambia. Las variantes de
+  prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`

@@ -3,7 +3,7 @@
 // writes shared state (.astro/) while building. A fixture is a module whose default export is a relevamiento
 // object; it is written as JSON next to its build output before building.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -80,11 +80,23 @@ export async function readPages(dir) {
   );
 }
 
-/** Runs `astro build` synchronously with SITE_DATA = `data` (a relevamiento.json); returns { status, output }. */
-export function buildSite({ data, out }) {
+/**
+ * Runs `astro build` synchronously with SITE_DATA = `data` (a relevamiento.json); returns { status, output }.
+ * `site` builds another copy of the template (test/lib/template-copy.mjs); `composition`, a list of
+ * "<type>/<Variant>", is written next to `out` and passed as SITE_COMPOSITION (US-20).
+ */
+export function buildSite({ data, out, site = root, composition }) {
+  const env = { ...process.env, SITE_DATA: data, SITE_OUT: out, FORCE_COLOR: '0', NO_COLOR: '1' };
+  delete env.SITE_COMPOSITION;
+  if (composition !== undefined) {
+    const file = `${out}.composition.json`;
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(composition));
+    env.SITE_COMPOSITION = file;
+  }
   const result = spawnSync(process.execPath, [astroBin, 'build'], {
-    cwd: root,
-    env: { ...process.env, SITE_DATA: data, SITE_OUT: out, FORCE_COLOR: '0', NO_COLOR: '1' },
+    cwd: site,
+    env,
     encoding: 'utf8',
   });
   return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };

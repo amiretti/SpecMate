@@ -1,0 +1,30 @@
+---
+// A healthy test variant (US-20): text from the confirmed brief, styled only with tokens and scoped to itself. It lives
+// in test/fixtures/sections/ and enters a build only in a throwaway copy of the template (test/lib/template-copy.mjs),
+// so it types the part of the site it reads instead of importing it by a path that only holds in the copy.
+interface Props {
+  site: { name: string; tagline: string };
+}
+
+const { site } = Astro.props;
+---
+
+<section class="good" aria-labelledby="titulo-variante-good">
+  <div class="container">
+    <h2 id="titulo-variante-good">{site.name}</h2>
+    <p>{site.tagline}</p>
+  </div>
+</section>
+
+<style>
+  .good {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    padding-block: var(--space-4);
+  }
+
+  h2 {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-h2);
+  }
+</style>

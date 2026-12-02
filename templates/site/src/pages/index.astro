@@ -4,6 +4,7 @@
 // and Astro escapes it (FR-012); a section without confirmed data is not rendered (FR-006).
 import { Picture } from 'astro:assets';
 import vidriera from '../assets/vidriera.jpg';
+import Sections from '../components/Sections.astro';
 import { ogImage } from '../data/og-image.ts';
 import { site } from '../data/site.ts';
 import Base from '../layouts/Base.astro';
@@ -170,4 +171,6 @@ const whatsappLabel =
       </section>
     )
   }
+
+  <Sections site={site} />
 </Base>
