@@ -1,7 +1,7 @@
 ---
 id: US-20 (#100)
 titulo: Sumar, combinar y verificar cada variante de sección sola, sobre un contrato de tokens común
-estado: aprobada          # borrador | aprobada | en curso | hecha | bloqueada | descartada
+estado: hecha             # borrador | aprobada | en curso | hecha | bloqueada | descartada
 origen: https://github.com/amiretti/SpecMate/issues/100
 analisis: no existe analysis.md; la spec parte del issue, ADR-0040 punto 3 y 4, ADR-0032 punto 4 y las specs 008 y 010
 depende_de: []
