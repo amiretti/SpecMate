@@ -11,6 +11,12 @@ const palette = (overrides: Record<string, string> = {}) => ({
   accent: '#7a3e0c',
   'on-accent': '#ffffff',
   focus: '#1d4ed8',
+  secondary: '#2f5d50',
+  'on-secondary': '#ffffff',
+  tint: '#f6ead6',
+  'on-tint': '#1f1a14',
+  inverse: '#1a1612',
+  'on-inverse': '#f3ead9',
   ...overrides,
 });
 
@@ -29,7 +35,7 @@ describe('contrastRatio', () => {
 });
 
 describe('checkContrast', () => {
-  it('checks the seven pairs the template uses, in both modes', () => {
+  it('checks the ten pairs the template uses, in both modes (US-20 adds secondary, tint and inverse)', () => {
     expect(CONTRAST_PAIRS.map((p) => `${p.pair.join('/')}:${p.min}`)).toEqual([
       'text/bg:4.5',
       'text/surface:4.5',
@@ -38,9 +44,12 @@ describe('checkContrast', () => {
       'on-accent/accent:4.5',
       'focus/bg:3',
       'focus/surface:3',
+      'on-secondary/secondary:4.5',
+      'on-tint/tint:4.5',
+      'on-inverse/inverse:4.5',
     ]);
     const results = checkContrast({ light: palette(), dark: palette() });
-    expect(results).toHaveLength(14);
+    expect(results).toHaveLength(20);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
@@ -56,6 +65,11 @@ describe('checkContrast', () => {
     const results = checkContrast({ light: palette({ focus: '#949494' }), dark: palette() });
     expect(results.find((r) => r.mode === 'light' && r.pair.join() === 'focus,bg')?.ok).toBe(true);
     expect(results.find((r) => r.mode === 'light' && r.pair.join() === 'focus,surface')?.ok).toBe(false);
+  });
+
+  it('a text on the tint that cannot be read fails (US-20 plan decision 6)', () => {
+    const failed = checkContrast({ light: palette({ 'on-tint': '#c9b89c' }), dark: palette() }).filter((r) => !r.ok);
+    expect(failed.map((r) => `${r.mode}:${r.pair.join('/')}`)).toEqual(['light:on-tint/tint']);
   });
 
   it('reports each mode on its own', () => {

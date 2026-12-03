@@ -42,6 +42,19 @@ monorepo.
 - **GEO y AEO:** los datos del negocio coinciden entre el HTML, el JSON-LD y los
   metadatos; los crawlers de IA están permitidos por defecto en `robots.txt`
   (`src/lib/ai-crawlers.ts`), con un ajuste por sitio para bloquearlos. Sin `llms.txt`.
+- **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
+  `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
+  y se encuentra por su ruta, sin registro. La composición (lista de `"<tipo>/<Variante>"`) llega por `SITE_COMPOSITION`
+  hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
+  importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
+  Una variante nombrada sin archivo rompe el build nombrándola. Sin composición la página no cambia. Las variantes de
+  prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
+  Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global`, `:global(`, hojas de estilo
+  importadas en el frontmatter ni `<link>`. Lo controla
+  `test/lib/section-rules.mjs` (carpeta de tipo, nombre, literales con archivo y línea), y en Chromium `sections-rules`.
+  Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
+  aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
+  `behavior`, `html` y `weight`; cada línea nombra la variante.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
@@ -60,7 +73,9 @@ monorepo.
   lee `dist/` estáticamente (preconnect, srcset, CSS). `check:links` trata como interno un enlace escrito con la URL
   canónica del sitio (la de `rel="canonical"`) y lo pide al servidor local (#47). Lighthouse sin LHCI, mediana
   de 3, sin la auditoría `robots-txt` (la bloquea nuestra CSP) y con el puerto de DevTools elegido por Chromium
-  (#48); `@sentry/node` es un stub local que lanza si se importa (ADR-0038).
+  (#48); `@sentry/node` es un stub local que lanza si se importa (ADR-0038). `check:weight` (US-20) mide lo que una sección suma
+  al HTML + CSS + JS frente al build sin ella (`--baseline`), con tope de 30 KB; corre en `verify:section` y no en
+  `npm run controls`, que no tiene con qué comparar.
 - **Licencias fuera de lista solo por excepción de paquete** (`LICENSE_EXCEPTIONS` en `test/lib/licenses.mjs`,
   ADR-0038); `sentry` y `oxc-parser` no pueden volver al lockfile.
 
@@ -70,7 +85,7 @@ monorepo.
 CSP en Chromium y Firefox con Playwright y los sitios que fallan a propósito; ~6-7 min) · `npx astro check` ·
 `npx biome check .`
 
-Controles: `npm run check:<behavior|a11y|lighthouse|html|links|secrets|origins> [dir]` sobre un build (por
+Controles: `npm run check:<behavior|a11y|lighthouse|html|links|secrets|origins> [dir]`, `node scripts/controls/weight.mjs <dir> --baseline <dir>` sobre un build (por
 defecto `dist`; `check:origins` toma `--data <relevamiento.json>`) · `npm run check:deps` (`npm audit --audit-level=high`
 sobre todo el árbol; necesita red) · `npm run controls` corre todos sobre las 3 variantes (antes:
 `npm run build:variants`).

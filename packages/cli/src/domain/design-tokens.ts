@@ -172,10 +172,10 @@ function readDtcg(root: Record<string, unknown>, file: TokensFile): void {
 type Expected = 'color' | 'family' | 'number' | 'length';
 export type ConvertedValue = string | number;
 
-/** What a contract token holds, from its path: colors, the font stack, the line height, and lengths for the rest. */
+/** What a contract token holds, from its path: colors, the font stacks, the line height, and lengths for the rest. */
 function expected(contractPath: string): Expected {
   if (contractPath.startsWith('color.')) return 'color';
-  if (contractPath === 'font.family') return 'family';
+  if (contractPath === 'font.family' || contractPath === 'font.familyHeading') return 'family';
   if (contractPath === 'font.lineHeight') return 'number';
   return 'length';
 }

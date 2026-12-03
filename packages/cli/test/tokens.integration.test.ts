@@ -37,6 +37,7 @@ function dtcgOf(tokens: typeof EXAMPLE) {
     color: { $type: 'color', light: { ...colors('light'), bg: { $value: '{base.paper}' } }, dark: colors('dark') },
     font: {
       family: { $type: 'fontFamily', $value: ['Inter Variable', 'system-ui', 'sans-serif'] },
+      familyHeading: { $type: 'fontFamily', $value: ['Georgia', 'Times New Roman', 'serif'] },
       size: Object.fromEntries(Object.entries(tokens.font.size).map(([k, v]) => [k, { $value: v }])),
       lineHeight: { $type: 'number', $value: tokens.font.lineHeight },
     },
@@ -124,7 +125,7 @@ describe('specmate tokens, DTCG read directly (AC-1)', () => {
   it('proposes the identity mapping and writes nothing until --confirm', async () => {
     const res = run();
     expect(res.status).toBe(0);
-    expect(res.out).toContain('Mapping proposed: 28 of 28 tokens');
+    expect(res.out).toContain('Mapping proposed: 42 of 42 tokens');
     expect(res.out).toContain('Not written: run again with --confirm');
     const saved = await steps();
     expect(saved.other).toEqual({ keep: true });
@@ -133,7 +134,7 @@ describe('specmate tokens, DTCG read directly (AC-1)', () => {
     expect(await readFile(siteTokens(), 'utf8')).toBe('{"$comment": "example, to be replaced"}\n');
   });
 
-  it('with --confirm writes the 28 values, which the template accepts', async () => {
+  it('with --confirm writes the 42 values, which the template accepts', async () => {
     const res = run('--confirm');
     expect(res.status).toBe(0);
     expect(res.out).toContain(`Written ${siteTokens()}`);
@@ -142,10 +143,31 @@ describe('specmate tokens, DTCG read directly (AC-1)', () => {
     const { $comment: _, ...example } = EXAMPLE;
     expect(values).toEqual({
       ...example,
-      font: { ...example.font, family: '"Inter Variable", system-ui, sans-serif' },
+      font: {
+        ...example.font,
+        family: '"Inter Variable", system-ui, sans-serif',
+        familyHeading: 'Georgia, "Times New Roman", serif',
+      },
     });
     expect($comment).toContain('marca/brand.tokens.json');
     expect((await steps()).tokens).toMatchObject({ confirmed: true, written: true });
+  });
+
+  it('a file without the section library tokens lists them as missing and writes nothing (US-20 AC-7)', async () => {
+    const old = structuredClone(EXAMPLE);
+    for (const mode of ['light', 'dark'] as const)
+      for (const name of ['secondary', 'on-secondary', 'tint', 'on-tint', 'inverse', 'on-inverse'])
+        delete old.color[mode][name];
+    delete old.font.size.display;
+    const dtcg = dtcgOf(old);
+    delete (dtcg.font as Record<string, unknown>).familyHeading;
+    await writeFile(path.join(folder, 'marca', 'brand.tokens.json'), JSON.stringify(dtcg));
+    const res = run('--confirm');
+    expect(res.status).toBe(1);
+    for (const name of ['color.light.on-tint', 'color.dark.inverse', 'font.familyHeading', 'font.size.display'])
+      expect(res.out).toContain(name);
+    expect(res.out).toContain('Not written');
+    expect(await readFile(siteTokens(), 'utf8')).toBe('{"$comment": "example, to be replaced"}\n');
   });
 
   it('a contrast failure blocks, with both values (AC-6)', async () => {
@@ -172,8 +194,8 @@ describe('specmate tokens, a custom format through a confirmed mapping (AC-3 to 
   it('proposes only exact matches, lists the rest as missing and writes nothing (AC-3)', async () => {
     const res = run();
     expect(res.status).toBe(1);
-    expect(res.out).toContain('Mapping proposed: 1 of 28 tokens');
-    expect(res.out).toContain('Missing (27): color.light.bg, color.light.surface');
+    expect(res.out).toContain('Mapping proposed: 1 of 42 tokens');
+    expect(res.out).toContain('Missing (41): color.light.bg, color.light.surface');
     const { tokens } = await steps();
     expect(tokens.format).toBe('custom');
     expect(tokens.mapping.radius).toBe('radius');

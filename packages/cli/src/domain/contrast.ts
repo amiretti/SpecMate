@@ -2,7 +2,20 @@
 // The ratio is compared unrounded and rounded to two decimals only for display, so 4.478 fails 4.5 even if it reads 4.48.
 
 export type Mode = 'light' | 'dark';
-export type ColorName = 'bg' | 'surface' | 'text' | 'text-muted' | 'accent' | 'on-accent' | 'focus';
+export type ColorName =
+  | 'bg'
+  | 'surface'
+  | 'text'
+  | 'text-muted'
+  | 'accent'
+  | 'on-accent'
+  | 'focus'
+  | 'secondary'
+  | 'on-secondary'
+  | 'tint'
+  | 'on-tint'
+  | 'inverse'
+  | 'on-inverse';
 export type Palette = Readonly<Record<ColorName, string>>;
 
 export interface ContrastPair {
@@ -23,7 +36,10 @@ export interface ContrastResult {
 const TEXT = 4.5; // WCAG 2.2 SC 1.4.3, normal text
 const NON_TEXT = 3; // WCAG 2.2 SC 1.4.11, focus indicator
 
-/** The combinations the template uses today: text on its backgrounds, text on the accent, the focus ring on the page. */
+/**
+ * The combinations the template uses: text on its backgrounds, text on the accent, the focus ring on the page, and the
+ * pairs the section library adds (US-20 plan decision 6: secondary, tint and the fixed dark background).
+ */
 export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { pair: ['text', 'bg'], min: TEXT },
   { pair: ['text', 'surface'], min: TEXT },
@@ -32,6 +48,9 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { pair: ['on-accent', 'accent'], min: TEXT },
   { pair: ['focus', 'bg'], min: NON_TEXT },
   { pair: ['focus', 'surface'], min: NON_TEXT },
+  { pair: ['on-secondary', 'secondary'], min: TEXT },
+  { pair: ['on-tint', 'tint'], min: TEXT },
+  { pair: ['on-inverse', 'inverse'], min: TEXT },
 ];
 
 function channel(hex: string, at: number): number {

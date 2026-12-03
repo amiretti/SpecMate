@@ -8,7 +8,10 @@ import { mutateFile } from './mutate.mjs';
 export const INVENTED_TOKEN = ['gh', 'p_', 'INVENTEDTESTSECRET'.padEnd(36, '0')].join('');
 export const INVENTED_NOTE = 'INVENTED TEST SECRET, not a real credential';
 
-/** @type {{ control: string, mutation: (dir: string) => Promise<void>, expected: RegExp }[]} */
+/**
+ * `compared`: the control measures the mutant against the healthy build it was copied from (check:weight).
+ * @type {{ control: string, mutation: (dir: string) => Promise<void>, expected: RegExp, compared?: boolean }[]}
+ */
 export const STATIC_MUTATIONS = [
   {
     control: 'html',
@@ -27,5 +30,14 @@ export const STATIC_MUTATIONS = [
     control: 'secrets',
     mutation: (dir) => writeFile(path.join(dir, 'leaked-config.txt'), `${INVENTED_NOTE}: ${INVENTED_TOKEN}\n`),
     expected: /leaked-config\.txt.*github/i,
+  },
+  {
+    // US-20: 35 014 bytes of hidden text (its <p hidden> tags included), over the 30 KB a section may add to the
+    // healthy build it is compared with.
+    control: 'weight',
+    compared: true,
+    mutation: (dir) =>
+      mutateFile(dir, 'index.html', (t) => t.replace('</main>', `<p hidden>${'peso '.repeat(7000)}</p></main>`)),
+    expected: /over the page without the section \(limit 30720\): html \+35014, css \+0, js \+0/,
   },
 ];

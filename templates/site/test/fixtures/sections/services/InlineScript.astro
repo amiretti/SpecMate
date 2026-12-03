@@ -1,0 +1,20 @@
+---
+// A test variant that fails on purpose (US-20 AC-10): it ships an inline script, which the site's CSP
+// (script-src 'none') refuses. Isolated verification must fail check:behavior (the browser reports the refusal as a
+// console error) naming the variant.
+interface Props {
+  site: { tagline: string };
+}
+
+const { site } = Astro.props;
+---
+
+<section aria-labelledby="titulo-variante-inline-script">
+  <div class="container">
+    <h2 id="titulo-variante-inline-script">Servicios</h2>
+    <p>{site.tagline}</p>
+  </div>
+  <script is:inline>
+    document.documentElement.dataset.variant = 'inline-script';
+  </script>
+</section>

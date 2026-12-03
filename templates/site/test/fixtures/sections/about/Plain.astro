@@ -1,0 +1,17 @@
+---
+// A test variant with no styles of its own (US-20 AC-4): its heading shows only what the page gives every h2, so a
+// style another variant sets on its own h2 must not reach it. It lives in test/fixtures/sections/ and enters a build
+// only in a throwaway copy of the template (test/lib/template-copy.mjs).
+interface Props {
+  site: { about: string };
+}
+
+const { site } = Astro.props;
+---
+
+<section aria-labelledby="titulo-variante-plain">
+  <div class="container">
+    <h2 id="titulo-variante-plain">Plain</h2>
+    <p>{site.about}</p>
+  </div>
+</section>
