@@ -88,6 +88,17 @@ describe('the section library control', () => {
     ]);
   });
 
+  it('a stylesheet imported in the frontmatter or linked in the markup fails naming its line', async () => {
+    const dir = await library({
+      'services/Imported.astro': `---\nimport { site } from '../../data/site';\nimport './theme.css';\nimport styles from "../x.scss?inline";\n---\n\n<section><h2>{site.name}</h2></section>\n<link rel="stylesheet" href="/x.css" />\n`,
+    });
+    assert.deepEqual(await sectionFindings(dir), [
+      { file: 'services/Imported.astro', line: 3, rule: 'stylesheet import' },
+      { file: 'services/Imported.astro', line: 4, rule: 'stylesheet import' },
+      { file: 'services/Imported.astro', line: 8, rule: '<link>' },
+    ]);
+  });
+
   it('a README.md at the top of the library is allowed; any other loose file is not', async () => {
     const dir = await library({ 'README.md': '# Library\n', 'notes.txt': 'x' });
     assert.deepEqual(await sectionFindings(dir), [{ file: 'notes.txt', line: 0, rule: 'not a type folder' }]);

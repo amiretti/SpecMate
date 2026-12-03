@@ -49,10 +49,11 @@ monorepo.
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
   Una variante nombrada sin archivo rompe el build nombrándola. Sin composición la página no cambia. Las variantes de
   prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
-  Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global` ni `:global(`. Lo controla
+  Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global`, `:global(`, hojas de estilo
+  importadas en el frontmatter ni `<link>`. Lo controla
   `test/lib/section-rules.mjs` (carpeta de tipo, nombre, literales con archivo y línea), y en Chromium `sections-rules`.
   Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
-  construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
+  aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
   `behavior`, `html` y `weight`; cada línea nombra la variante.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.

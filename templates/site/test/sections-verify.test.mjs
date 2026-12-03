@@ -23,10 +23,9 @@ async function build(files) {
   }
   return dir;
 }
+after(() => Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))));
 
 describe('check:weight', () => {
-  after(() => Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))));
-
   it('the limit is 30 KB', () => {
     assert.equal(LIMIT, 30 * 1024);
   });
@@ -114,6 +113,17 @@ describe('scripts/verify-section.mjs', { concurrency: false }, () => {
     assert.equal(status, 1, output);
     assert.match(output, /verify-section services\/InlineScript: check:behavior FAIL .*console error/);
     assert.match(output, /verify-section services\/InlineScript: FAILED check:behavior$/m);
+  });
+
+  it('a variant that breaks the library rules fails naming file, line and rule, before building', async () => {
+    const from = await build({
+      'services/Leaky.astro': `---\nimport './theme.css';\n---\n<section><h2>T</h2></section>\n\n<style is:global>\n  h2 { color: var(--color-text); }\n</style>\n`,
+    });
+    const { status, output } = verify('services/Leaky', '--from', from);
+    assert.equal(status, 1, output);
+    assert.match(output, /verify-section services\/Leaky: services\/Leaky\.astro:2 stylesheet import$/m);
+    assert.match(output, /verify-section services\/Leaky: services\/Leaky\.astro:6 is:global$/m);
+    assert.doesNotMatch(output, /check:/);
   });
 
   it('a variant that does not exist fails naming it, before building', () => {

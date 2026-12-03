@@ -1,11 +1,16 @@
 // The section library control (US-20 FR-004, FR-007, FR-008, AC-3, AC-8; ADR-0040 point 3): a library folder holds
 // only <type>/<Variant>.astro, with <type> one of SECTION_TYPES and <Variant> a component name; a variant styles itself
 // with tokens only (the literal detector of FR-001) and never reaches outside itself: no style= attribute, no
-// is:global <style> and no :global(). A README.md at the top of the library is allowed.
+// is:global <style>, no :global(), no stylesheet imported in the frontmatter and no <link> (both reach the page
+// unscoped). A README.md at the top of the library is allowed.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
 import { findLiterals } from './css-literals.mjs';
+
+/** `import './x.css'`, `import s from "x.scss?inline"`: a stylesheet module, with or without bindings or a query. */
+const STYLESHEET_IMPORT =
+  /\bimport\s+(?:[^'";]*?\bfrom\s+)?['"][^'"]+\.(?:css|scss|sass|less|styl|stylus|pcss|postcss)(?:\?[^'"]*)?['"]/g;
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
@@ -16,6 +21,10 @@ const blank = (match) => match.replace(/[^\n]/g, ' ');
 export function variantFindings(file, source) {
   const findings = [];
   const frontmatter = source.match(/^---\r?\n[\s\S]*?\r?\n---/);
+  // A stylesheet imported by the frontmatter or linked by the markup is global: Astro does not scope it.
+  for (const match of (frontmatter?.[0] ?? '').matchAll(STYLESHEET_IMPORT)) {
+    findings.push({ file, line: lineOf(source, match.index), rule: 'stylesheet import' });
+  }
   let markup = frontmatter ? blank(frontmatter[0]) + source.slice(frontmatter[0].length) : source;
   for (const match of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
     const [, attributes, css] = match;
@@ -32,6 +41,9 @@ export function variantFindings(file, source) {
   markup = markup.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
   for (const match of markup.matchAll(/<[a-z][\w:-]*\b[^>]*?\sstyle\s*=/gi)) {
     findings.push({ file, line: lineOf(markup, match.index + match[0].lastIndexOf('style')), rule: 'style=' });
+  }
+  for (const match of markup.matchAll(/<link\b/gi)) {
+    findings.push({ file, line: lineOf(markup, match.index), rule: '<link>' });
   }
   return findings.sort((a, b) => a.line - b.line);
 }
