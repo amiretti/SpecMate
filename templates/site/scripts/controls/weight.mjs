@@ -46,7 +46,9 @@ export async function run(dir, { baseline } = {}) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--baseline');
-  const baseline = at === -1 ? undefined : path.resolve(args[at + 1] ?? '');
+  // A --baseline without a directory leaves no baseline, so the control fails instead of measuring the cwd.
+  const value = at === -1 ? undefined : args[at + 1];
+  const baseline = value && !value.startsWith('--') ? path.resolve(value) : undefined;
   const rest = at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)];
   const dir = path.resolve(rest[0] ?? 'dist');
   const { ok, violations } = await run(dir, { baseline });

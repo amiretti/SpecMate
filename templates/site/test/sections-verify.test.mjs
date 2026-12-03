@@ -63,6 +63,16 @@ describe('check:weight', () => {
     assert.match(violations[0], /could not measure .*: no baseline build/);
   });
 
+  it('the CLI with --baseline and no directory fails instead of measuring the working directory', async () => {
+    const dir = await build({ 'index.html': '<p>a</p>' });
+    const res = spawnSync(process.execPath, [path.join(root, 'scripts', 'controls', 'weight.mjs'), dir, '--baseline'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, res.stdout + res.stderr);
+    assert.match(res.stderr, /check:weight FAIL could not measure .*: no baseline build/);
+  });
+
   it('a build without HTML cannot be measured, and fails', async () => {
     const baseline = await build({ 'index.html': '<p>a</p>' });
     const dir = await build({ '_astro/a.css': 'p{}' });
@@ -110,6 +120,12 @@ describe('scripts/verify-section.mjs', { concurrency: false }, () => {
     const { status, output } = verify('services/NoExiste', '--from', fixtureSections);
     assert.equal(status, 1, output);
     assert.match(output, /verify-section services\/NoExiste: .*services\/NoExiste\.astro does not exist/);
+  });
+
+  it('--from without a folder fails naming the missing argument', () => {
+    const { status, output } = verify('services/Good', '--from');
+    assert.equal(status, 1, output);
+    assert.match(output, /verify-section services\/Good: --from needs a library folder/);
   });
 
   it('an entry that is not "<type>/<Variant>" fails naming it', () => {

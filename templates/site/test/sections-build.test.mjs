@@ -64,10 +64,16 @@ describe('a composition of section variants', () => {
     const out = path.join(copy, 'out-none');
     const built = buildSite({ data: VARIANTS.address.data, out, site: copy });
     assert.equal(built.status, 0, built.output);
-    // The baseline is the template itself, built here from the same data, so the test never leans on a prior dist/.
-    const base = path.join(copy, 'out-template');
-    const template = buildSite({ data: VARIANTS.address.data, out: base });
-    assert.equal(template.status, 0, template.output);
-    assert.equal(await indexOf(out), await indexOf(base));
+    // The baseline is the template without variants, built here from the same data in its own copy: the test never
+    // leans on a prior dist/ nor builds the template root, which other test files build at the same time.
+    const plain = await templateCopy();
+    try {
+      const base = path.join(plain, 'out-template');
+      const template = buildSite({ data: VARIANTS.address.data, out: base, site: plain });
+      assert.equal(template.status, 0, template.output);
+      assert.equal(await indexOf(out), await indexOf(base));
+    } finally {
+      await removeCopy(plain);
+    }
   });
 });

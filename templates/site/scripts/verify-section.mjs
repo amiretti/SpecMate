@@ -16,7 +16,8 @@ import { run as weight } from './controls/weight.mjs';
 
 const args = process.argv.slice(2);
 const at = args.indexOf('--from');
-const from = path.resolve(at === -1 ? path.join(root, 'src', 'sections') : (args[at + 1] ?? ''));
+const fromValue = at === -1 ? path.join(root, 'src', 'sections') : args[at + 1];
+const from = fromValue && !fromValue.startsWith('--') ? path.resolve(fromValue) : undefined;
 const entry = (at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)])[0] ?? '';
 
 /** Prints `message` for the variant and ends with exit code 1. */
@@ -26,6 +27,7 @@ function fail(name, message) {
 }
 
 async function verify() {
+  if (!from) return fail(entry, '--from needs a library folder');
   let key;
   let type;
   let variant;
