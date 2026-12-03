@@ -60,9 +60,11 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
 
 ## Fase 4 · Cierre
 
-- [ ] T005 Verificación contra AC y gates: `npm test` (plantilla y CLI, una sola corrida, con conteo y duración), lint,
+- [x] T005 Verificación contra AC y gates: `npm test` (plantilla y CLI, una sola corrida, con conteo y duración), lint,
   `quickstart.md` pasos 1 a 6; `qa` independiente y `security` en nivel `máximo` · cierra: AC-1 a AC-10 · nivel: máximo ·
-  est: 60k · 60 min · verifica: los reportes con `Veredicto: aprobado`
+  est: 60k · 60 min · verifica: los reportes con `Veredicto: aprobado` · `qa` y `security` aprobados; suite completa verde
+  (495 s: plantilla 779/780 con 1 skip, CLI 783/785 con 2 skip, tools 83/83), lint OK; quickstart 2 a 6 OK (5: `index.html`
+  idéntico al de 9662373); arreglos en el commit siguiente (ver L7); seguimiento en #107
 
 ## Registro
 
@@ -85,3 +87,10 @@ corre el test enfocado con `node --test test/<archivo>.test.mjs`). CLI: `npm tes
   un defecto real en la variante de prueba Good (el h2 repetía el nombre del negocio: `unique-landmark` de html-validate);
   ahora tiene título propio. `check:weight` no entra en `npm run controls` (no hay build sin sección con qué comparar);
   corre en `verify:section`, `controls-static` y `controls-isolation`. Script nuevo: `npm run verify:section`.
+- L7 (2026-12-03) Revisión del tramo 7d87aae..2d6e437 aprobada (lente confiabilidad), con 3 avisos que pasaron a T005
+  como sondas. T005: `qa` y `security` en nivel máximo aprobaron; su guard no les deja correr `node`, así que el lead corrió
+  los pasos 2 a 5 del quickstart. Arreglado en T005: un NUL literal en `sections-plugin.mjs` (git lo trataba como binario
+  y ocultaba su diff); hojas de estilo importadas en el frontmatter o con `<link>` escapaban de la variante sin que la
+  regla avisara (FR-008, hallazgo Medio de `security`); `verify:section` ahora aplica las reglas de la biblioteca antes de
+  construir. El resto (evasiones de `style=`, baseline equivocada en `check:weight`, copia temporal tras SIGINT, mayúsculas
+  en Windows, composición duplicada) va a #107.
