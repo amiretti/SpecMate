@@ -32,7 +32,7 @@ const rounds = Math.max(...Object.values(VARIANTS_BY_TYPE).map((list) => list.le
 const round = (k) =>
   types.flatMap((type) => (VARIANTS_BY_TYPE[type][k] ? [`${type}/${VARIANTS_BY_TYPE[type][k]}`] : []));
 
-const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const mainOf = (html) => html.match(/<main\b[\s\S]*<\/main>/)?.[0] ?? '';
 const sectionById = (html, id) =>
   mainOf(html).match(new RegExp(`<section\\b[^>]*\\bid="${id}"[\\s\\S]*?</section>`))?.[0];
@@ -92,9 +92,9 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
             for (const free of site.sections) {
               const section = sectionById(html, free.id) ?? '';
               assert.ok(section, `#${free.id}`);
-              assert.ok(section.includes(escape(free.title)));
+              assert.ok(section.includes(escapeHtml(free.title)));
               for (const piece of 'body' in free ? [free.body] : free.items)
-                assert.ok(section.includes(escape(piece)), piece);
+                assert.ok(section.includes(escapeHtml(piece)), piece);
             }
             return;
           }
@@ -108,7 +108,7 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
             faq: site.faq.flatMap((item) => [item.question, item.answer]),
           }[type];
           for (const piece of expected)
-            assert.ok(section.includes(escape(piece)), `"${piece}" in #${SECTION_IDS[type]}`);
+            assert.ok(section.includes(escapeHtml(piece)), `"${piece}" in #${SECTION_IDS[type]}`);
           const hrefs = tags(section, 'a').map((a) => a.href);
           if (type === 'location') assert.ok(hrefs.includes(directionsUrl(site)), '"Cómo llegar" to the directions');
           if (type === 'contact') {
@@ -154,7 +154,7 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
             const section = sectionById(html, SECTION_IDS.location) ?? '';
             assert.match(section, /Zona de atención/);
             assert.doesNotMatch(section, /Ubicación|<address\b|Cómo llegar/);
-            for (const zone of siteOf(briefs.area).areaServed) assert.ok(section.includes(escape(zone)), zone);
+            for (const zone of siteOf(briefs.area).areaServed) assert.ok(section.includes(escapeHtml(zone)), zone);
           });
         }
       });
