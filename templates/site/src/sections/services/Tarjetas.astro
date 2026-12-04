@@ -1,0 +1,60 @@
+---
+// Servicios Tarjetas (US-23 S1, S6): each free section of the brief as its own section, in brief order, drawn as a card
+// with an accent rule on top; lists become a grid of tiles. Nothing without free sections.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+{
+  site.sections.map((section) => (
+    <section id={section.id} aria-labelledby={`titulo-${section.id}`}>
+      <div class="container">
+        <article class="card">
+          <h2 id={`titulo-${section.id}`}>{section.title}</h2>
+          {'body' in section ? (
+            <p>{section.body}</p>
+          ) : (
+            <ul class="tiles">
+              {section.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </div>
+    </section>
+  ))
+}
+
+<style>
+  .card {
+    border: var(--focus-width) solid var(--color-text-muted);
+    border-block-start: var(--space-1) solid var(--color-accent);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+  }
+  .card p {
+    margin: 0;
+    color: var(--color-text);
+  }
+  .tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-2);
+  }
+  .tiles li {
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    overflow-wrap: anywhere;
+  }
+</style>
