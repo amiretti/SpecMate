@@ -84,7 +84,7 @@ variantes.
 - [x] T3 · S1, S2, S3, S6 · dos variantes más de `services` y `faq` · ruta: `frontend` · nivel: estándar · commit: 2507400
 - [x] T4 · S1, S2, S3, S5 · dos variantes más de `hours` y `location` · ruta: `frontend` · nivel: estándar · commit: 9ff2443
 - [x] T5 · S1, S2, S3 · dos variantes más de `contact` · ruta: `frontend` · nivel: estándar · commit: aa01211
-- [ ] T6 · S1-S6 · verificación: suite completa, controles sobre las 3 variantes, los 21 `verify:section` y revisión `security` del renderizado de datos del brief (zona crítica: escape de contenido) · ruta: `qa` + `security` · nivel: estándar · commit: —
+- [x] T6 · S1-S6 · verificación: suite completa, controles sobre las 3 variantes, los 21 `verify:section` y revisión `security` del renderizado de datos del brief (zona crítica: escape de contenido) · ruta: `qa` + `security` · nivel: estándar · commit: — (sin cambios)
 
 ## Registro
 
@@ -137,3 +137,16 @@ variantes.
   21 variantes (225 s); `astro check` 0 errores y Biome limpio. El chequeo propio del lead
   sobre `location/Panel` y `contact/Filas` coincide con lo reportado. Pendiente de S1: la
   revisión visual manual de las 21.
+- L10 — 2026-12-04 T6. `qa` (estándar) aprobó: `npm test --prefix templates/site` dio
+  892 tests, 891 pasan, 1 saltado (ya estaba antes), 670 s. S3, S4, S5, S6 y L6 pasan,
+  con evidencia en tests y file:line. S1 queda parcial: falta la revisión visual manual.
+  S2 no lo verificó `qa`: los 21 `verify:section` y `controls` son lo reportado por el
+  lead en L9, porque el guard los bloquea (#110). Sin huecos bloqueantes: no hay saltos de
+  encabezado ni ids repetidos entre tipos, y el refactor de `contactLabel` es equivalente.
+  `security` (estándar) aprobó sin bloqueantes, altos ni medios. Revisó el escape (sin
+  `set:html`; los ids libres los valida `SECTION_ID`), los `href` (solo `contactLinks`, `rel`
+  correcto), que no haya nada inline ni orígenes nuevos (sobre el fuente), ADR-0035 y la
+  composición (sin traversal). Bajos para seguimiento: `loadComposition` lee la ruta de
+  `SITE_COMPOSITION` sin acotarla (entrada del operador, ya así en `eaa8e0e`) y `mapsUrl`
+  acepta cualquier https (ya existía). Informativo: `hasSection` da `false` para los tipos
+  de US-24, así que falla cerrado.
