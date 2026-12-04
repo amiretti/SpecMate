@@ -1,8 +1,9 @@
 ---
-// The frame of every page (FR-007, FR-008): head metadata (FR-005), the header variant (src/chrome/, US-21), main,
-// footer. Everything renders from the validated site data and Astro escapes it.
+// The frame of every page (FR-007, FR-008): head metadata (FR-005), header, main and footer, the header and footer
+// from their chrome variants (src/chrome/, US-21). Everything renders from the validated site data and Astro escapes it.
 import '@fontsource-variable/inter/wght.css';
 import '../styles/global.css';
+import Footer from '../chrome/footer/Full.astro';
 import Header from '../chrome/header/Sticky.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { ogImage } from '../data/og-image.ts';
@@ -52,11 +53,6 @@ const sections = [
     <main id="contenido">
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="container">
-        <p>{site.name}</p>
-        {site.credentials.map((c) => <p>{c.label}: {c.value}</p>)}
-      </div>
-    </footer>
+    <Footer site={site} />
   </body>
 </html>

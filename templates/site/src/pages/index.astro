@@ -8,23 +8,24 @@ import Sections from '../components/Sections.astro';
 import { ogImage } from '../data/og-image.ts';
 import { site } from '../data/site.ts';
 import Base from '../layouts/Base.astro';
+import { contactLinks, noBreak } from '../lib/contact.ts';
 import { buildSchema } from '../lib/schema.ts';
 import { addressText, directionsUrl, hoursText, locationSection, pageUrl } from '../lib/site.ts';
 
 const schema = buildSchema(site, pageUrl(site, ogImage.src));
 const location = locationSection(site);
 const directions = directionsUrl(site);
-const { phone, whatsapp, email } = site.contact;
+const { phone, whatsapp } = site.contact;
 
-// Phone link text must not wrap mid-number: non-breaking spaces (U+00A0) and hyphens (U+2011).
-const noBreak = (text: string) => text.replaceAll(' ', ' ').replaceAll('-', '‑');
-const whatsappText = encodeURIComponent(`Hola, quiero hacer un pedido a ${site.name}.`);
 // Phone and WhatsApp are separate channels (US-14 FR-005): the WhatsApp button shows its number only when there
-// is no phone number to read it from.
-const whatsappLabel =
-  whatsapp && (!phone || phone.e164 !== whatsapp.e164)
-    ? noBreak(`Escribir por WhatsApp al ${whatsapp.display}`)
+// is no phone number to read it from. Link text does not wrap (noBreak); hrefs come from contactLinks (US-21 S2).
+const contactLabel = ({ channel, display }: { channel: string; display: string }) => {
+  if (channel === 'phone') return noBreak('Llamar al ') + display;
+  if (channel === 'email') return `Enviar un correo a ${display}`;
+  return whatsapp && (!phone || phone.e164 !== whatsapp.e164)
+    ? noBreak('Escribir por WhatsApp al ') + display
     : 'Escribir por WhatsApp';
+};
 ---
 
 <Base title={site.name} description={site.tagline} path="/" jsonLd={schema}>
@@ -121,21 +122,15 @@ const whatsappLabel =
     <div class="container">
       <h2 id="titulo-contacto">Contacto</h2>
       <ul class="contact-list">
-        {phone && <li><a class="button" href={`tel:${phone.e164}`}>{noBreak(`Llamar al ${phone.display}`)}</a></li>}
         {
-          whatsapp && (
+          contactLinks(site).map((link) => (
             <li>
-              <a
-                class="button"
-                href={`https://wa.me/${whatsapp.e164.replace(/\D/g, '')}?text=${whatsappText}`}
-                rel="noopener noreferrer"
-              >
-                {whatsappLabel}
+              <a class="button" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
+                {contactLabel(link)}
               </a>
             </li>
-          )
+          ))
         }
-        {email && <li><a class="button" href={`mailto:${email}`}>Enviar un correo a {email}</a></li>}
       </ul>
       {
         site.profiles.length > 0 && (

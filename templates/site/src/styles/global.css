@@ -86,11 +86,6 @@ html {
   margin-inline: auto;
 }
 
-.site-footer {
-  background: var(--color-surface);
-  padding-block: var(--space-2);
-}
-
 h1 {
   font-size: var(--font-size-h1);
   line-height: 1.15;
@@ -166,12 +161,6 @@ section {
 
 .button:hover {
   text-decoration: underline;
-}
-
-.site-footer p {
-  margin: 0;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
 }
 
 .hours-row {

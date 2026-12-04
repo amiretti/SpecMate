@@ -1,0 +1,98 @@
+---
+// Footer variant (US-21 S2, #61): the business name, its confirmed contact channels as links (from contactLinks, the
+// same helper as the contact section) and its credentials (US-19 D4-A), on the inverse band. A channel or a credential
+// that is not there renders nothing: no empty list, item or label.
+import { contactLinks } from '../../lib/contact.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const LABELS = { phone: 'Teléfono', whatsapp: 'WhatsApp', email: 'Correo' } as const;
+const links = contactLinks(site);
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <p class="name">{site.name}</p>
+    <ul class="contact" aria-label="Contacto">
+      {
+        links.map((link) => (
+          <li>
+            <span class="label">{LABELS[link.channel]}</span>
+            <a href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
+              {link.display}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      site.credentials.length > 0 && (
+        <ul class="credentials">
+          {site.credentials.map((c) => (
+            <li>
+              {c.label}: {c.value}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    padding-block: var(--space-4);
+    margin-block-start: var(--space-4);
+  }
+
+  .inner {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .name {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--font-size-h2);
+    font-weight: 700;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .label {
+    display: block;
+    font-size: var(--font-size-small);
+  }
+
+  a {
+    text-underline-offset: var(--focus-width);
+  }
+
+  /* The focus color of the tokens is made for the page background, not for the inverse band. */
+  a:focus-visible {
+    outline-color: var(--color-on-inverse);
+  }
+
+  .credentials {
+    font-size: var(--font-size-small);
+  }
+
+  @media (min-width: 48rem) {
+    .inner {
+      grid-template-columns: 2fr 1fr 1fr;
+      align-items: start;
+    }
+  }
+</style>
