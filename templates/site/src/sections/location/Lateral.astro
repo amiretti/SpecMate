@@ -1,0 +1,79 @@
+---
+import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
+// Ubicación Lateral (US-23, ADR-0035, L6): title on the left, details on the right behind an accent rule. The address
+// and "Cómo llegar" only with a confirmed address; with only a service area the title is "Zona de atención".
+import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.location;
+const directions = directionsUrl(site);
+---
+
+{
+  hasSection('location', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container layout">
+        <h2 id={`titulo-${id}`}>{locationTitle(site)}</h2>
+        <div class="details">
+          {site.address && (
+            <>
+              <address class="address">{addressText(site.address)}</address>
+              {directions && (
+                <p class="go">
+                  <a href={directions} rel="noopener noreferrer">
+                    Cómo llegar →
+                  </a>
+                </p>
+              )}
+            </>
+          )}
+          {site.areaServed.length > 0 && (
+            <>
+              {site.address && <h3>Zona de atención</h3>}
+              <ul class="zones">
+                {site.areaServed.map((zone) => (
+                  <li>{zone}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    align-items: flex-start;
+  }
+  .layout h2 {
+    margin: 0;
+    flex: 1 1 calc(var(--space-5) * 2);
+  }
+  .details {
+    flex: 2 1 calc(var(--space-5) * 4);
+    border-inline-start: var(--focus-width) solid var(--color-accent);
+    padding-inline-start: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+  .address {
+    font-style: normal;
+    font-size: var(--font-size-h2);
+  }
+  .go {
+    margin-block: var(--space-2) 0;
+    font-weight: 600;
+  }
+  .zones {
+    margin: 0;
+    padding-inline-start: var(--space-3);
+  }
+</style>

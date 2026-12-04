@@ -537,15 +537,6 @@ export function directionsUrl(site: Pick<Site, 'address' | 'mapsUrl'>): string |
   return site.mapsUrl ?? mapsUrl(site.address);
 }
 
-/** The hours and location section: "Horarios" with hours, "Ubicación" with only a location, none without both. */
-export function locationSection(
-  site: Pick<Site, 'hours' | 'address' | 'areaServed'>,
-): { id: 'horarios' | 'ubicacion'; title: string } | undefined {
-  if (site.hours.length > 0) return { id: 'horarios', title: 'Horarios' };
-  if (site.address || site.areaServed.length > 0) return { id: 'ubicacion', title: 'Ubicación' };
-  return undefined;
-}
-
 /** Absolute URL of a path of the site. */
 export function pageUrl(site: Pick<Site, 'url'>, path: string): string {
   return new URL(path, `${site.url}/`).href;

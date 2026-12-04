@@ -1,0 +1,19 @@
+---
+import { SECTION_IDS } from '../../lib/sections.ts';
+// Nosotros Clasica (US-23 S4): the heading and the about text, migrated from index.astro.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.about;
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`}>
+  <div class="container">
+    <h2 id={`titulo-${id}`}>Nosotros</h2>
+    <p>{site.about}</p>
+  </div>
+</section>

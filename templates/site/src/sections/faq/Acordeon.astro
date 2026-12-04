@@ -1,0 +1,72 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Preguntas frecuentes Acordeon (US-23 S1): each confirmed question as a native details/summary (no JavaScript);
+// nothing without FAQ.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.faq;
+---
+
+{
+  hasSection('faq', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Preguntas frecuentes</h2>
+        <div class="list">
+          {site.faq.map((item) => (
+            <details>
+              <summary>
+                <h3>{item.question}</h3>
+              </summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .list {
+    border-block-start: var(--focus-width) solid var(--color-text-muted);
+  }
+  details {
+    border-block-end: var(--focus-width) solid var(--color-text-muted);
+    padding-block: var(--space-2);
+  }
+  summary {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '+';
+    font-weight: bold;
+    color: var(--color-accent);
+  }
+  details[open] > summary::after {
+    content: '\2212';
+  }
+  summary:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+  summary h3 {
+    margin: 0;
+  }
+  details p {
+    margin: var(--space-2) 0 0;
+  }
+</style>

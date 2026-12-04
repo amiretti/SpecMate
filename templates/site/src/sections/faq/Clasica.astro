@@ -1,0 +1,28 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Preguntas frecuentes Clasica (US-23 S4): each confirmed question as a heading and its answer; nothing without FAQ.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.faq;
+---
+
+{
+  hasSection('faq', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Preguntas frecuentes</h2>
+        {site.faq.map((item) => (
+          <>
+            <h3>{item.question}</h3>
+            <p>{item.answer}</p>
+          </>
+        ))}
+      </div>
+    </section>
+  )
+}

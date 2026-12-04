@@ -1,0 +1,67 @@
+---
+// Servicios Lateral (US-23 S1, S6): each free section of the brief as its own section, in brief order, with the title
+// in a left column and the content on the right (stacked on narrow screens); lists as a ruled list. Nothing without
+// free sections.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+{
+  site.sections.map((section) => (
+    <section id={section.id} aria-labelledby={`titulo-${section.id}`}>
+      <div class="container split">
+        <h2 id={`titulo-${section.id}`}>{section.title}</h2>
+        <div class="content">
+          {'body' in section ? (
+            <p>{section.body}</p>
+          ) : (
+            <ul class="ruled">
+              {section.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  ))
+}
+
+<style>
+  .split {
+    display: grid;
+    gap: var(--space-2);
+    border-block-start: var(--focus-width) solid var(--color-accent);
+    padding-block-start: var(--space-3);
+  }
+  .split h2 {
+    margin: 0;
+  }
+  .content p {
+    margin: 0;
+  }
+  .ruled {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ruled li {
+    padding-block: var(--space-1);
+    border-block-end: var(--focus-width) solid var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .ruled li:last-child {
+    border-block-end: 0;
+  }
+  @media (min-width: 48rem) {
+    .split {
+      grid-template-columns: 1fr 2fr;
+      gap: var(--space-4);
+    }
+  }
+</style>

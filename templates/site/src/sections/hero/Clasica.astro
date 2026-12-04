@@ -1,0 +1,33 @@
+---
+// Portada Clasica (US-23 S4): the page title, the tagline and the photo side by side, migrated from index.astro.
+import { Picture } from 'astro:assets';
+import vidriera from '../../assets/vidriera.jpg';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+<section aria-labelledby={SECTION_IDS.hero}>
+  <div class="container hero-grid">
+    <div>
+      <h1 id={SECTION_IDS.hero}>{site.name}</h1>
+      <p>{site.tagline}</p>
+      {site.exampleNotice && <p class="notice">{site.exampleNotice}</p>}
+    </div>
+    <Picture
+      class="hero-image"
+      src={vidriera}
+      alt={site.image.alt}
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200]}
+      sizes="(min-width: 48rem) 50vw, 100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+</section>

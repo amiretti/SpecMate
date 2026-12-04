@@ -40,13 +40,10 @@ describe('a composition of section variants', () => {
       data: VARIANTS.address.data,
       out: path.join(copy, 'out-missing'),
       site: copy,
-      composition: ['services/Good', 'services/NoExiste'],
+      composition: ['services/Good', 'faq/NoExiste'],
     });
     assert.notEqual(built.status, 0);
-    assert.ok(
-      built.output.includes('section variant "services/NoExiste" does not exist in src/sections/'),
-      built.output,
-    );
+    assert.ok(built.output.includes('section variant "faq/NoExiste" does not exist in src/sections/'), built.output);
   });
 
   it('an entry with an unknown type breaks the build naming it', () => {

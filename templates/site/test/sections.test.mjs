@@ -6,7 +6,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { compositionSource, loadComposition, parseComposition, SECTION_TYPES } from '../src/lib/sections.ts';
+import {
+  compositionSource,
+  DEFAULT_COMPOSITION,
+  loadComposition,
+  parseComposition,
+  SECTION_TYPES,
+} from '../src/lib/sections.ts';
 
 describe('SECTION_TYPES', () => {
   it('are the eleven section ids of the relevamiento, in order', () => {
@@ -72,8 +78,8 @@ describe('compositionSource', () => {
   });
 
   it('a variant without a file fails naming it (AC-2)', () => {
-    assert.throws(() => compositionSource(parseComposition(['services/Good', 'services/NoExiste']), exists), {
-      message: 'section variant "services/NoExiste" does not exist in src/sections/',
+    assert.throws(() => compositionSource(parseComposition(['services/Good', 'faq/NoExiste']), exists), {
+      message: 'section variant "faq/NoExiste" does not exist in src/sections/',
     });
   });
 });
@@ -87,8 +93,12 @@ describe('loadComposition', () => {
   };
   after(() => Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))));
 
-  it('without a file the composition is empty', () => {
-    assert.deepEqual(loadComposition(''), []);
+  // US-23 S4: no longer empty; the default composition is pinned in sections-default.test.mjs.
+  it('without a file the composition is the default one', () => {
+    assert.deepEqual(
+      loadComposition('').map((entry) => entry.key),
+      [...DEFAULT_COMPOSITION],
+    );
   });
 
   it('reads and validates a JSON file', async () => {

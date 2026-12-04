@@ -1,0 +1,41 @@
+---
+import { SECTION_IDS } from '../../lib/sections.ts';
+// Nosotros Tarjeta (US-23): the about text on a centred tinted card.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.about;
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`}>
+  <div class="container">
+    <div class="tarjeta">
+      <h2 id={`titulo-${id}`}>Nosotros</h2>
+      <p>{site.about}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tarjeta {
+    max-width: var(--content-width);
+    margin-inline: auto;
+    text-align: center;
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    border-block-start: var(--focus-width) solid var(--color-accent);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .tarjeta h2 {
+    color: var(--color-on-tint);
+  }
+  .tarjeta p {
+    margin: 0;
+  }
+</style>

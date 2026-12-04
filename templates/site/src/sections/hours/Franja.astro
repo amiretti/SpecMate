@@ -1,0 +1,69 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Horarios Franja (US-23): a full-width inverse band, title beside a ruled list of days and times.
+import { hoursText, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.hours;
+---
+
+{
+  hasSection('hours', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`} class="franja">
+      <div class="container layout">
+        <h2 id={`titulo-${id}`}>Horarios</h2>
+        <ul class="rows">
+          {site.hours.map((h) => (
+            <li class="row">
+              <span class="day">{h.label}</span>
+              <span class="time">{hoursText(h)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .franja {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+  }
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    align-items: flex-start;
+  }
+  .franja h2 {
+    color: var(--color-on-inverse);
+    margin: 0;
+    flex: 1 1 calc(var(--space-5) * 2);
+  }
+  .rows {
+    flex: 2 1 calc(var(--space-5) * 4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-1);
+    border-block-end: var(--focus-width) solid var(--color-on-inverse);
+    overflow-wrap: anywhere;
+  }
+  .row:last-child {
+    border-block-end: 0;
+  }
+  .day {
+    font-weight: 600;
+  }
+</style>

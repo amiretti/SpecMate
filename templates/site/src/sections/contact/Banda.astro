@@ -1,0 +1,96 @@
+---
+// Contacto Banda (US-23): a full-width inverse band, centred, with one large button per confirmed channel and the
+// confirmed profiles underneath. Hrefs come only from contactLinks. Phone and WhatsApp are separate channels: the
+// WhatsApp button shows its number only when there is no phone number to read it from.
+import { contactLabel, contactLinks } from '../../lib/contact.ts';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.contact;
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`} class="banda">
+  <div class="container">
+    <h2 id={`titulo-${id}`}>Contacto</h2>
+    <ul class="canales">
+      {
+        contactLinks(site).map((link) => (
+          <li>
+            <a class="canal" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
+              {contactLabel(site, link)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      site.profiles.length > 0 && (
+        <>
+          <h3>Perfiles</h3>
+          <ul class="perfiles">
+            {site.profiles.map((url) => (
+              <li>
+                <a href={url} rel="me noopener noreferrer">
+                  {url.replace(/^https:\/\//, '')}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .banda {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    text-align: center;
+    padding-block: var(--space-5);
+  }
+  .banda h2,
+  .banda h3 {
+    color: var(--color-on-inverse);
+  }
+  .canales,
+  .perfiles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .canal {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border: var(--focus-width) solid var(--color-on-inverse);
+    border-radius: var(--radius);
+    background: var(--color-on-inverse);
+    color: var(--color-inverse);
+    font-size: var(--font-size-h2);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .canal:hover {
+    background: transparent;
+    color: var(--color-on-inverse);
+    text-decoration: underline;
+  }
+  .perfiles a {
+    color: var(--color-on-inverse);
+    overflow-wrap: anywhere;
+  }
+  .banda a:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-width);
+  }
+</style>
