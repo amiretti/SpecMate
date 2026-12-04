@@ -110,3 +110,15 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   limpios.
 - L10 — 2026-12-04 Revisión nativa sobre `b92efdf..be8f4b0`: `medium`, `review_due: false`
   (`under_budget`, 884 líneas). El tramo sigue abierto.
+- L11 — 2026-12-04 T4 (`qa`, estándar): cambios pedidos. `npm test` desde la raíz:
+  plantilla 817 tests, 810 pass, 6 fail, 1 skip, 609 s. Los 6 son
+  `seo-files.test.mjs:127` ("404.html has the site frame, a link home, noindex and no
+  JSON-LD nor contact data"): el footer de T3 llevaba `tel:`/`mailto:` a la 404. Lo causó
+  T3: L9 corrió tests relacionados y no la suite completa. `qa` no pudo correr
+  `controls`, `check:deps`, `astro check` ni Biome de la plantilla, porque
+  `tools/guard-bash.mjs` los bloquea.
+- L12 — 2026-12-04 Corrección (una tanda): `footer/Full` acepta `withContact`, y
+  `Base.astro` pasa `withContact={!noindex}`. La 404 conserva el nombre y las credenciales,
+  pero no el contacto (spec 005 FR-007). Test nuevo en `chrome-footer` para la 404 de las 3
+  variantes (ROJO 3 + 6 de `seo-files` → VERDE 53/53). Commit `d0ad17a`. La suite completa,
+  `controls` y `check:deps` de la plantilla los corre el lead, porque el guard bloquea a `qa`.
