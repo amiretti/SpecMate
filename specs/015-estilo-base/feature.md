@@ -67,7 +67,7 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
 - [x] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: 7f7ac57
 - [x] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: 589d15b
 - [x] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: 0fa679c
-- [ ] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: —
+- [x] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: d0ad17a (corrección)
 
 ## Registro
 
@@ -122,3 +122,9 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   pero no el contacto (spec 005 FR-007). Test nuevo en `chrome-footer` para la 404 de las 3
   variantes (ROJO 3 + 6 de `seo-files` → VERDE 53/53). Commit `d0ad17a`. La suite completa,
   `controls` y `check:deps` de la plantilla los corre el lead, porque el guard bloquea a `qa`.
+- L13 — 2026-12-04 Recheck tras la corrección, sobre `a796c8a`, en `templates/site`:
+  `npm test` 820 tests, 819 pass, 0 fail, 1 skip, 608 s. `npm run controls`, en 194 s,
+  dio los 7 en OK sobre address, area y online: behavior 100 % a 360/768/1280; a11y 0
+  serious/critical; Lighthouse 100/100/100/100 (mediana de 3); html 0 errores; links 0
+  rotos; secrets 0; origins 0 fuera de la lista, claro y oscuro. `check:deps` 0 high o
+  critical. `astro check` 0 errores; Biome limpio. S1-S5 verificadas.
