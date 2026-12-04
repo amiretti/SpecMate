@@ -87,3 +87,6 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   css-literals, no-placeholder y sections 65/65; `astro check` 0 errores; Biome limpio.
   `verify:section` todavía no acepta header/footer (S5 no lo pide; se revisa en T2 si
   hace falta para verificar la variante sola).
+- L6 — 2026-12-04 Revisión nativa sobre `b92efdf..414be05`: riesgo `medium`,
+  `review_due: false` (`under_budget`, 211 líneas). Queda pendiente en el tramo hasta que
+  un commit siguiente llegue al presupuesto.
