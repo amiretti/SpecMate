@@ -80,10 +80,10 @@ variantes.
 ## Tareas
 
 - [x] T1 · S4, S5, S6 · migración: la variante `Clasica` de cada tipo, la composición por defecto, `index.astro` solo compone, ids por tipo, separación de horarios y ubicación, `parseComposition` rechaza un tipo repetido y un fixture de verificación con todos los datos · ruta: inline · nivel: — · commit: c0561e0
-- [ ] T2 · S1, S2, S3 · dos variantes más de `hero` y `about` · ruta: `frontend` (escritores en paralelo con T3-T5) · nivel: estándar · commit: —
-- [ ] T3 · S1, S2, S3, S6 · dos variantes más de `services` y `faq` · ruta: `frontend` · nivel: estándar · commit: —
-- [ ] T4 · S1, S2, S3, S5 · dos variantes más de `hours` y `location` · ruta: `frontend` · nivel: estándar · commit: —
-- [ ] T5 · S1, S2, S3 · dos variantes más de `contact` · ruta: `frontend` · nivel: estándar · commit: —
+- [x] T2 · S1, S2, S3 · dos variantes más de `hero` y `about` · ruta: `frontend` (escritores en paralelo con T3-T5) · nivel: estándar · commit: d29d69a
+- [x] T3 · S1, S2, S3, S6 · dos variantes más de `services` y `faq` · ruta: `frontend` · nivel: estándar · commit: 2507400
+- [x] T4 · S1, S2, S3, S5 · dos variantes más de `hours` y `location` · ruta: `frontend` · nivel: estándar · commit: 9ff2443
+- [x] T5 · S1, S2, S3 · dos variantes más de `contact` · ruta: `frontend` · nivel: estándar · commit: aa01211
 - [ ] T6 · S1-S6 · verificación: suite completa, controles sobre las 3 variantes, los 21 `verify:section` y revisión `security` del renderizado de datos del brief (zona crítica: escape de contenido) · ruta: `qa` + `security` · nivel: estándar · commit: —
 
 ## Registro
@@ -123,3 +123,17 @@ variantes.
   limpios. Risk: none. La composición por defecto y el rechazo de un tipo repetido son
   cambios pedidos (S4), no rupturas: `verify:section` sigue igual para lo que ya aceptaba.
   Revisión nativa: `medium`, `review_due: false` (`under_budget`, 853 líneas).
+- L8 — 2026-12-04 T2-T5: los escritores `frontend` (estándar) corrieron en paralelo en el
+  mismo árbol, con superficies disjuntas, y ninguno salió de la suya (14 archivos nuevos,
+  ~1.000 líneas). Cada uno reportó `verify:section` 4/4 en sus variantes y el contrato en
+  verde: T2 12/12, T3 18/18, T4 21/21, T5 6/6. Antes de lanzarlos, el lead sumó
+  `test/sections-variants.test.mjs` (contrato de S3, S4 y S6 sobre 4 briefs, en una copia
+  fuera del árbol); el control positivo fue romper `location/Clasica`, y el test lo detectó.
+- L9 — 2026-12-04 Costura (lead): T5 repetía la lógica de rótulos de contacto en cada
+  variante. Pasó a `contactLabel` y `CHANNEL_NAMES` en `src/lib/contact.ts`, que también
+  usa el footer. Test de S1 (tres variantes por tipo, `0e9cb25`). Lo que se corrió:
+  suite de la plantilla 891/892 (1 saltado, 0 fallos, 469 s); `controls` con los 7 OK
+  sobre address, area y online (Lighthouse 100/100/100/100); `verify:section` 4/4 en las
+  21 variantes (225 s); `astro check` 0 errores y Biome limpio. El chequeo propio del lead
+  sobre `location/Panel` y `contact/Filas` coincide con lo reportado. Pendiente de S1: la
+  revisión visual manual de las 21.
