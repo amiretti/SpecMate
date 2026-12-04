@@ -97,3 +97,5 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   (anotado en `templates/site/AGENTS.md`). Relacionados 314/314; `check:a11y`,
   `behavior` y `html` OK sobre `dist`; Lighthouse 100/100/100/100; `astro check` y
   Biome limpios. Suite completa y las 3 variantes: T4.
+- L8 — 2026-12-04 Revisión nativa sobre `b92efdf..f5a94ed`: `medium`, `review_due: false`
+  (`under_budget`, 614 líneas). El tramo sigue abierto.
