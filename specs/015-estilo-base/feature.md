@@ -1,5 +1,5 @@
 ---
-estado: aprobada
+estado: hecha
 ticket: https://github.com/amiretti/SpecMate/issues/101 (cierra #61)
 estimacion: ~250k tok · ~2 sesiones
 tests: node --test · `npm test` en templates/site (focal: `node --test test/<archivo>.test.mjs`); controles: `npm run check:all`
@@ -128,3 +128,7 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   serious/critical; Lighthouse 100/100/100/100 (mediana de 3); html 0 errores; links 0
   rotos; secrets 0; origins 0 fuera de la lista, claro y oscuro. `check:deps` 0 high o
   critical. `astro check` 0 errores; Biome limpio. S1-S5 verificadas.
+- L14 — 2026-12-04 Cierre. PR #109 mergeado (`1ab9115`), con el mismo árbol que `fff1b93`.
+  `npm test` sobre `main`: herramientas 83/83, CLI 783/785 (2 saltados), plantilla 819/820
+  (1 saltado), 0 fallos, 613 s. #101 y #61 cerrados y en "Lista"; épica #22 tildada.
+  Pendientes en #110. Se destraba US-23 (#103).
