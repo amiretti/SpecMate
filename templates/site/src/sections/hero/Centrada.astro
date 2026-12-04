@@ -1,0 +1,63 @@
+---
+// Portada Centrada (US-23): the title, tagline and notice centred, with the photo full width below.
+import { Picture } from 'astro:assets';
+import vidriera from '../../assets/vidriera.jpg';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+<section aria-labelledby={SECTION_IDS.hero}>
+  <div class="container centrada">
+    <div class="centrada-text">
+      <h1 id={SECTION_IDS.hero}>{site.name}</h1>
+      <p class="centrada-tagline">{site.tagline}</p>
+      {site.exampleNotice && <p class="centrada-notice">{site.exampleNotice}</p>}
+    </div>
+    <Picture
+      class="centrada-image"
+      src={vidriera}
+      alt={site.image.alt}
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+</section>
+
+<style>
+  .centrada {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .centrada-text {
+    text-align: center;
+    max-width: var(--content-width);
+    margin-inline: auto;
+  }
+  .centrada-tagline {
+    font-size: var(--font-size-h2);
+    font-family: var(--font-heading);
+    color: var(--color-text-muted);
+  }
+  .centrada-notice {
+    display: inline-block;
+    font-size: var(--font-size-small);
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+  }
+  .centrada-image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+</style>

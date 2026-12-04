@@ -1,0 +1,73 @@
+---
+// Portada Banda (US-23): the title on a full-width inverse band, the photo hanging below it.
+import { Picture } from 'astro:assets';
+import vidriera from '../../assets/vidriera.jpg';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+<section class="banda" aria-labelledby={SECTION_IDS.hero}>
+  <div class="banda-top">
+    <div class="container banda-inner">
+      <h1 id={SECTION_IDS.hero}>{site.name}</h1>
+      <p class="banda-tagline">{site.tagline}</p>
+      {site.exampleNotice && <p class="banda-notice">{site.exampleNotice}</p>}
+    </div>
+  </div>
+  <div class="container banda-photo">
+    <Picture
+      class="banda-image"
+      src={vidriera}
+      alt={site.image.alt}
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </div>
+</section>
+
+<style>
+  .banda {
+    padding-block: 0;
+  }
+  .banda-top {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    padding-block: var(--space-5) calc(var(--space-5) * 2);
+  }
+  .banda-inner {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .banda-top h1 {
+    color: var(--color-on-inverse);
+    margin: 0;
+  }
+  .banda-tagline,
+  .banda-notice {
+    margin: 0;
+    max-width: var(--content-width);
+  }
+  .banda-notice {
+    font-size: var(--font-size-small);
+    border-inline-start: var(--focus-width) solid var(--color-on-inverse);
+    padding-inline-start: var(--space-2);
+  }
+  .banda-photo {
+    margin-top: calc(var(--space-5) * -1);
+    padding-bottom: var(--space-4);
+  }
+  .banda-image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+</style>

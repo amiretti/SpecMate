@@ -1,0 +1,44 @@
+---
+import { SECTION_IDS } from '../../lib/sections.ts';
+// Nosotros Columnas (US-23): the heading beside the about text, split by an accent rule.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.about;
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`}>
+  <div class="container columnas">
+    <h2 id={`titulo-${id}`}>Nosotros</h2>
+    <p class="columnas-text">{site.about}</p>
+  </div>
+</section>
+
+<style>
+  .columnas {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .columnas h2 {
+    font-size: var(--font-size-h1);
+    margin: 0;
+  }
+  .columnas-text {
+    margin: 0;
+    font-size: var(--font-size-h2);
+    border-inline-start: var(--focus-width) solid var(--color-accent);
+    padding-inline-start: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 48rem) {
+    .columnas {
+      grid-template-columns: 1fr 2fr;
+      gap: var(--space-4);
+      align-items: start;
+    }
+  }
+</style>
