@@ -108,3 +108,5 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   regla "solo el canal confirmado" se mantiene). Relacionados 380/380; `check:a11y`,
   `behavior`, `html`, `links` y `lighthouse` OK sobre `dist`; `astro check` y Biome
   limpios.
+- L10 — 2026-12-04 Revisión nativa sobre `b92efdf..be8f4b0`: `medium`, `review_due: false`
+  (`under_budget`, 884 líneas). El tramo sigue abierto.
