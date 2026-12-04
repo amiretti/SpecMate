@@ -120,5 +120,6 @@ variantes.
   repetido o esperaban una composición vacía por defecto. Suite de la plantilla
   833/834, 1 saltado, 636 s; `controls` con los 7 OK sobre las 3 variantes (Lighthouse
   100/100/100/100); los 7 `verify:section` de `Clasica` dieron 4/4; `astro check` y Biome
-  limpios. Risk: ítem 3 (cambia la composición por defecto y su contrato, que consumen
-  `verify:section` y E3): lo cubre la verificación de T6.
+  limpios. Risk: none. La composición por defecto y el rechazo de un tipo repetido son
+  cambios pedidos (S4), no rupturas: \`verify:section\` sigue igual para lo que ya aceptaba.
+  Revisión nativa: \`medium\`, \`review_due: false\` (\`under_budget\`, 853 líneas).
