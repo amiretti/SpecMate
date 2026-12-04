@@ -8,7 +8,8 @@ import { SMALL } from './fixtures/sites/small.mjs';
 import { FIXTURES, readPages, relevamientoOf, VARIANTS } from './lib/build.mjs';
 import { element, tags } from './lib/html.mjs';
 
-const home = async (out) => (await readPages(out)).find((p) => p.rel === 'index.html').html;
+const page = async (out, rel) => (await readPages(out)).find((p) => p.rel === rel).html;
+const home = (out) => page(out, 'index.html');
 const CONTACT_HREF = /^(tel:|mailto:|https:\/\/wa\.me\/)/;
 const contactHrefs = (html) =>
   tags(html, 'a')
@@ -57,4 +58,14 @@ describe('the footer (S2)', () => {
     const footer = element(await home(FIXTURES.small.out), 'footer') ?? '';
     assert.doesNotMatch(footer, /credentials/);
   });
+
+  // The 404 keeps the frame without business contact data (spec 005 FR-007, test/seo-files.test.mjs).
+  for (const [name, target] of Object.entries(VARIANTS)) {
+    it(`${name}: the 404 footer has the name and no contact link`, async () => {
+      const footer = element(await page(target.out, '404.html'), 'footer') ?? '';
+      assert.ok(footer.includes(relevamientoOf(target).brief.name.text), 'the business name');
+      assert.deepEqual(contactHrefs(footer), []);
+      assert.doesNotMatch(footer, /<ul\b[^>]*>\s*<\/ul>/, 'no empty list');
+    });
+  }
 });
