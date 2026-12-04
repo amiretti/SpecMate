@@ -64,7 +64,7 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
 
 ## Tareas
 
-- [ ] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: —
+- [x] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: 7f7ac57
 - [ ] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: —
 - [ ] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: —
 - [ ] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: —
@@ -82,3 +82,8 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   reutiliza el helper de enlaces de contacto (S2), sin superficie nueva de escape.
 - L4 — 2026-12-04 "sí, aprobado, arrancá con T1". Documento aprobado con S5 y el supuesto
   `<details>`/`<summary>` de S1.
+- L5 — 2026-12-04 T1: ROJO `chrome-rules.test.mjs` ("does not provide an export named
+  'chromeFindings'") → VERDE 9/9; `sections-rules` 14/14 sin cambios; consistency,
+  css-literals, no-placeholder y sections 65/65; `astro check` 0 errores; Biome limpio.
+  `verify:section` todavía no acepta header/footer (S5 no lo pide; se revisa en T2 si
+  hace falta para verificar la variante sola).
