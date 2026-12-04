@@ -1,0 +1,87 @@
+---
+import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
+// Ubicación Panel (US-23, ADR-0035, L6): a centred tinted panel with the address and "Cómo llegar" only with a
+// confirmed address; the service area as chips. Without an address the title is "Zona de atención" (locationTitle).
+import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.location;
+const directions = directionsUrl(site);
+---
+
+{
+  hasSection('location', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <div class="panel">
+          <h2 id={`titulo-${id}`}>{locationTitle(site)}</h2>
+          {site.address && (
+            <>
+              <address class="address">{addressText(site.address)}</address>
+              {directions && (
+                <p class="go">
+                  <a class="button" href={directions} rel="noopener noreferrer">
+                    Cómo llegar
+                  </a>
+                </p>
+              )}
+            </>
+          )}
+          {site.areaServed.length > 0 && (
+            <>
+              {site.address && <h3>Zona de atención</h3>}
+              <ul class="zones">
+                {site.areaServed.map((zone) => (
+                  <li>{zone}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .panel {
+    max-width: var(--content-width);
+    margin-inline: auto;
+    text-align: center;
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    border-inline-start: var(--focus-width) solid var(--color-accent);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .panel h2,
+  .panel h3 {
+    color: var(--color-on-tint);
+  }
+  .address {
+    font-size: var(--font-size-h2);
+    font-style: normal;
+  }
+  .go {
+    margin-block: var(--space-3) 0;
+  }
+  .zones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .zones li {
+    border: var(--focus-width) solid var(--color-on-tint);
+    border-radius: var(--radius);
+    padding: var(--space-1) var(--space-2);
+  }
+</style>

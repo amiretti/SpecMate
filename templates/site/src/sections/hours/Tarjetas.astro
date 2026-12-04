@@ -1,0 +1,58 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Horarios Tarjetas (US-23): one tinted card per confirmed day, laid out in an auto-fitting grid.
+import { hoursText, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.hours;
+---
+
+{
+  hasSection('hours', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Horarios</h2>
+        <ul class="cards">
+          {site.hours.map((h) => (
+            <li class="card">
+              <span class="day">{h.label}</span>
+              <span class="time">{hoursText(h)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-5) * 3)), 1fr));
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    border-block-start: var(--focus-width) solid var(--color-accent);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+  .day {
+    font-weight: 600;
+  }
+  .time {
+    font-size: var(--font-size-h2);
+  }
+</style>
