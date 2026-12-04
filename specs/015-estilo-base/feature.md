@@ -65,7 +65,7 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
 ## Tareas
 
 - [x] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: 7f7ac57
-- [ ] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: —
+- [x] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: 589d15b
 - [ ] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: —
 - [ ] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: —
 
@@ -90,3 +90,10 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
 - L6 — 2026-12-04 Revisión nativa sobre `b92efdf..414be05`: riesgo `medium`,
   `review_due: false` (`under_budget`, 211 líneas). Queda pendiente en el tramo hasta que
   un commit siguiente llegue al presupuesto.
+- L7 — 2026-12-04 T2: ROJO `chrome-header.test.mjs` 11/13 (pasaban el control del
+  parser y el logo, previo) → VERDE 13/13. Variante `header/Sticky`; `Base.astro` la usa.
+  Hallazgo: el minificador fusiona `animation-timeline` en el shorthand
+  (`animation:linear both rise view()`) y Chromium lo descarta; se escribe en longhands
+  (anotado en `templates/site/AGENTS.md`). Relacionados 314/314; `check:a11y`,
+  `behavior` y `html` OK sobre `dist`; Lighthouse 100/100/100/100; `astro check` y
+  Biome limpios. Suite completa y las 3 variantes: T4.
