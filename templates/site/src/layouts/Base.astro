@@ -1,10 +1,11 @@
 ---
-// The frame of every page (FR-007, FR-008): head metadata (FR-005), header with the business name and nav, main,
-// footer. Everything renders from the validated site data and Astro escapes it.
+// The frame of every page (FR-007, FR-008): head metadata (FR-005), header, main and footer, the header and footer
+// from their chrome variants (src/chrome/, US-21). Everything renders from the validated site data and Astro escapes it.
 import '@fontsource-variable/inter/wght.css';
 import '../styles/global.css';
+import Footer from '../chrome/footer/Full.astro';
+import Header from '../chrome/header/Sticky.astro';
 import JsonLd from '../components/JsonLd.astro';
-import Logo from '../components/Logo.astro';
 import { ogImage } from '../data/og-image.ts';
 import { site } from '../data/site.ts';
 import { buildHead } from '../lib/head.ts';
@@ -48,24 +49,10 @@ const sections = [
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href="/">{site.logo && <Logo logo={site.logo} />}<span>{site.name}</span></a>
-        <nav aria-label="Secciones">
-          <ul>
-            {sections.map((s) => <li><a href={s.href}>{s.label}</a></li>)}
-          </ul>
-        </nav>
-      </div>
-    </header>
+    <Header site={site} links={sections} />
     <main id="contenido">
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="container">
-        <p>{site.name}</p>
-        {site.credentials.map((c) => <p>{c.label}: {c.value}</p>)}
-      </div>
-    </footer>
+    <Footer site={site} withContact={!noindex} />
   </body>
 </html>

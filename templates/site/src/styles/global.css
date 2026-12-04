@@ -28,6 +28,35 @@ a {
   outline-offset: var(--focus-width);
 }
 
+html {
+  scroll-padding-block-start: calc(var(--space-5) + var(--space-2));
+}
+
+/* Motion (US-21 S3): only CSS and only for visitors with no preference against it. The sections rise into place as
+   they scroll into view (scroll-driven, where supported); opacity stays put so contrast never depends on scroll. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Longhands on purpose: the minifier folds animation-timeline into the animation shorthand, which browsers drop. */
+    main > section {
+      animation-name: rise;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      translate: 0 var(--space-4);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -55,34 +84,6 @@ a {
 .container {
   width: min(100% - 2 * var(--space-2), var(--content-width));
   margin-inline: auto;
-}
-
-.site-header,
-.site-footer {
-  background: var(--color-surface);
-  padding-block: var(--space-2);
-}
-
-.site-header nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.brand {
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.header-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 
 h1 {
@@ -162,12 +163,6 @@ section {
   text-decoration: underline;
 }
 
-.site-footer p {
-  margin: 0;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-}
-
 .hours-row {
   display: contents;
 }
@@ -179,12 +174,6 @@ h3 {
 
 address {
   font-style: normal;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .brand-logo img {

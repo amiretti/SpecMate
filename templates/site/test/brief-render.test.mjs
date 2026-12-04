@@ -13,10 +13,14 @@ import { buildSite, FIXTURES, readExample, readPages } from './lib/build.mjs';
 import { element, schemaOf, tags, visibleText } from './lib/html.mjs';
 
 const home = async (out) => (await readPages(out)).find((p) => p.rel === 'index.html').html;
-const contactLinks = (html) =>
-  tags(html, 'a')
-    .map((a) => a.href ?? '')
-    .filter((href) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(href));
+// The distinct contact hrefs of the whole page: the contact section and the footer (US-21 S2) list the same links.
+const contactLinks = (html) => [
+  ...new Set(
+    tags(html, 'a')
+      .map((a) => a.href ?? '')
+      .filter((href) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(href)),
+  ),
+];
 
 describe('unconfirmed optional data is in neither the HTML nor the JSON-LD (AC-2)', () => {
   it('an hours entry, a profile and a free section without confirmedBy are absent', async () => {

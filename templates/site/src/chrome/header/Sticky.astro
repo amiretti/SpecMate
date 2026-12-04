@@ -1,0 +1,126 @@
+---
+// Header variant (US-21 S1, #61): fixed at the top while the page scrolls, the logo and the name, and the navigation
+// with no underline at rest. Below 48rem the links fold into a <details> menu, so the bar fits a phone with no
+// JavaScript; one list or the other is rendered (display: none hides the other from assistive technology too).
+import Logo from '../../components/Logo.astro';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+  links: { href: string; label: string }[];
+}
+
+const { site, links } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="container inner">
+    <a class="brand" href="/">{site.logo && <Logo logo={site.logo} />}<span>{site.name}</span></a>
+    <nav aria-label="Secciones">
+      <ul class="bar">
+        {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+      </ul>
+      <details class="menu">
+        <summary>Menú</summary>
+        <ul>
+          {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        </ul>
+      </details>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding-block: var(--space-1);
+    border-block-end: var(--focus-width) solid var(--color-tint);
+  }
+
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a,
+  summary {
+    border-radius: var(--radius);
+  }
+
+  nav a {
+    display: block;
+    padding: var(--space-1) var(--space-2);
+    text-decoration: none;
+  }
+
+  nav a:hover,
+  summary:hover {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+  }
+
+  .bar {
+    display: none;
+  }
+
+  summary {
+    padding: var(--space-1) var(--space-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .menu[open] ul {
+    padding-block: var(--space-1);
+  }
+
+  nav {
+    margin-inline-start: auto;
+  }
+
+  nav:has(.menu[open]) {
+    flex-basis: 100%;
+  }
+
+  @media (min-width: 48rem) {
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    .menu {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    nav a,
+    summary {
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+    }
+  }
+</style>

@@ -2,9 +2,11 @@
 // only <type>/<Variant>.astro, with <type> one of SECTION_TYPES and <Variant> a component name; a variant styles itself
 // with tokens only (the literal detector of FR-001) and never reaches outside itself: no style= attribute, no
 // is:global <style>, no :global(), no stylesheet imported in the frontmatter and no <link> (both reach the page
-// unscoped). A README.md at the top of the library is allowed.
+// unscoped). A README.md at the top of the library is allowed. The chrome (US-21 S5: src/chrome/<part>/<Variant>.astro,
+// <part> one of CHROME_PARTS) is held to the same rules.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { CHROME_PARTS } from '../../src/lib/chrome.ts';
 import { SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
 import { findLiterals } from './css-literals.mjs';
 
@@ -49,18 +51,19 @@ export function variantFindings(file, source) {
 }
 
 /**
- * Checks a library folder (src/sections/ or a fixture of it). Returns `{file, line, rule}` per finding, `file` relative
- * to `dir` with forward slashes; `line` is 0 for a finding about a folder or a file name.
+ * Checks a folder of `<folder>/<Variant>.astro`, `<folder>` one of `folders` (a finding `unknownRule` otherwise).
+ * Returns `{file, line, rule}` per finding, `file` relative to `dir` with forward slashes; `line` is 0 for a finding
+ * about a folder or a file name.
  */
-export async function sectionFindings(dir) {
+async function libraryFindings(dir, folders, unknownRule) {
   const findings = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
       if (entry.name !== 'README.md') findings.push({ file: entry.name, line: 0, rule: 'not a type folder' });
       continue;
     }
-    if (!SECTION_TYPES.includes(entry.name)) {
-      findings.push({ file: entry.name, line: 0, rule: 'unknown section type' });
+    if (!folders.includes(entry.name)) {
+      findings.push({ file: entry.name, line: 0, rule: unknownRule });
       continue;
     }
     for (const variant of await readdir(path.join(dir, entry.name), { withFileTypes: true })) {
@@ -75,3 +78,9 @@ export async function sectionFindings(dir) {
   }
   return findings;
 }
+
+/** Checks a section library folder (src/sections/ or a fixture of it). */
+export const sectionFindings = (dir) => libraryFindings(dir, SECTION_TYPES, 'unknown section type');
+
+/** Checks a chrome folder (src/chrome/ or a fixture of it): header and footer variants. */
+export const chromeFindings = (dir) => libraryFindings(dir, CHROME_PARTS, 'unknown chrome part');

@@ -55,6 +55,19 @@ monorepo.
   Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
   aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
   `behavior`, `html` y `weight`; cada línea nombra la variante.
+- **Header y footer** (US-21, ADR-0040 punto 3): variantes en `src/chrome/<parte>/<Variante>.astro`, con `<parte>` de
+  `CHROME_PARTS` (`src/lib/chrome.ts`: `header`, `footer`). No son tipos de sección. Siguen las mismas reglas que una
+  variante de sección, y las controla `chromeFindings` de `test/lib/section-rules.mjs` (`test/chrome-rules.test.mjs`).
+  Hasta que una opción de E3 elija una, `Base.astro` usa la variante por defecto: `header/Sticky` (fijo arriba, nav sin
+  subrayado y, debajo de 48rem, un menú `<details>` sin JavaScript; `test/chrome-header.test.mjs`).
+  El footer por defecto es `footer/Full` (nombre, canales de contacto confirmados y credenciales, sobre la franja
+  `inverse`; `test/chrome-footer.test.mjs`). Los enlaces `tel:`, `wa.me` y `mailto:` salen solo de `contactLinks`
+  (`src/lib/contact.ts`), que usan la sección de contacto y el footer.
+- **Movimiento solo en CSS** (US-21): toda `animation` o `transition` va dentro de
+  `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Las
+  secciones suben al entrar en pantalla con `animation-timeline: view()` y sin tocar la opacidad, para que el contraste
+  no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
+  navegador lo descarta.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
