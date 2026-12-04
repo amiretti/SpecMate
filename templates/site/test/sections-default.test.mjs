@@ -3,6 +3,7 @@
 // variant, so a type appears once per composition. Hours and location are two sections: hours with confirmed hours,
 // location with a confirmed address or service area; the header links each section the page has, in page order.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -42,6 +43,14 @@ describe('the default composition (S4)', () => {
     assert.throws(() => parseComposition(['about/Clasica', 'hero/Clasica', 'about/Otra']), {
       message: 'composition[2]: "about/Otra" repeats the type "about" (one variant per type)',
     });
+  });
+
+  it('each of the seven types has three variants (S1)', () => {
+    for (const key of DEFAULT_COMPOSITION) {
+      const type = key.split('/')[0];
+      const variants = readdirSync(path.join(srcDir, 'sections', type)).filter((f) => f.endsWith('.astro'));
+      assert.equal(variants.length, 3, `${type}: ${variants.join(', ')}`);
+    }
   });
 
   it('index.astro writes no section by hand', async () => {
