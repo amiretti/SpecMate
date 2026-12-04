@@ -1,5 +1,5 @@
 ---
-estado: aprobada
+estado: hecha
 ticket: https://github.com/amiretti/SpecMate/issues/103
 estimacion: ~600k tok · ~3 sesiones · ~1.800 líneas
 tests: node --test · `npm test` en templates/site (focal: `node --test test/<archivo>.test.mjs`); por variante: `npm run verify:section -- <tipo>/<Variante>`; controles: `npm run controls`
@@ -150,3 +150,8 @@ variantes.
   `SITE_COMPOSITION` sin acotarla (entrada del operador, ya así en `eaa8e0e`) y `mapsUrl`
   acepta cualquier https (ya existía). Informativo: `hasSection` da `false` para los tipos
   de US-24, así que falla cerrado.
+- L11 — 2026-12-04 Cierre. PR #111 mergeado (`9090fdc`), con el mismo árbol que `964ba87`.
+  `npm test` sobre `main`: herramientas 83/83, CLI 783/785 (2 saltados), plantilla 891/892
+  (1 saltado), 0 fallos, 805 s. #103 cerrado y en "Lista"; épica #22 tildada. Pendientes
+  en #112. No destraba ninguna historia por sí sola: US-25 (#105) espera además a US-24
+  (#104), que depende de US-22 (#102, libre).
