@@ -3,7 +3,7 @@
 // same helper as the contact section) and its credentials (US-19 D4-A), on the inverse band. A channel or a credential
 // that is not there renders nothing: no empty list, item or label. withContact={false} drops the contact channels (the
 // 404 keeps the frame without business contact data: spec 005 FR-007, test/seo-files.test.mjs).
-import { contactLinks } from '../../lib/contact.ts';
+import { CHANNEL_NAMES, contactLinks } from '../../lib/contact.ts';
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
 }
 
 const { site, withContact = true } = Astro.props;
-const LABELS = { phone: 'Teléfono', whatsapp: 'WhatsApp', email: 'Correo' } as const;
 const links = withContact ? contactLinks(site) : [];
 ---
 
@@ -24,7 +23,7 @@ const links = withContact ? contactLinks(site) : [];
         <ul class="contact" aria-label="Contacto">
           {links.map((link) => (
             <li>
-              <span class="label">{LABELS[link.channel]}</span>
+              <span class="label">{CHANNEL_NAMES[link.channel]}</span>
               <a href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
                 {link.display}
               </a>

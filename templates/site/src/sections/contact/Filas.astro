@@ -1,0 +1,107 @@
+---
+// Contacto Filas (US-23): heading beside a list of full-width rows, one per confirmed channel, each with its channel
+// name as text (not only colour) and the number or address. Hrefs come only from contactLinks. Phone and WhatsApp are
+// separate channels: the WhatsApp row shows its number only when there is no phone number to read it from.
+import { CHANNEL_NAMES, contactLabel, contactLinks } from '../../lib/contact.ts';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.contact;
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`}>
+  <div class="container filas">
+    <div class="encabezado">
+      <h2 id={`titulo-${id}`}>Contacto</h2>
+      {
+        site.profiles.length > 0 && (
+          <>
+            <h3>Perfiles</h3>
+            <ul class="perfiles">
+              {site.profiles.map((url) => (
+                <li>
+                  <a href={url} rel="me noopener noreferrer">
+                    {url.replace(/^https:\/\//, '')}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </div>
+    <ul class="lista">
+      {
+        contactLinks(site).map((link) => (
+          <li>
+            <a class="fila" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
+              <span class="canal">{CHANNEL_NAMES[link.channel]}</span>
+              <span class="accion">{contactLabel(site, link)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .filas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+  .encabezado {
+    flex: 1 1 calc(var(--content-width) / 3);
+    min-width: 0;
+  }
+  .lista {
+    flex: 2 1 calc(var(--content-width) / 2);
+    min-width: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .perfiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .perfiles a {
+    overflow-wrap: anywhere;
+  }
+  .fila {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-block-end: var(--focus-width) solid var(--color-tint);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .canal {
+    font-size: var(--font-size-small);
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+  .accion {
+    font-size: var(--font-size-h2);
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+  .fila:hover .accion {
+    text-decoration-thickness: var(--focus-width);
+  }
+  .fila:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-width);
+  }
+</style>
