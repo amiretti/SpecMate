@@ -66,7 +66,7 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
 
 - [x] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: 7f7ac57
 - [x] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: 589d15b
-- [ ] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: —
+- [x] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: 0fa679c
 - [ ] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: —
 
 ## Registro
@@ -99,3 +99,12 @@ header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
   Biome limpios. Suite completa y las 3 variantes: T4.
 - L8 — 2026-12-04 Revisión nativa sobre `b92efdf..f5a94ed`: `medium`, `review_due: false`
   (`under_budget`, 614 líneas). El tramo sigue abierto.
+- L9 — 2026-12-04 T3: ROJO `chrome-footer.test.mjs` 6/13 ("at least one contact link") →
+  VERDE 13/13. Variante `footer/Full`; `Base.astro` la usa. Desvío: S2 suponía un helper
+  de enlaces de contacto que no existía (los `href` se armaban en `index.astro`); se
+  extrajo `contactLinks` (`src/lib/contact.ts`) y lo usan la sección y el footer.
+  Diferencial: el `<main>` de los 7 builds es byte a byte igual al previo. Tres tests de
+  `brief-render` contaban enlaces en toda la página; ahora cuentan `href` distintos (la
+  regla "solo el canal confirmado" se mantiene). Relacionados 380/380; `check:a11y`,
+  `behavior`, `html`, `links` y `lighthouse` OK sobre `dist`; `astro check` y Biome
+  limpios.
