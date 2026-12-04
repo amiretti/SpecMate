@@ -1,0 +1,30 @@
+---
+// Servicios Clasica (US-23 S4, S6): each free section of the brief (brief.sections, text or list) as its own section,
+// with its title and its id, in the order of the brief; nothing without free sections. Migrated from index.astro.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+---
+
+{
+  site.sections.map((section) => (
+    <section id={section.id} aria-labelledby={`titulo-${section.id}`}>
+      <div class="container">
+        <h2 id={`titulo-${section.id}`}>{section.title}</h2>
+        {'body' in section ? (
+          <p>{section.body}</p>
+        ) : (
+          <ul>
+            {section.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  ))
+}

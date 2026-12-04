@@ -37,7 +37,8 @@ monorepo.
   Google Maps o Places.
 - **Maps y la dirección son opcionales.** El schema.org sale del caso: `LocalBusiness`
   con `address`, `LocalBusiness` con `areaServed`, u `Organization` para negocios solo
-  online. "Cómo llegar" y la sección de ubicación aparecen solo con dirección confirmada; el enlace usa el
+  online. "Cómo llegar" y la sección "Ubicación" aparecen solo con dirección confirmada; con solo zona de atención la
+  sección se titula "Zona de atención" y muestra solo la zona (US-23, `locationTitle`). El enlace usa el
   `mapsUrl` confirmado si existe y si no la dirección. `geo` va al JSON-LD solo con dirección.
 - **GEO y AEO:** los datos del negocio coinciden entre el HTML, el JSON-LD y los
   metadatos; los crawlers de IA están permitidos por defecto en `robots.txt`
@@ -47,13 +48,18 @@ monorepo.
   y se encuentra por su ruta, sin registro. La composición (lista de `"<tipo>/<Variante>"`) llega por `SITE_COMPOSITION`
   hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
-  Una variante nombrada sin archivo rompe el build nombrándola. Sin composición la página no cambia. Las variantes de
+  Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
+  usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23). Los ids son del tipo (`SECTION_IDS`), así que
+  una composición lleva una variante por tipo, y un tipo repetido rompe el build. Una variante no renderiza nada si
+  `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`).
+  Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief. El
+  contrato completo de una variante está en `src/sections/README.md`. Las variantes de
   prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
   Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global`, `:global(`, hojas de estilo
   importadas en el frontmatter ni `<link>`. Lo controla
   `test/lib/section-rules.mjs` (carpeta de tipo, nombre, literales con archivo y línea), y en Chromium `sections-rules`.
   Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
-  aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
+  aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs` (con datos para todos los tipos), con y sin la variante, y corre `a11y`,
   `behavior`, `html` y `weight`; cada línea nombra la variante.
 - **Header y footer** (US-21, ADR-0040 punto 3): variantes en `src/chrome/<parte>/<Variante>.astro`, con `<parte>` de
   `CHROME_PARTS` (`src/lib/chrome.ts`: `header`, `footer`). No son tipos de sección. Siguen las mismas reglas que una

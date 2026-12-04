@@ -1,0 +1,30 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Horarios Clasica (US-23 S4, S5): the confirmed hours as a list of days and times; nothing without hours.
+import { hoursText, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.hours;
+---
+
+{
+  hasSection('hours', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Horarios</h2>
+        <dl class="hours">
+          {site.hours.map((h) => (
+            <div class="hours-row">
+              <dt>{h.label}</dt>
+              <dd>{hoursText(h)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}

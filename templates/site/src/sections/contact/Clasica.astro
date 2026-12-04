@@ -1,0 +1,56 @@
+---
+// Contacto Clasica (US-23 S4): a button per confirmed channel (hrefs from contactLinks) and the confirmed profiles,
+// migrated from index.astro. Phone and WhatsApp are separate channels (US-14 FR-005): the WhatsApp button shows its
+// number only when there is no phone number to read it from. Link text does not wrap (noBreak).
+import { contactLinks, noBreak } from '../../lib/contact.ts';
+import { SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.contact;
+const { phone, whatsapp } = site.contact;
+const contactLabel = ({ channel, display }: { channel: string; display: string }) => {
+  if (channel === 'phone') return noBreak('Llamar al ') + display;
+  if (channel === 'email') return `Enviar un correo a ${display}`;
+  return whatsapp && (!phone || phone.e164 !== whatsapp.e164)
+    ? noBreak('Escribir por WhatsApp al ') + display
+    : 'Escribir por WhatsApp';
+};
+---
+
+<section id={id} aria-labelledby={`titulo-${id}`}>
+  <div class="container">
+    <h2 id={`titulo-${id}`}>Contacto</h2>
+    <ul class="contact-list">
+      {
+        contactLinks(site).map((link) => (
+          <li>
+            <a class="button" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
+              {contactLabel(link)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      site.profiles.length > 0 && (
+        <>
+          <h3>Perfiles</h3>
+          <ul>
+            {site.profiles.map((url) => (
+              <li>
+                <a href={url} rel="me noopener noreferrer">
+                  {url.replace(/^https:\/\//, '')}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+  </div>
+</section>

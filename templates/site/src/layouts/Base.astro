@@ -3,13 +3,14 @@
 // from their chrome variants (src/chrome/, US-21). Everything renders from the validated site data and Astro escapes it.
 import '@fontsource-variable/inter/wght.css';
 import '../styles/global.css';
+import sections from 'virtual:specmate/sections';
 import Footer from '../chrome/footer/Full.astro';
 import Header from '../chrome/header/Sticky.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { ogImage } from '../data/og-image.ts';
 import { site } from '../data/site.ts';
 import { buildHead } from '../lib/head.ts';
-import { locationSection } from '../lib/site.ts';
+import { navLinks, parseComposition } from '../lib/sections.ts';
 
 interface Props {
   title: string;
@@ -24,13 +25,11 @@ interface Props {
 
 const { title, description, path, jsonLd, noindex = false } = Astro.props;
 const head = buildHead(site, { path, title, description, image: { src: ogImage.src, alt: site.image.alt } });
-const location = locationSection(site);
-const sections = [
-  { href: '/#nosotros', label: 'Nosotros' },
-  ...(location ? [{ href: `/#${location.id}`, label: location.title }] : []),
-  { href: '/#contacto', label: 'Contacto' },
-  ...(site.faq.length > 0 ? [{ href: '/#preguntas', label: 'Preguntas frecuentes' }] : []),
-];
+// The header links to the sections of the composition that have data (US-23 S4, S5).
+const links = navLinks(
+  site,
+  parseComposition(sections.map(([key]) => key)).map((entry) => entry.type),
+);
 ---
 
 <!doctype html>
@@ -49,7 +48,7 @@ const sections = [
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <Header site={site} links={sections} />
+    <Header site={site} links={links} />
     <main id="contenido">
       <slot />
     </main>

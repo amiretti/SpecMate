@@ -1,0 +1,48 @@
+---
+import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
+// Ubicación Clasica (US-23 S3-S5): the confirmed address with "Cómo llegar", and the service area. The address and
+// "Cómo llegar" only with a confirmed address (ADR-0035); with only a service area the section is "Zona de atención"
+// (locationTitle, decision L6); nothing without address nor area.
+import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.location;
+const directions = directionsUrl(site);
+---
+
+{
+  hasSection('location', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>{locationTitle(site)}</h2>
+        {site.address && (
+          <>
+            <h3>Dirección</h3>
+            <address>{addressText(site.address)}</address>
+            {directions && (
+              <p>
+                <a href={directions} rel="noopener noreferrer">
+                  Cómo llegar
+                </a>
+              </p>
+            )}
+          </>
+        )}
+        {site.areaServed.length > 0 && (
+          <>
+            {site.address && <h3>Zona de atención</h3>}
+            <ul>
+              {site.areaServed.map((zone) => (
+                <li>{zone}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
