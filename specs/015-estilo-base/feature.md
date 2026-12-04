@@ -1,0 +1,84 @@
+---
+estado: aprobada
+ticket: https://github.com/amiretti/SpecMate/issues/101 (cierra #61)
+estimacion: ~250k tok · ~2 sesiones
+tests: node --test · `npm test` en templates/site (focal: `node --test test/<archivo>.test.mjs`); controles: `npm run check:all`
+entrega: ask-on-risk
+---
+
+# US-21 · Estilo base vendible
+
+Rama `101-estilo-base`. Depende de US-20 (#100, cerrada). E4 entrega los componentes de
+header y footer; E3 elige cuál usa cada opción (ADR-0040 punto 3).
+
+## Specs
+
+- **S1** — "Header fijo con el logo (versión clara u oscura según el fondo) y una
+  navegación sin subrayado, accesible por teclado (#61)." De #61: "links del header
+  subrayados; header no fijo".
+  - AC: el `<header>` queda pegado arriba al hacer scroll (`position: sticky`), los
+    enlaces de la nav no tienen subrayado en reposo y sí un foco visible, y toda la nav
+    se recorre con Tab · verifica: test sobre `dist/` + `check:behavior` y `check:a11y`
+    a 360, 768 y 1280 px.
+  - AC: el logo usa la variante clara u oscura según el fondo del header (hoy:
+    `prefers-color-scheme`, `Logo.astro`); sin logo, el nombre solo · verifica: test.
+  - AC: a 360 px la nav entra sin desbordar y sin JavaScript (supuesto: `<details>` /
+    `<summary>` para el menú móvil, a confirmar en el gate) · verifica: `check:behavior`.
+- **S2** — "Footer cuidado con nombre, contacto y credenciales." De #61: "footer pobre".
+  - AC: el `<footer>` muestra el nombre, los contactos confirmados del brief (teléfono,
+    WhatsApp, email) como enlaces y las credenciales; un dato ausente no deja hueco ni
+    rótulo vacío · verifica: test por campo, con y sin cada dato.
+  - AC: los enlaces de contacto salen del mismo helper que usa la sección de contacto
+    (sin construir `href` nuevos desde el brief) · verifica: test + lectura del diff.
+- **S3** — "Movimiento solo en CSS, apagado con `prefers-reduced-motion`, sin estilos ni
+  scripts en línea (ADR-0030)." De #61: "movimiento en CSS (keyframes, scroll-driven
+  animations) y respetando `prefers-reduced-motion`".
+  - AC: toda regla con `animation` o `transition` vive dentro de
+    `@media (prefers-reduced-motion: no-preference)` · verifica: test sobre el CSS de
+    `dist/`.
+  - AC: `dist/` sigue sin `<script>`, `<style>` ni `on*=` inline ·
+    verifica: `test/no-inline-code.test.mjs`.
+- **S4** — "Los 7 controles `check:*` y Lighthouse siguen en verde sobre las variantes de
+  ejemplo."
+  - AC: `check:behavior`, `a11y`, `lighthouse`, `html`, `links`, `secrets` y `origins` en
+    verde sobre `address`, `area` y `online`; Lighthouse móvil: rendimiento ≥ 90, resto
+    ≥ 95 · verifica: `npm run check:all` + `npm test` completo.
+- **S5** — (propuesta, a decidir en el gate) Header y footer como **variantes en un slot
+  propio**, `src/chrome/header/<Variante>.astro` y `src/chrome/footer/<Variante>.astro`,
+  con las mismas reglas que una variante de sección (solo tokens, estilos acotados, sin
+  `style=`, `is:global` ni `<link>`). `Base.astro` renderiza una variante por defecto
+  hasta que E3 la elija desde el archivo de opción. No son tipos de sección:
+  `SECTION_TYPES` es el contrato del relevamiento.
+  - AC: las reglas de `test/lib/section-rules.mjs` corren también sobre `src/chrome/`;
+    una variante de chrome con un literal o un `style=` falla nombrando el archivo ·
+    verifica: test con mutación.
+
+## Fuera de alcance
+
+- El archivo de opción y la elección de header/footer por opción (E3).
+- Una segunda variante de header o footer: esta historia entrega una de cada una.
+- Rehacer `index.astro` como composición de secciones.
+- Datos nuevos del brief (US-22). Si un ejemplo no trae credenciales, se usa el fixture.
+- Logo según el fondo real del header cuando el header tenga un fondo distinto al del
+  esquema (queda para la variante que lo necesite).
+
+## Tareas
+
+- [ ] T1 · S5 · slot `src/chrome/` + reglas de variante extendidas a chrome · ruta: inline · nivel: — · commit: —
+- [ ] T2 · S1, S3 · variante de header fija (logo, nav sin subrayado, menú móvil sin JS, foco) y movimiento base en `global.css` bajo `no-preference` · ruta: inline · nivel: — · commit: —
+- [ ] T3 · S2 · variante de footer (nombre, contacto con el helper existente, credenciales) · ruta: inline · nivel: — · commit: —
+- [ ] T4 · S4 · `npm test` completo + `check:all` sobre las 3 variantes · ruta: `qa` (verificador independiente: el entregable son números) · nivel: estándar · commit: —
+
+## Registro
+
+- **L1** — "arranquemos con la US-021" (ticket #101, texto en S1-S4).
+- L2 — 2026-12-04 Mapa: header y footer ya existen inline en `Base.astro:51-69`; el
+  header no es fijo; el footer no muestra contacto; `global.css` ya apaga `animation`,
+  `transition` y `scroll-behavior` bajo `reduce`, sin animaciones todavía; `Logo.astro`
+  ya resuelve claro/oscuro por `prefers-color-scheme`; `section-rules` y
+  `verify:section` solo cubren `src/sections/`.
+- L3 — 2026-12-04 Ruta grande (el ticket lo fija; dos sesiones y una decisión de producto
+  sobre header/footer). Sin revisión `security`: no se toca CSP ni `_headers`, y el footer
+  reutiliza el helper de enlaces de contacto (S2), sin superficie nueva de escape.
+- L4 — 2026-12-04 "sí, aprobado, arrancá con T1". Documento aprobado con S5 y el supuesto
+  `<details>`/`<summary>` de S1.

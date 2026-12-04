@@ -55,6 +55,10 @@ monorepo.
   Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
   aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs`, con y sin la variante, y corre `a11y`,
   `behavior`, `html` y `weight`; cada línea nombra la variante.
+- **Header y footer** (US-21, ADR-0040 punto 3): variantes en `src/chrome/<parte>/<Variante>.astro`, con `<parte>` de
+  `CHROME_PARTS` (`src/lib/chrome.ts`: `header`, `footer`). No son tipos de sección. Siguen las mismas reglas que una
+  variante de sección, y las controla `chromeFindings` de `test/lib/section-rules.mjs` (`test/chrome-rules.test.mjs`).
+  Hasta que una opción de E3 elija una, `Base.astro` usa la variante por defecto.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
