@@ -1,7 +1,7 @@
 ---
 id: US-22 (#102)
 titulo: Cargar equipo, galería, precios y testimonios en el brief con datos confirmados, con largos máximos y sin textos publicados sin fuente
-estado: borrador          # borrador | aprobada | en curso | hecha | bloqueada | descartada
+estado: aprobada          # borrador | aprobada | en curso | hecha | bloqueada | descartada
 origen: https://github.com/amiretti/SpecMate/issues/102 (resuelve #72 y #75)
 analisis: no existe analysis.md; la spec parte del issue, #72, #75, las specs 008 y 013, la constitución (V, XI, XII) y ADR-0029, ADR-0032 y ADR-0035
 depende_de: []
@@ -155,7 +155,8 @@ fija cómo se separa nombre de apellido (AC-10).
   publica. Costo:
   cambia un contrato que consume el CLI (`specmate brief` escribe hoy `image.alt` sin
   procedencia) y los ejemplos; es riesgo alto (ítem 3) y se hace en un commit propio.
-- **D2 · #72 `exampleNotice`** · decide el developer. Propuesta: queda como texto de la
+- **D2 · #72 `exampleNotice`** · **decidido (developer, 2026-12-07): aprobada la
+  propuesta.** Queda como texto de la
   plantilla, fuera del principio XI, porque es el aviso de que el negocio es inventado y
   lo escribe Harvi, no el cliente. Se documenta y se le aplica el tope.
 - **D3 · #75 qué pasa al superar un tope** · **decidido (developer, 2026-12-07): opción
