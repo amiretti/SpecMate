@@ -1,6 +1,6 @@
 # Plan de implementación: US-22, equipo, galería, precios y testimonios en el brief
 
-**Rama**: `102-brief-secciones-nuevas` | **Fecha**: 2026-12-07 | **Spec**: [spec.md](./spec.md) (aprobada 2026-12-07) | **Plan**: borrador
+**Rama**: `102-brief-secciones-nuevas` | **Fecha**: 2026-12-07 | **Spec**: [spec.md](./spec.md) (aprobada 2026-12-07) | **Plan**: aprobado (2026-12-07, developer: "sí, aprobado")
 **Artefactos**: este plan · [data-model.md](./data-model.md) (forma de los campos nuevos, `image`, topes) ·
 [quickstart.md](./quickstart.md) (zona crítica). Sin `research.md`: no hay librería ni enfoque que elegir (`sharp` ya
 está y el logo es el precedente). Sin `contracts/`: la interfaz es el esquema del brief, y está en `data-model.md`.
