@@ -88,6 +88,43 @@ const field = (record: Rec, key: string): unknown => record[key];
 const isRecord = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const SOURCED = ['source', 'confirmedBy'] as const;
+
+/**
+ * Maximum length of every publishable text (US-22 FR-007, D3; #75), in characters as a reader sees them (graphemes),
+ * on the trimmed text. Over it the build fails naming the path, like any other bad datum. The CLI keeps its own caps at
+ * or under these (packages/cli/test/text-limits.test.ts).
+ */
+export const TEXT_LIMITS = Object.freeze({
+  name: 60,
+  tagline: 120,
+  about: 1000,
+  sectionTitle: 80,
+  sectionBody: 1000,
+  sectionItem: 120,
+  faqQuestion: 160,
+  faqAnswer: 600,
+  credentialLabel: 60,
+  credentialValue: 120,
+  hoursLabel: 60,
+  areaServed: 80,
+  street: 120,
+  locality: 80,
+  region: 80,
+  postalCode: 20,
+  country: 60,
+  phoneDisplay: 30,
+  logoAlt: 160,
+  imageAlt: 160,
+  exampleNotice: 200,
+});
+
+const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
+/** Characters as a reader counts them: "á" (composed or not), "ñ" and an emoji made of several code points are one. */
+function characters(value: string): number {
+  let count = 0;
+  for (const _ of graphemes.segment(value)) count += 1;
+  return count;
+}
 // Anchors the page already uses; their headings take `titulo-<anchor>`, and so does each free section's heading, so a
 // section id must be none of these and must not start with "titulo" (security review of US-14).
 const RESERVED_IDS = new Set(['contenido', 'titulo', 'nosotros', 'horarios', 'ubicacion', 'contacto', 'preguntas']);
@@ -117,16 +154,22 @@ function strict(value: unknown, at: string, allowed: readonly string[]): Rec {
   return item;
 }
 
-function text(parent: Rec, key: string, at: string): string {
+/** A non-empty, well-formed string, trimmed; with `max`, at most that many characters (FR-007). */
+function text(parent: Rec, key: string, at: string, max?: number): string {
   const value = parent[key];
   if (typeof value !== 'string' || value.trim() === '') fail(at, 'must be a non-empty string');
   // A lone surrogate would later fail URL encoding without naming the field.
   if (!value.isWellFormed()) fail(at, 'must be well-formed text (it holds a lone surrogate)');
-  return value.trim();
+  const trimmed = value.trim();
+  if (max !== undefined) {
+    const length = characters(trimmed);
+    if (length > max) fail(at, `has ${length} characters (max ${max})`);
+  }
+  return trimmed;
 }
 
-function optionalText(parent: Rec, key: string, at: string): string | undefined {
-  return parent[key] === undefined ? undefined : text(parent, key, at);
+function optionalText(parent: Rec, key: string, at: string, max?: number): string | undefined {
+  return parent[key] === undefined ? undefined : text(parent, key, at, max);
 }
 
 function list(parent: Rec, key: string, at: string): unknown[] {
@@ -202,11 +245,11 @@ function parseAllowedOrigin(raw: unknown, i: number): AllowedOrigin {
 }
 
 /** A required text datum: `{ text, source, confirmedBy }`. */
-function requiredText(brief: Rec, key: string): string {
+function requiredText(brief: Rec, key: 'name' | 'tagline' | 'about'): string {
   const at = `brief.${key}`;
   const item = strict(field(brief, key), at, ['text', ...SOURCED]);
   required(item, at);
-  return text(item, 'text', `${at}.text`);
+  return text(item, 'text', `${at}.text`, TEXT_LIMITS[key]);
 }
 
 /** A phone or WhatsApp number; its format is checked even when unconfirmed. */
@@ -215,7 +258,7 @@ function parseNumber(raw: unknown, at: string): PhoneNumber | undefined {
   const ok = confirmed(item, at);
   const e164 = text(item, 'e164', `${at}.e164`);
   if (!/^\+\d{8,15}$/.test(e164)) fail(`${at}.e164`, 'must be +<country><number>, 8 to 15 digits');
-  const display = text(item, 'display', `${at}.display`);
+  const display = text(item, 'display', `${at}.display`, TEXT_LIMITS.phoneDisplay);
   if (digits(display) !== digits(e164)) fail(`${at}.display`, `must have the same digits as ${at}.e164`);
   return ok ? { display, e164 } : undefined;
 }
@@ -253,7 +296,7 @@ function parseHours(raw: unknown, i: number): Hours | undefined {
   const at = `brief.hours[${i}]`;
   const item = strict(raw, at, ['label', 'days', 'opens', 'closes', ...SOURCED]);
   const ok = confirmed(item, at);
-  const label = text(item, 'label', `${at}.label`);
+  const label = text(item, 'label', `${at}.label`, TEXT_LIMITS.hoursLabel);
   const days = field(item, 'days');
   if (!Array.isArray(days) || days.length === 0 || !days.every((d) => (DAYS as readonly unknown[]).includes(d))) {
     fail(`${at}.days`, `must list days among ${DAYS.join(', ')}`);
@@ -275,12 +318,12 @@ function parseAddress(raw: unknown): Address | undefined {
   const item = strict(raw, at, ['street', 'locality', 'region', 'postalCode', 'country', ...SOURCED]);
   const ok = confirmed(item, at);
   const address: Address = {
-    street: text(item, 'street', `${at}.street`),
-    locality: text(item, 'locality', `${at}.locality`),
-    country: text(item, 'country', `${at}.country`),
+    street: text(item, 'street', `${at}.street`, TEXT_LIMITS.street),
+    locality: text(item, 'locality', `${at}.locality`, TEXT_LIMITS.locality),
+    country: text(item, 'country', `${at}.country`, TEXT_LIMITS.country),
   };
-  const region = optionalText(item, 'region', `${at}.region`);
-  const postalCode = optionalText(item, 'postalCode', `${at}.postalCode`);
+  const region = optionalText(item, 'region', `${at}.region`, TEXT_LIMITS.region);
+  const postalCode = optionalText(item, 'postalCode', `${at}.postalCode`, TEXT_LIMITS.postalCode);
   if (region !== undefined) address.region = region;
   if (postalCode !== undefined) address.postalCode = postalCode;
   return ok ? address : undefined;
@@ -324,16 +367,18 @@ function parseSections(brief: Rec): Section[] {
     if (RESERVED_IDS.has(id) || id === 'titulo' || id.startsWith('titulo-') || seen.has(id))
       fail(`${at}.id`, `"${id}" is already used on the page`);
     seen.add(id);
-    const title = text(item, 'title', `${at}.title`);
+    const title = text(item, 'title', `${at}.title`, TEXT_LIMITS.sectionTitle);
     const hasBody = field(item, 'body') !== undefined;
     const hasItems = field(item, 'items') !== undefined;
     if (hasBody === hasItems) fail(at, 'needs either body (a text) or items (a list), not both');
     let section: Section;
-    if (hasBody) section = { id, title, body: text(item, 'body', `${at}.body`) };
+    if (hasBody) section = { id, title, body: text(item, 'body', `${at}.body`, TEXT_LIMITS.sectionBody) };
     else {
       const entries = list(item, 'items', `${at}.items`);
       if (entries.length === 0) fail(`${at}.items`, 'must list at least one item');
-      const items = entries.map((_, j) => text(entries as unknown as Rec, String(j), `${at}.items[${j}]`));
+      const items = entries.map((_, j) =>
+        text(entries as unknown as Rec, String(j), `${at}.items[${j}]`, TEXT_LIMITS.sectionItem),
+      );
       section = { id, title, items };
     }
     return ok ? [section] : [];
@@ -380,7 +425,10 @@ function parseLogo(raw: unknown, root: string): Logo | undefined {
   const at = 'brief.logo';
   const item = strict(raw, at, ['light', 'dark', 'alt', ...SOURCED]);
   const ok = confirmed(item, at);
-  const logo: Logo = { light: logoPath(item, 'light', `${at}.light`, root), alt: text(item, 'alt', `${at}.alt`) };
+  const logo: Logo = {
+    light: logoPath(item, 'light', `${at}.light`, root),
+    alt: text(item, 'alt', `${at}.alt`, TEXT_LIMITS.logoAlt),
+  };
   if (field(item, 'dark') !== undefined) logo.dark = logoPath(item, 'dark', `${at}.dark`, root);
   return ok ? { light: logo.light, ...(logo.dark ? { dark: logo.dark } : {}), alt: logo.alt } : undefined;
 }
@@ -430,7 +478,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   const areaServed = list(brief, 'areaServed', 'brief.areaServed').flatMap((raw, i) => {
     const at = `brief.areaServed[${i}]`;
     const item = strict(raw, at, ['name', ...SOURCED]);
-    const zone = text(item, 'name', `${at}.name`);
+    const zone = text(item, 'name', `${at}.name`, TEXT_LIMITS.areaServed);
     return confirmed(item, at) ? [zone] : [];
   });
 
@@ -445,16 +493,16 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   const faq = list(brief, 'faq', 'brief.faq').flatMap((raw, i) => {
     const at = `brief.faq[${i}]`;
     const item = strict(raw, at, ['question', 'answer', ...SOURCED]);
-    const question = text(item, 'question', `${at}.question`);
-    const answer = text(item, 'answer', `${at}.answer`);
+    const question = text(item, 'question', `${at}.question`, TEXT_LIMITS.faqQuestion);
+    const answer = text(item, 'answer', `${at}.answer`, TEXT_LIMITS.faqAnswer);
     return confirmed(item, at) ? [{ question, answer }] : [];
   });
 
   const credentials = list(brief, 'credentials', 'brief.credentials').flatMap((raw, i) => {
     const at = `brief.credentials[${i}]`;
     const item = strict(raw, at, ['label', 'value', ...SOURCED]);
-    const label = text(item, 'label', `${at}.label`);
-    const value = text(item, 'value', `${at}.value`);
+    const label = text(item, 'label', `${at}.label`, TEXT_LIMITS.credentialLabel);
+    const value = text(item, 'value', `${at}.value`, TEXT_LIMITS.credentialValue);
     return confirmed(item, at) ? [{ label, value }] : [];
   });
 
@@ -473,7 +521,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     faq,
     credentials,
     sections: parseSections(brief),
-    image: { alt: text(image, 'alt', 'brief.image.alt') },
+    image: { alt: text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt) },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
   const address = parseAddress(field(brief, 'address'));
@@ -484,7 +532,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   if (maps) site.mapsUrl = maps;
   const logo = parseLogo(field(brief, 'logo'), root);
   if (logo) site.logo = logo;
-  const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice');
+  const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice', TEXT_LIMITS.exampleNotice);
   if (notice !== undefined) site.exampleNotice = notice;
   return site;
 }

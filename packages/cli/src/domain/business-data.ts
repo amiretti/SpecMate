@@ -106,8 +106,25 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const length = (text: string) => [...text].length;
 const digits = (text: string) => text.replace(/\D/g, '');
 
-const TEXT_MAX: Readonly<Record<string, number>> = { name: 60, tagline: 120, about: 1000 };
-const OTHER_MAX = 280;
+/**
+ * Caps of every text this step writes into the brief, in code points: at or under the brief schema's TEXT_LIMITS
+ * (templates/site/src/lib/site.ts), so what loads here also builds (US-22 FR-007; test/text-limits.test.ts).
+ */
+export const BUSINESS_TEXT_MAX = Object.freeze({
+  name: 60,
+  tagline: 120,
+  about: 1000,
+  areaServed: 80,
+  imageAlt: 160,
+  credential: 120,
+  hoursLabel: 60,
+  street: 120,
+  locality: 80,
+  region: 80,
+  postalCode: 20,
+  country: 60,
+  phoneDisplay: 30,
+});
 const URL_MAX = 500;
 // The brief schema's email (templates/site/src/lib/site.ts): plain ASCII local part and a dotted host name.
 const EMAIL =
@@ -179,7 +196,7 @@ function phone(value: unknown): PhoneNumber {
     if (key !== 'display' && key !== 'e164') problem(`has an unknown key ${JSON.stringify(key)}`);
   const e164 = cleanText(value.e164, 16);
   if (!E164.test(e164)) problem('e164 must be +<country><number>, 8 to 15 digits');
-  const display = cleanText(value.display, 40);
+  const display = cleanText(value.display, BUSINESS_TEXT_MAX.phoneDisplay);
   if (digits(display) !== digits(e164)) problem('display must have the same digits as e164');
   return { display, e164 };
 }
@@ -190,12 +207,12 @@ function address(value: unknown): Address {
   for (const key of Object.keys(value))
     if (!allowed.includes(key)) problem(`has an unknown key ${JSON.stringify(key)}`);
   const result: Address = {
-    street: cleanText(value.street, OTHER_MAX),
-    locality: cleanText(value.locality, OTHER_MAX),
-    country: cleanText(value.country, OTHER_MAX),
+    street: cleanText(value.street, BUSINESS_TEXT_MAX.street),
+    locality: cleanText(value.locality, BUSINESS_TEXT_MAX.locality),
+    country: cleanText(value.country, BUSINESS_TEXT_MAX.country),
   };
-  if (value.region !== undefined) result.region = cleanText(value.region, OTHER_MAX);
-  if (value.postalCode !== undefined) result.postalCode = cleanText(value.postalCode, OTHER_MAX);
+  if (value.region !== undefined) result.region = cleanText(value.region, BUSINESS_TEXT_MAX.region);
+  if (value.postalCode !== undefined) result.postalCode = cleanText(value.postalCode, BUSINESS_TEXT_MAX.postalCode);
   return result;
 }
 
@@ -214,7 +231,10 @@ function hours(value: unknown): HoursEntry[] {
     for (const key of Object.keys(raw))
       if (!['label', 'days', 'opens', 'closes'].includes(key)) problem(`has an unknown key ${JSON.stringify(key)}`);
     if (!Array.isArray(raw.days) || raw.days.length === 0) problem('days must be a non-empty list');
-    const entry: HoursEntry = { label: cleanText(raw.label, OTHER_MAX), days: (raw.days as unknown[]).map(day) };
+    const entry: HoursEntry = {
+      label: cleanText(raw.label, BUSINESS_TEXT_MAX.hoursLabel),
+      days: (raw.days as unknown[]).map(day),
+    };
     if ((raw.opens === undefined) !== (raw.closes === undefined))
       problem('opens and closes go together, or neither (closed)');
     if (raw.opens !== undefined) {
@@ -229,15 +249,14 @@ function hours(value: unknown): HoursEntry[] {
 
 /** The value of `name`, normalized; throws `Problem` with what is wrong. */
 function checkValue(name: DataField, value: unknown): unknown {
-  if (isCredential(name)) return cleanText(value, OTHER_MAX);
+  if (isCredential(name)) return cleanText(value, BUSINESS_TEXT_MAX.credential);
   switch (name) {
     case 'name':
     case 'tagline':
     case 'about':
-      return cleanText(value, TEXT_MAX[name] ?? OTHER_MAX);
     case 'areaServed':
     case 'imageAlt':
-      return cleanText(value, OTHER_MAX);
+      return cleanText(value, BUSINESS_TEXT_MAX[name]);
     case 'email': {
       const text = cleanText(value, 254);
       return EMAIL.test(text) ? text : problem('must be an email address');
