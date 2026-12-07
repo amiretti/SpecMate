@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — quedan 3 (FR-006 autor del testimonio, FR-007 qué pasa al superar un tope, FR-009 `image.alt`); van al developer de a una
+- [x] No [NEEDS CLARIFICATION] markers remain — resueltos por el developer el 2026-12-07: D1 `image.alt` dato obligatorio (A), D3 superar un tope rompe el build (A), D4 autor publicado como nombre e inicial (A)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,4 +32,4 @@
 ## Notes
 
 - FR-004 nombra "la misma garantía que hoy tiene el logo" como requisito observable (solo el archivo confirmado y procesado llega a `dist/`), no como diseño.
-- Topes: §3 10 FR, §5 9 AC, §6 3 supuestos, §7 5 ítems: dentro de los límites del preset.
+- Topes: §3 10 FR, §5 10 AC, §6 3 supuestos, §7 5 ítems: dentro de los límites del preset.

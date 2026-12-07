@@ -57,14 +57,16 @@ texto del sitio se publique sin fuente ni rompa el diseño por su largo.
   el sitio lo calcule ni lo convierta.
 - **FR-006**: Un testimonio DEBE llevar el texto y el autor como el cliente los dio, y
   DEBE venir del cliente, nunca de reseñas de Google ni de otra plataforma (ADR-0029).
-  [NEEDS CLARIFICATION: ¿cómo se publica el autor de un testimonio?]
+  El brief guarda el autor como lo confirmó el cliente; el sitio DEBE publicar solo el
+  nombre y la inicial del apellido (§7 D4).
 - **FR-007**: Todo texto publicable del brief, nuevo o existente, DEBE tener un largo
-  máximo (tabla de Entidades), contado en caracteres.
-  [NEEDS CLARIFICATION: ¿un texto que supera el tope rompe el build o solo avisa?]
+  máximo (tabla de Entidades), contado en caracteres. Un texto que lo supera DEBE romper
+  el build nombrando la ruta, el largo y el tope (§7 D3).
 - **FR-008**: Todo texto de estos campos DEBE publicarse escapado, como el resto del
   brief (spec 008 FR-012).
-- **FR-009**: `image.alt` y `exampleNotice` DEBEN quedar resueltos según §7 (#72).
-  [NEEDS CLARIFICATION: ¿`image.alt` pasa a ser un dato con `source` y `confirmedBy`?]
+- **FR-009**: `image.alt` DEBE ser un dato obligatorio con `source` y `confirmedBy`
+  (#72, §7 D1): sin confirmar o sin fuente, el build falla nombrando su ruta.
+  `exampleNotice` queda resuelto según §7 D2.
 - **FR-010**: Una clave desconocida en estos campos DEBE romper el build, como en el
   resto del brief.
 
@@ -105,6 +107,7 @@ confirmado y uno sin confirmar de cada campo.
 | AC-3 | **Dado** una foto de galería o de un integrante que no está en su carpeta, apunta fuera del repo (`..`, ruta absoluta, symlink) o tiene un formato no admitido **cuando** se construye **entonces** el build falla nombrando la ruta | unit |
 | AC-4 | **Dado** una foto confirmada **cuando** se construye **entonces** en `dist/` está solo la versión procesada, con su texto alternativo, y no el archivo original | integración sobre `dist/` |
 | AC-5 | **Dado** un texto con `<script>`, `&` o comillas en cualquiera de los 4 campos **cuando** se construye **entonces** sale escapado | integración sobre `dist/` |
+| AC-10 | **Dado** un testimonio confirmado con autor "Marta García López" **cuando** se construye **entonces** el sitio publica "Marta G." y el apellido completo no aparece en el HTML ni en el JSON-LD | unit + integración sobre `dist/` |
 
 ### US2 — Nada cambia para un brief de hoy (Prioridad: P1)
 
@@ -121,18 +124,21 @@ carácter por encima.
 
 | AC | Dado / Cuando / Entonces | Verificación |
 |---|---|---|
-| AC-7 | **Dado** un texto justo en su tope **cuando** se construye **entonces** pasa; **dado** el mismo texto con un carácter más **entonces** se informa nombrando la ruta y el tope (según §7: falla o aviso) | unit, un caso por tope de la tabla |
+| AC-7 | **Dado** un texto justo en su tope **cuando** se construye **entonces** pasa; **dado** el mismo texto con un carácter más **entonces** el build falla nombrando la ruta, el largo y el tope (p. ej. `brief.team[0].bio: 401 caracteres, máximo 400`) | unit, un caso por tope de la tabla |
 | AC-8 | **Dado** un texto con emojis o letras acentuadas **cuando** se cuenta **entonces** se cuentan caracteres, no bytes | unit |
 
 ### US4 — Ningún texto publicado sin fuente (#72) (Prioridad: P1)
 
 | AC | Dado / Cuando / Entonces | Verificación |
 |---|---|---|
-| AC-9 | **Dado** el brief de un sitio **cuando** se construye **entonces** `image.alt` y `exampleNotice` se tratan según la decisión de §7, y un test lo fija | unit + integración |
+| AC-9 | **Dado** un brief con `image.alt` sin `confirmedBy` o sin `source` **cuando** se construye **entonces** el build falla nombrando `brief.image.alt`; **dado** un `image.alt` confirmado **entonces** se publica como hoy; y `exampleNotice` se trata según §7 D2, fijado por un test | unit + integración |
 
 **Casos borde:** lista vacía (equivale a no tener el campo: AC-6); todos los ítems sin
 confirmar (la lista queda vacía: AC-1); el mismo archivo usado en dos fotos (se publica
-una vez: AC-4); un texto con solo espacios (falla como hoy: AC-2).
+una vez: AC-4); un texto con solo espacios (falla como hoy: AC-2); un autor de una sola
+palabra ("Marta") se publica tal cual, y uno con nombre compuesto ("Ana María Pérez")
+publica el nombre completo y la inicial del primer apellido ("Ana María P."): el plan
+fija cómo se separa nombre de apellido (AC-10).
 
 ## §6 Supuestos
 
@@ -144,16 +150,18 @@ una vez: AC-4); un texto con solo espacios (falla como hoy: AC-2).
 
 ## §7 Riesgos y decisiones abiertas
 
-- **D1 · #72 `image.alt`** · decide el developer. Propuesta: pasa a ser un dato con
-  `source` y `confirmedBy`, obligatorio, porque describe una foto que se publica. Costo:
+- **D1 · #72 `image.alt`** · **decidido (developer, 2026-12-07): opción A.** Pasa a ser
+  un dato con `source` y `confirmedBy`, obligatorio, porque describe una foto que se
+  publica. Costo:
   cambia un contrato que consume el CLI (`specmate brief` escribe hoy `image.alt` sin
   procedencia) y los ejemplos; es riesgo alto (ítem 3) y se hace en un commit propio.
 - **D2 · #72 `exampleNotice`** · decide el developer. Propuesta: queda como texto de la
   plantilla, fuera del principio XI, porque es el aviso de que el negocio es inventado y
   lo escribe Harvi, no el cliente. Se documenta y se le aplica el tope.
-- **D3 · #75 qué pasa al superar un tope** · decide el developer. Propuesta: rompe el
-  build nombrando la ruta y el tope, igual que el resto del esquema (falla cerrado); el
+- **D3 · #75 qué pasa al superar un tope** · **decidido (developer, 2026-12-07): opción
+  A.** Rompe el build nombrando la ruta y el tope, igual que el resto del esquema (falla cerrado); el
   CLI ya rechaza esos textos al cargarlos.
-- **D4 · Autor de un testimonio** · decide el developer: nombre como lo da el cliente, o
-  solo nombre e inicial del apellido. Publicar el nombre de un tercero es dato personal.
+- **D4 · Autor de un testimonio** · **decidido (developer, 2026-12-07): opción A.** Se
+  publica solo el nombre y la inicial del apellido; el brief guarda el autor como lo
+  confirmó el cliente. Publicar el nombre completo de un tercero es dato personal.
 - **Zona crítica:** esquema del brief; revisión `security` antes del merge.
