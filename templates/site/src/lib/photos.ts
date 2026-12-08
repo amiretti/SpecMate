@@ -17,6 +17,12 @@ export const TEAM_WIDTH = 480;
 /** Widest a gallery photo is published: a full-width image of the page container, for high-density screens. */
 export const GALLERY_WIDTH = 1600;
 
+/**
+ * Largest photo accepted, in megapixels (security review of US-22): a 108 MP phone photo fits; a bigger file, or one
+ * that declares a huge size to exhaust memory, fails from its header, before it is decoded.
+ */
+export const MAX_PHOTO_MEGAPIXELS = 120;
+
 export type PhotoKind = 'team' | 'gallery';
 
 export interface PhotoVariant {
@@ -37,8 +43,17 @@ function published(bytes: Uint8Array, ext: string, type: string): PublishedFile 
 
 async function build(rel: string, kind: PhotoKind, root: string): Promise<PhotoVariant> {
   const source = readFileSync(path.resolve(root, ...rel.split('/')));
+  // The size comes from the header, without decoding (so with no pixel limit of its own); limitInputPixels below
+  // guards the decoder too.
+  const { width = 0, height = 0 } = await sharp(source, { limitInputPixels: false }).metadata();
+  const megapixels = Math.round((width * height) / 1_000_000);
+  if (megapixels > MAX_PHOTO_MEGAPIXELS) {
+    throw new Error(`relevamiento: "${rel}" has ${megapixels} megapixels (max ${MAX_PHOTO_MEGAPIXELS}): resize it`);
+  }
   // rotate() applies the EXIF orientation before the metadata is dropped, so a phone photo is not published sideways.
-  const resized = sharp(source).rotate().resize({ width: WIDTH[kind], withoutEnlargement: true });
+  const resized = sharp(source, { limitInputPixels: MAX_PHOTO_MEGAPIXELS * 1_000_000 })
+    .rotate()
+    .resize({ width: WIDTH[kind], withoutEnlargement: true });
   const avif = await resized.clone().avif({ quality: 60 }).toBuffer();
   const { data: webp, info } = await resized.clone().webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
   return {

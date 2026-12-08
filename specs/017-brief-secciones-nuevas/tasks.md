@@ -104,6 +104,10 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
   combinantes, guarda de plataformas ampliable, apellido cargado en `given`, sin `limitInputPixels` en sharp, tests de
   privacidad sin XMP ni nombre en el contenido de `dist/`) y 4 informativos de base. Sin probes: el guard del rol
   bloquea `node` y `mktemp`
+  · Bajos 1, 4 y 5 corregidos (developer, 2026-12-08: "vamos así"): tope de 10 code points por carácter
+  (`MAX_CHARACTER_CODE_POINTS`), foto de más de 120 MP rechazada desde la cabecera (`MAX_PHOTO_MEGAPIXELS`,
+  `limitInputPixels`), tests de XMP, ICC y nombres de archivo en el contenido de `dist/`; rojo 2/67, verde 66/67
+  (1 skip); plantilla 1008 tests (1006 pass, 2 skip, 0 fail, 707 s); CLI 788 pass. Bajos 2 y 3 → #113, #114 (US-25)
 - [x] T007 Verificación `qa` contra AC-1 a AC-10 y gates: lint, build, la suite entera una vez (`npm test`, ~8-9 min)
   y el guion de `quickstart.md` · cierra: AC-1 a AC-10 · nivel: estándar · est: 25k · 45 min · verifica: `npm test` y
   `npm run build`

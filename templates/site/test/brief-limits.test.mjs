@@ -4,7 +4,7 @@
 // unconfirmed datum too: its form is checked like the rest of the schema.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseRelevamiento, TEXT_LIMITS } from '../src/lib/site.ts';
+import { MAX_CHARACTER_CODE_POINTS, parseRelevamiento, TEXT_LIMITS } from '../src/lib/site.ts';
 import { readExample, root } from './lib/build.mjs';
 
 const CONFIRMED = 'fixture: cliente inventado, por WhatsApp, 2026-01-01';
@@ -164,5 +164,22 @@ describe('length is counted in characters, not bytes (AC-8)', () => {
 
   it('the surrounding spaces do not count: the text is trimmed first', () => {
     assert.doesNotThrow(() => parse(name(`  ${'a'.repeat(60)}  `)));
+  });
+
+  // Security review of US-22 (Low 1): combining marks do not end a character, so without this a capped text could
+  // weigh megabytes. The longest emoji in use (a kiss with two skin tones) has 10 code points.
+  it(`a character of more than ${MAX_CHARACTER_CODE_POINTS} code points fails: the cap cannot be inflated`, () => {
+    const kiss = '\u{1F469}\u{1F3FB}‍❤️‍\u{1F48B}‍\u{1F468}\u{1F3FC}';
+    assert.equal([...kiss].length, MAX_CHARACTER_CODE_POINTS);
+    assert.doesNotThrow(() => parse(name(kiss.repeat(60))));
+    const zalgo = `a${'́'.repeat(MAX_CHARACTER_CODE_POINTS)}`;
+    failsWith(
+      name(`Panadería ${zalgo}`),
+      `relevamiento: "brief.name.text" has a character of ${MAX_CHARACTER_CODE_POINTS + 1} code points (max ${MAX_CHARACTER_CODE_POINTS})`,
+    );
+    failsWith(
+      withText((b, v) => (b.testimonials[0].text = v), `a${'́'.repeat(5000)}`),
+      `relevamiento: "brief.testimonials[0].text" has a character of 5001 code points (max ${MAX_CHARACTER_CODE_POINTS})`,
+    );
   });
 });

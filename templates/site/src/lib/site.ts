@@ -166,11 +166,26 @@ export const TEXT_LIMITS = Object.freeze({
   galleryCaption: 160,
 });
 
+/**
+ * Most code points one character may hold (security review of US-22): combining marks never end a character, so
+ * without this a capped text could weigh megabytes. The longest emoji in use, a kiss with two skin tones, has 10.
+ */
+export const MAX_CHARACTER_CODE_POINTS = 10;
+
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
-/** Characters as a reader counts them: "á" (composed or not), "ñ" and an emoji made of several code points are one. */
-function characters(value: string): number {
+/**
+ * Characters as a reader counts them: "á" (composed or not), "ñ" and an emoji made of several code points are one.
+ * Fails naming `at` when one character holds more than MAX_CHARACTER_CODE_POINTS code points.
+ */
+function characters(value: string, at: string): number {
   let count = 0;
-  for (const _ of graphemes.segment(value)) count += 1;
+  for (const { segment } of graphemes.segment(value)) {
+    const points = [...segment].length;
+    if (points > MAX_CHARACTER_CODE_POINTS) {
+      fail(at, `has a character of ${points} code points (max ${MAX_CHARACTER_CODE_POINTS})`);
+    }
+    count += 1;
+  }
   return count;
 }
 // Anchors the page already uses; their headings take `titulo-<anchor>`, and so does each free section's heading, so a
@@ -224,7 +239,7 @@ function text(parent: Rec, key: string, at: string, max?: number): string {
   if (!value.isWellFormed()) fail(at, 'must be well-formed text (it holds a lone surrogate)');
   const trimmed = value.trim();
   if (max !== undefined) {
-    const length = characters(trimmed);
+    const length = characters(trimmed, at);
     if (length > max) fail(at, `has ${length} characters (max ${max})`);
   }
   return trimmed;

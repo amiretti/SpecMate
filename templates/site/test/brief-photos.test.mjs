@@ -3,14 +3,16 @@
 // leaves the folder, an absolute path, a symlink that resolves outside it or another format fails naming the field,
 // confirmed or not. Only confirmed photos are published, processed with sharp to AVIF and WebP (a team photo at most
 // 480 px wide, a gallery photo at most 1600 px, never enlarged) as /photos/photo.<hash>.<ext>: neither the original,
-// nor its metadata (EXIF, GPS), nor the client's file name reaches dist/. A file used twice is published once per size.
+// nor its metadata (EXIF, GPS, XMP, ICC), nor the client's file name reaches dist/. A file used twice is published
+// once per size, and a photo over MAX_PHOTO_MEGAPIXELS fails before it is decoded.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { crc32, deflateSync } from 'node:zlib';
 import sharp from 'sharp';
-import { GALLERY_WIDTH, photoVariant, TEAM_WIDTH } from '../src/lib/photos.ts';
+import { GALLERY_WIDTH, MAX_PHOTO_MEGAPIXELS, photoVariant, TEAM_WIDTH } from '../src/lib/photos.ts';
 import { parseRelevamiento } from '../src/lib/site.ts';
 import people from './fixtures/sites/people.mjs';
 import { buildSite } from './lib/build.mjs';
@@ -21,14 +23,19 @@ const CONFIRMED = 'fixture: cliente inventado, por WhatsApp, 2026-01-01';
 const SOURCED = { source: 'fixture: fotos del cliente', confirmedBy: CONFIRMED };
 const ARTIST = 'Fotografa Inventada';
 const GPS_MARK = 'GPS-INVENTADO';
+const XMP_MARK = 'XMP-INVENTADO';
+const XMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" dc:creator="${XMP_MARK}"/></rdf:RDF></x:xmpmeta>`;
+/** Every invented metadata mark the source photos carry: none may reach a published file. */
+const MARKS = [ARTIST, GPS_MARK, XMP_MARK];
 
-/** A JPEG of `width` x `height` with invented EXIF and GPS data, so a test can prove they are stripped. */
+/** A JPEG of `width` x `height` with invented EXIF, GPS and XMP data, so a test can prove they are stripped. */
 const jpeg = (width, height, color = '#7a3e0c') =>
   sharp({ create: { width, height, channels: 3, background: color } })
     .withExif({
       IFD0: { Artist: ARTIST, Copyright: ARTIST },
       IFD3: { GPSLatitudeRef: 'S', GPSMapDatum: GPS_MARK },
     })
+    .withXmp(XMP)
     .jpeg()
     .toBuffer();
 const png = (width, height) =>
@@ -246,20 +253,50 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
     }
   });
 
+  // Security review of US-22 (Low 4): a huge or decompression-bomb photo must not take GBs of RAM in the build. The
+  // check reads only the header: this PNG declares 20000 x 20000 px and holds one byte of pixel data.
+  it(`a photo over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming the file, before it is decoded`, async () => {
+    const chunk = (type, data) => {
+      const head = Buffer.alloc(4);
+      head.writeUInt32BE(data.length);
+      const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+      const crc = Buffer.alloc(4);
+      crc.writeUInt32BE(crc32(body));
+      return Buffer.concat([head, body, crc]);
+    };
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(20_000, 0);
+    ihdr.writeUInt32BE(20_000, 4);
+    ihdr.set([8, 2, 0, 0, 0], 8);
+    const bomb = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', ihdr),
+      chunk('IDAT', deflateSync(Buffer.alloc(1))),
+      chunk('IEND', Buffer.alloc(0)),
+    ]);
+    await assert.rejects(
+      publish('enorme.png', bomb, 'gallery'),
+      new RegExp(
+        `^Error: relevamiento: "src/assets/photos/enorme\\.png" has 400 megapixels \\(max ${MAX_PHOTO_MEGAPIXELS}\\)`,
+      ),
+    );
+  });
+
   it('a small photo is not enlarged', async () => {
     const small = await publish('chica.png', await png(200, 100), 'gallery');
     assert.deepEqual([small.width, small.height], [200, 100]);
   });
 
-  it('no EXIF nor GPS data reaches the published files', async () => {
+  it('no EXIF, GPS, XMP nor ICC data reaches the published files', async () => {
     const source = await jpeg(600, 400);
-    assert.ok((await sharp(source).metadata()).exif, 'the source carries EXIF');
+    const before = await sharp(source).metadata();
+    assert.ok(before.exif && before.xmp, 'the source carries EXIF and XMP');
     const variant = await publish('lucia.jpg', source, 'team');
     for (const file of variant.files) {
       const meta = await sharp(Buffer.from(file.bytes)).metadata();
-      assert.equal(meta.exif, undefined, `${file.name} has EXIF`);
+      for (const key of ['exif', 'xmp', 'icc', 'iptc']) assert.equal(meta[key], undefined, `${file.name} has ${key}`);
       const raw = Buffer.from(file.bytes).toString('latin1');
-      assert.ok(!raw.includes(ARTIST) && !raw.includes(GPS_MARK), `${file.name} carries the metadata`);
+      for (const mark of MARKS) assert.ok(!raw.includes(mark), `${file.name} carries ${mark}`);
     }
   });
 });
@@ -311,10 +348,12 @@ describe('dist/ holds only the processed confirmed photos (AC-3, AC-4)', () => {
     for (const name of names.filter((n) => n.startsWith('photos/'))) assert.doesNotMatch(name, /\.(jpe?g|png)$/i, name);
   });
 
-  it('no file of dist/ carries the EXIF or GPS data', async () => {
+  it('no file of dist/ carries the metadata or the client file names in its content', async () => {
+    assert.ok(names.length > 0, 'dist/ has files');
     for (const name of names) {
       const raw = (await readFile(path.join(out, ...name.split('/')))).toString('latin1');
-      assert.ok(!raw.includes(ARTIST) && !raw.includes(GPS_MARK), name);
+      for (const mark of [...MARKS, 'lucia-ferreyra-dni', 'mesa-roble', 'privada', 'src/assets/photos'])
+        assert.ok(!raw.includes(mark), `${mark} in ${name}`);
     }
   });
 });
