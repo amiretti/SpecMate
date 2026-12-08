@@ -154,7 +154,7 @@ describe('the form of every item is checked, confirmed or not (AC-5, FR-010)', (
     );
   });
 
-  it('team[0].photo is not part of the text fields (it arrives with the photos)', () => {
+  it('a misspelled key of a team member fails, not dropped', () => {
     failsWith(
       withItem('team', (m) => (m.foto = 'lucia.jpg')),
       'relevamiento: "brief.team[0].foto" is not a known field (typo?)',

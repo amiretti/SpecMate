@@ -44,10 +44,21 @@ export interface Contact {
 
 export type Section = { id: string; title: string; body: string } | { id: string; title: string; items: string[] };
 
+/** A photo of the brief: a repo-relative file directly in src/assets/photos/ (src/lib/photos.ts publishes it). */
+export interface Photo {
+  file: string;
+  alt: string;
+}
+
 export interface TeamMember {
   name: string;
   role: string;
   bio?: string;
+  photo?: Photo;
+}
+
+export interface GalleryItem extends Photo {
+  caption?: string;
 }
 
 export interface Price {
@@ -93,6 +104,7 @@ export interface Site {
   sections: Section[];
   /** The confirmed team, prices and testimonials (US-22); no product variant shows them until US-24. */
   team: TeamMember[];
+  gallery: GalleryItem[];
   prices: Price[];
   testimonials: Testimonial[];
   logo?: Logo;
@@ -150,6 +162,8 @@ export const TEXT_LIMITS = Object.freeze({
   authorGiven: 40,
   authorFamily: 40,
   testimonialContext: 80,
+  photoAlt: 160,
+  galleryCaption: 160,
 });
 
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
@@ -163,10 +177,24 @@ function characters(value: string): number {
 // section id must be none of these and must not start with "titulo" (security review of US-14).
 const RESERVED_IDS = new Set(['contenido', 'titulo', 'nosotros', 'horarios', 'ubicacion', 'contacto', 'preguntas']);
 const SECTION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-// Logos live only directly in this folder: the files published are exactly the validated ones (src/lib/logo.ts).
-const LOGO_DIR = 'src/assets/brand/';
-// SVG is published as is; PNG, JPEG and WebP are converted to AVIF and WebP at build time (src/lib/logo.ts).
-const LOGO_FILE = /\.(svg|png|jpe?g|webp)$/i;
+/** Where an image of the brief may live and in which formats; the files published are exactly the validated ones. */
+interface AssetFolder {
+  dir: string;
+  file: RegExp;
+  formats: string;
+}
+// Logos: every format is converted to AVIF and WebP at build time, SVG included (src/lib/logo.ts).
+const LOGO: AssetFolder = {
+  dir: 'src/assets/brand/',
+  file: /\.(svg|png|jpe?g|webp)$/i,
+  formats: 'svg, png, jpg, jpeg or webp',
+};
+// Photos of the team and the gallery (US-22 FR-004): no SVG, a photo is a raster (src/lib/photos.ts).
+const PHOTO: AssetFolder = {
+  dir: 'src/assets/photos/',
+  file: /\.(png|jpe?g|webp)$/i,
+  formats: 'png, jpg, jpeg or webp',
+};
 
 function fail(at: string, problem: string): never {
   throw new Error(`relevamiento: "${at}" ${problem}`);
@@ -419,8 +447,8 @@ function parseSections(brief: Rec): Section[] {
   });
 }
 
-/** A repo-relative logo file under src/assets/ (served through astro:assets); never outside the repo (FR-008). */
-function logoPath(item: Rec, key: string, at: string, root: string): string {
+/** A repo-relative image directly in `folder.dir`, in one of its formats; never outside the repo nor the folder. */
+function assetPath(item: Rec, key: string, at: string, root: string, folder: AssetFolder): string {
   const value = text(item, key, at);
   if (path.isAbsolute(value) || /^[\\/]/.test(value) || /^[A-Za-z]:/.test(value) || value.includes('\\')) {
     fail(at, 'must be a path relative to the repo, with forward slashes');
@@ -428,8 +456,8 @@ function logoPath(item: Rec, key: string, at: string, root: string): string {
   if (value.split('/').some((part) => part === '..' || part === '.' || part === '')) {
     fail(at, 'must not leave the repo (no "..", "." or empty segments)');
   }
-  if (!value.startsWith(LOGO_DIR) || value.slice(LOGO_DIR.length).includes('/') || !LOGO_FILE.test(value)) {
-    fail(at, `must be an image (svg, png, jpg, jpeg or webp) directly in ${LOGO_DIR}`);
+  if (!value.startsWith(folder.dir) || value.slice(folder.dir.length).includes('/') || !folder.file.test(value)) {
+    fail(at, `must be an image (${folder.formats}) directly in ${folder.dir}`);
   }
   const file = path.resolve(root, ...value.split('/'));
   let real: string;
@@ -440,17 +468,17 @@ function logoPath(item: Rec, key: string, at: string, root: string): string {
     if (error instanceof Error && error.message.startsWith('relevamiento:')) throw error;
     fail(at, `does not exist in the repo: ${value}`);
   }
-  // A symlink must resolve inside the repo (src/assets/brand/ itself may be a link out of it) and inside the repo's
-  // own src/assets/brand/ (not to another file or folder of the repo). An SVG's content is not filtered: it is never
-  // published as SVG (src/lib/logo.ts rasterizes it).
+  // A symlink must resolve inside the repo (the folder itself may be a link out of it) and inside the repo's own
+  // folder (not to another file or folder of the repo). An SVG logo's content is not filtered: it is never published
+  // as SVG (src/lib/logo.ts rasterizes it).
   const base = realpathSync(root);
   const within = (dir: string) => {
     const rel = path.relative(dir, real);
     return !rel.startsWith('..') && !path.isAbsolute(rel);
   };
   if (!within(base)) fail(at, 'must not leave the repo (it resolves outside it)');
-  if (!within(path.resolve(base, ...LOGO_DIR.split('/'))))
-    fail(at, `must not leave ${LOGO_DIR} (it resolves outside it)`);
+  if (!within(path.resolve(base, ...folder.dir.split('/'))))
+    fail(at, `must not leave ${folder.dir} (it resolves outside it)`);
   return value;
 }
 
@@ -460,10 +488,10 @@ function parseLogo(raw: unknown, root: string): Logo | undefined {
   const item = strict(raw, at, ['light', 'dark', 'alt', ...SOURCED]);
   const ok = confirmed(item, at);
   const logo: Logo = {
-    light: logoPath(item, 'light', `${at}.light`, root),
+    light: assetPath(item, 'light', `${at}.light`, root, LOGO),
     alt: text(item, 'alt', `${at}.alt`, TEXT_LIMITS.logoAlt),
   };
-  if (field(item, 'dark') !== undefined) logo.dark = logoPath(item, 'dark', `${at}.dark`, root);
+  if (field(item, 'dark') !== undefined) logo.dark = assetPath(item, 'dark', `${at}.dark`, root, LOGO);
   return ok ? { light: logo.light, ...(logo.dark ? { dark: logo.dark } : {}), alt: logo.alt } : undefined;
 }
 
@@ -484,6 +512,7 @@ const BRIEF_KEYS = [
   'credentials',
   'sections',
   'team',
+  'gallery',
   'prices',
   'testimonials',
   'logo',
@@ -497,12 +526,35 @@ function withOptional<T extends object>(target: T, key: string, value: string | 
   return target;
 }
 
-function parseTeamMember(raw: unknown, at: string): TeamMember | undefined {
-  const item = strict(raw, at, ['name', 'role', 'bio', ...SOURCED]);
+/** A photo of the brief: its file in src/assets/photos/, checked confirmed or not, and its alt (FR-004). */
+function parsePhoto(item: Rec, at: string, root: string): Photo {
+  return {
+    file: assetPath(item, 'file', `${at}.file`, root, PHOTO),
+    alt: text(item, 'alt', `${at}.alt`, TEXT_LIMITS.photoAlt),
+  };
+}
+
+function parseTeamMember(raw: unknown, at: string, root: string): TeamMember | undefined {
+  const item = strict(raw, at, ['name', 'role', 'bio', 'photo', ...SOURCED]);
   const name = text(item, 'name', `${at}.name`, TEXT_LIMITS.teamName);
   const role = text(item, 'role', `${at}.role`, TEXT_LIMITS.teamRole);
   const bio = optionalText(item, 'bio', `${at}.bio`, TEXT_LIMITS.teamBio);
-  return confirmed(item, at) ? withOptional({ name, role }, 'bio', bio) : undefined;
+  const rawPhoto = field(item, 'photo');
+  const photo =
+    rawPhoto === undefined
+      ? undefined
+      : parsePhoto(strict(rawPhoto, `${at}.photo`, ['file', 'alt']), `${at}.photo`, root);
+  if (!confirmed(item, at)) return undefined;
+  const member: TeamMember = withOptional({ name, role }, 'bio', bio);
+  if (photo) member.photo = photo;
+  return member;
+}
+
+function parseGalleryItem(raw: unknown, at: string, root: string): GalleryItem | undefined {
+  const item = strict(raw, at, ['file', 'alt', 'caption', ...SOURCED]);
+  const photo = parsePhoto(item, at, root);
+  const caption = optionalText(item, 'caption', `${at}.caption`, TEXT_LIMITS.galleryCaption);
+  return confirmed(item, at) ? withOptional(photo, 'caption', caption) : undefined;
 }
 
 function parsePrice(raw: unknown, at: string): Price | undefined {
@@ -590,14 +642,20 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     return confirmed(item, at) ? [{ label, value }] : [];
   });
 
-  // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72).
-  const team = list(brief, 'team', 'brief.team').flatMap((raw, i) => parseTeamMember(raw, `brief.team[${i}]`) ?? []);
+  // US-22: optional lists, shown by the variants of US-24; only confirmed items reach the site.
+  const team = list(brief, 'team', 'brief.team').flatMap(
+    (raw, i) => parseTeamMember(raw, `brief.team[${i}]`, root) ?? [],
+  );
+  const gallery = list(brief, 'gallery', 'brief.gallery').flatMap(
+    (raw, i) => parseGalleryItem(raw, `brief.gallery[${i}]`, root) ?? [],
+  );
   const prices = list(brief, 'prices', 'brief.prices').flatMap((raw, i) => parsePrice(raw, `brief.prices[${i}]`) ?? []);
   const testimonials = list(brief, 'testimonials', 'brief.testimonials').flatMap(
     (raw, i) => parseTestimonial(raw, `brief.testimonials[${i}]`) ?? [],
   );
 
-  // The alt first, so a brief without it still fails naming brief.image.alt, as before.
+  // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72). The alt first,
+  // so a brief without it still fails naming brief.image.alt, as before.
   const image = strict(field(brief, 'image'), 'brief.image', ['alt', ...SOURCED]);
   const alt = text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt);
   required(image, 'brief.image');
@@ -616,6 +674,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     credentials,
     sections: parseSections(brief),
     team,
+    gallery,
     prices,
     testimonials,
     image: { alt },

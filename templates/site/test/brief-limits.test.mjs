@@ -141,6 +141,8 @@ describe('maximum length of every publishable text (AC-7)', () => {
       authorGiven: 40,
       authorFamily: 40,
       testimonialContext: 80,
+      photoAlt: 160,
+      galleryCaption: 160,
     });
   });
 });
