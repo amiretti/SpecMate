@@ -9,7 +9,7 @@ estimacion_total: ~400k tok · ~2-3 sesiones
 **Escribe**: el lead, inline y en orden: T001 a T004 comparten `templates/site/src/lib/site.ts`, así que no hay
 unidades disjuntas para escritores en paralelo. **Verifica**: `security`, nivel máximo, sobre toda la rama (T006), y
 `qa` con una sola corrida completa (T007).
-**Estado**: pendientes.
+**Estado**: T001 y T002 hechas; T003 a T007 pendientes.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV). Plantilla: `npm test --prefix templates/site` (o el archivo con
@@ -18,7 +18,7 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
 
 ## Fase 1 · Base (bloquea al resto)
 
-- [ ] T001 [US3] Topes (U1, **commit propio**, zona crítica): `TEXT_LIMITS` exportada en `site.ts` con la tabla de
+- [x] T001 [US3] Topes (U1, **commit propio**, zona crítica): `TEXT_LIMITS` exportada en `site.ts` con la tabla de
   `data-model.md` ("`name.text` 60", "`tagline.text` 120", "`about.text` 1000", "`sections[].title` 80",
   "`sections[].body` 1000", "`sections[].items[]` 120", "`faq[].question` 160", "`faq[].answer` 600",
   "`credentials[].label` 60", "`credentials[].value` 120", "`hours[].label` 60", "`areaServed[].name` 80",
@@ -30,10 +30,12 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
   `templates/site/test/brief-limits.test.mjs`, `packages/cli/src/domain/business-data.ts`,
   `packages/cli/test/text-limits.test.ts` · cierra: AC-7, AC-8 (FR-007, D3) · nivel: máximo · est: 60k · 90 min ·
   verifica: `node --test templates/site/test/brief-limits.test.mjs` y `npm test -w @specmate/cli`
+  · **hecha** en `44d9461`: rojo 24/27 (tests contra `site.ts` base), verde 27/27; plantilla 919 tests (918 pass, 1
+  skip, 0 fail, 714 s); CLI 788 pass, 2 skip; lint y `astro check` limpios · revisión nativa: `medium`, declinada
 
 ## Fase 2 · US4 (P1): ningún texto publicado sin fuente (#72)
 
-- [ ] T002 [US4] `image.alt` como dato (U2, **commit propio**: cambia un contrato que consume el CLI): `brief.image`
+- [x] T002 [US4] `image.alt` como dato (U2, **commit propio**: cambia un contrato que consume el CLI): `brief.image`
   pasa a `strict(['alt', ...SOURCED])` con `required`; sin `confirmedBy` o sin `source` falla nombrando
   `brief.image.*`; confirmado se publica igual que hoy; `buildBrief` escribe `image: { alt, source, confirmedBy }` con
   la procedencia de `imageAlt`; los 3 ejemplos y los fixtures llevan la procedencia; `exampleNotice` documentado como
@@ -43,6 +45,10 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
   `templates/site/test/brief-image.test.mjs`, `packages/cli/src/domain/brief.ts`, sus tests · cierra: AC-9 (FR-009,
   D1, D2) · nivel: máximo · est: 50k · 75 min · verifica: `npm test -w @specmate/cli` y
   `node --test templates/site/test/brief-image.test.mjs`
+  · **hecha** en `85d0925`: rojo 5/9 en la plantilla y 5 en `brief.integration` del CLI; verde 9/9; plantilla 928 tests
+  (927 pass, 1 skip, 0 fail, 654 s); CLI 788 pass, 2 skip; lint y `astro check` limpios. Sin `alt` el error sigue
+  nombrando `brief.image.alt` (test previo); sin procedencia nombra `brief.image.confirmedBy` / `brief.image.source` ·
+  revisión nativa: `medium`, declinada
 
 ## Fase 3 · US1 (P1): datos nuevos confirmados
 
