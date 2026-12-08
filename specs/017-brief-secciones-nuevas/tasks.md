@@ -9,7 +9,7 @@ estimacion_total: ~400k tok · ~2-3 sesiones
 **Escribe**: el lead, inline y en orden: T001 a T004 comparten `templates/site/src/lib/site.ts`, así que no hay
 unidades disjuntas para escritores en paralelo. **Verifica**: `security`, nivel máximo, sobre toda la rama (T006), y
 `qa` con una sola corrida completa (T007).
-**Estado**: T001 y T002 hechas; T003 a T007 pendientes.
+**Estado**: T001 a T005 hechas; T006 y T007 pendientes.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV). Plantilla: `npm test --prefix templates/site` (o el archivo con
@@ -52,7 +52,7 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
 
 ## Fase 3 · US1 (P1): datos nuevos confirmados
 
-- [ ] T003 [US1] Equipo, precios y testimonios (texto) (U3, zona crítica): `team`, `prices` y `testimonials` en
+- [x] T003 [US1] Equipo, precios y testimonios (texto) (U3, zona crítica): `team`, `prices` y `testimonials` en
   `BRIEF_KEYS` y en `Site`, con las formas de `data-model.md` ("name 80", "role 80", "bio opcional 400",
   "concept 80", "price 40 · texto tal cual", "detail opcional 200", "text 400", "author `{ given, family? }` given 40 ·
   family 40", "context opcional 80"); sin confirmar no se publica; sin `source`, clave de más o atributo faltante falla
@@ -64,7 +64,10 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
   `templates/site/test/fixtures/sections/about/ConTodo.astro`, `templates/site/test/brief-lists.test.mjs` · cierra:
   AC-1, AC-2, AC-5, AC-10 (FR-001 a FR-003, FR-005, FR-006, FR-008, FR-010) · nivel: máximo · est: 80k · 120 min ·
   verifica: `node --test templates/site/test/brief-lists.test.mjs`
-- [ ] T004 [US1] Fotos de equipo y galería (U4, zona crítica): `gallery` en `BRIEF_KEYS` y en `Site` ("alt 160",
+  · **hecha** en `afd935c`: rojo 36/40 (los 4 restantes no corren: el build cae antes); verde 40/40; plantilla 978
+  tests (977 pass, 1 skip, 0 fail, 678 s); CLI 788 pass, 2 skip; lint y `astro check` limpios · revisión nativa:
+  `medium`, `under_budget` (queda en el tramo)
+- [x] T004 [US1] Fotos de equipo y galería (U4, zona crítica): `gallery` en `BRIEF_KEYS` y en `Site` ("alt 160",
   "caption opcional 160") y `team[].photo` (`{ file, alt }`); `logoPath` generalizado a `assetPath` con carpeta y
   formatos por parámetro: "PNG, JPEG o WebP directamente en `src/assets/photos/`", sin `..`, `.`, rutas absolutas ni
   `\`, symlink que resuelve dentro del repo y de esa carpeta; `src/lib/photos.ts` con `sharp` ("integrante a 480 px de
@@ -75,15 +78,22 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
   `templates/site/src/pages/photos/[file].ts`, `templates/site/test/fixtures/sites/people.mjs`,
   `templates/site/test/brief-photos.test.mjs` · cierra: AC-3, AC-4 (FR-004) · nivel: máximo · est: 80k · 120 min ·
   verifica: `node --test templates/site/test/brief-photos.test.mjs`
+  · **hecha** en `8ad2a7f`: rojo 20/28 contra el `site.ts` anterior (3 pasan: prueban `sharp` directo); verde 27/28
+  (1 skip: symlink de archivo sin permisos en Windows); plantilla 1006 tests (1004 pass, 2 skip, 0 fail, 684 s); CLI
+  788 pass, 2 skip; lint y `astro check` limpios · revisión nativa: `high` (ítem 2 escalado), consentimiento
+  `medium`, declinada
 
 ## Fase 4 · US2 (P1): nada cambia para un brief de hoy
 
-- [ ] T005 [US2] Diferencial y docs (U5): `dist/` de los 3 ejemplos de `main` (`git worktree` en `mktemp -d`, fuera
+- [x] T005 [US2] Diferencial y docs (U5): `dist/` de los 3 ejemplos de `main` (`git worktree` en `mktemp -d`, fuera
   del repo, no queda como test) contra el de la rama, HTML y JSON-LD idénticos; `templates/site/AGENTS.md` (campos
   nuevos, fotos en `src/assets/photos/`, topes, `image` con procedencia, `exampleNotice` fuera de XI, fotos publicadas
   sin sección hasta US-24), `src/sections/README.md` (datos disponibles para US-24), `packages/cli/AGENTS.md` —
   `templates/site/AGENTS.md`, `templates/site/src/sections/README.md`, `packages/cli/AGENTS.md` · cierra: AC-6 (FR-003)
   · nivel: estándar · est: 30k · 45 min · verifica: `diff -r` de los dos `dist/` sin diferencias
+  · **hecha**: `main` en un `git worktree` bajo `mktemp -d` (node_modules enlazado, mismo lockfile), los 3 ejemplos
+  construidos en las dos ramas: `diff -rq` sin diferencias, 25 archivos cada uno (HTML y JSON-LD incluidos); worktree
+  y temporal borrados. Docs: `templates/site/AGENTS.md`, `src/sections/README.md`, `packages/cli/AGENTS.md`
 
 ## Fase 5 · Cierre
 

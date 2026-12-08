@@ -18,6 +18,11 @@ registry (US-20, ADR-0040 point 3). A page is its composition; without `SITE_COM
   `site.image.alt`; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
   with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`; contact `contactLinks`,
   `profiles`; faq `faq` (`{question, answer}`).
+- **Data with no type yet (US-22, for US-24):** `team` (`{name, role, bio?, photo?: {file, alt}}`), `gallery`
+  (`{file, alt, caption?}`), `prices` (`{concept, price, detail?}`, the price as written) and `testimonials`
+  (`{text, author, context?}`, the author already published as "Marta G."; never the full surname). Only confirmed
+  items, possibly none. A photo is shown through `photoVariant(file, 'team' | 'gallery', root)` of
+  `src/lib/photos.ts` (AVIF and WebP under `/photos/`), never from its `file` path. None of them goes to the JSON-LD.
 - **Styles:** a scoped `<style>` with tokens only (`/tokens.css`): no loose colors or sizes, no `style=`, `is:global`,
   `:global(`, imported stylesheets or `<link>` (`test/lib/section-rules.mjs`). Global helpers of `global.css` such as
   `.container` may be used. Every `main > section` already rises into view (`global.css`); any other motion goes inside
