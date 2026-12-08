@@ -1,0 +1,54 @@
+---
+// A test variant that shows the team, the prices and the testimonials of the brief (US-22 plan decision 6): the
+// product has no variant for them until US-24, so this one proves the data reaches a section, escaped. It lives in
+// test/fixtures/sections/ and enters a build only in a throwaway copy of the template (test/lib/template-copy.mjs).
+// The props are typed here, not imported: this file sits outside src/ until it is copied in.
+interface Props {
+  site: {
+    team: Array<{ name: string; role: string; bio?: string }>;
+    prices: Array<{ concept: string; price: string; detail?: string }>;
+    testimonials: Array<{ text: string; author: string; context?: string }>;
+  };
+}
+
+const { site } = Astro.props;
+---
+
+<section aria-labelledby="titulo-variante-contodo">
+  <div class="container">
+    <h2 id="titulo-variante-contodo">Con todo</h2>
+    <ul data-list="team">
+      {
+        site.team.map((member) => (
+          <li>
+            <strong>{member.name}</strong>, {member.role}
+            {member.bio && <p>{member.bio}</p>}
+          </li>
+        ))
+      }
+    </ul>
+    <ul data-list="prices">
+      {
+        site.prices.map((price) => (
+          <li>
+            {price.concept}: {price.price}
+            {price.detail && <p>{price.detail}</p>}
+          </li>
+        ))
+      }
+    </ul>
+    <ul data-list="testimonials">
+      {
+        site.testimonials.map((testimonial) => (
+          <li>
+            <blockquote>{testimonial.text}</blockquote>
+            <p>
+              {testimonial.author}
+              {testimonial.context && <span>, {testimonial.context}</span>}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

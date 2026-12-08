@@ -44,6 +44,26 @@ export interface Contact {
 
 export type Section = { id: string; title: string; body: string } | { id: string; title: string; items: string[] };
 
+export interface TeamMember {
+  name: string;
+  role: string;
+  bio?: string;
+}
+
+export interface Price {
+  concept: string;
+  /** As written in the brief: no currency nor number format is applied. */
+  price: string;
+  detail?: string;
+}
+
+export interface Testimonial {
+  text: string;
+  /** The given name and the initial of the family name ("Marta G."): the full surname never leaves the parser. */
+  author: string;
+  context?: string;
+}
+
 export interface Logo {
   /** Repo-relative path of the logo for light backgrounds. */
   light: string;
@@ -71,6 +91,10 @@ export interface Site {
   /** Data a regulated category must show (a license number, a bar registration), each with its label (US-19 D4-A). */
   credentials: Array<{ label: string; value: string }>;
   sections: Section[];
+  /** The confirmed team, prices and testimonials (US-22); no product variant shows them until US-24. */
+  team: TeamMember[];
+  prices: Price[];
+  testimonials: Testimonial[];
   logo?: Logo;
   image: { alt: string };
   /** Third-party origins a page may request (ADR-0030), each with its reason; checked by `check:origins`. */
@@ -116,6 +140,16 @@ export const TEXT_LIMITS = Object.freeze({
   logoAlt: 160,
   imageAlt: 160,
   exampleNotice: 200,
+  teamName: 80,
+  teamRole: 80,
+  teamBio: 400,
+  priceConcept: 80,
+  price: 40,
+  priceDetail: 200,
+  testimonialText: 400,
+  authorGiven: 40,
+  authorFamily: 40,
+  testimonialContext: 80,
 });
 
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
@@ -449,10 +483,60 @@ const BRIEF_KEYS = [
   'faq',
   'credentials',
   'sections',
+  'team',
+  'prices',
+  'testimonials',
   'logo',
   'image',
   'allowedOrigins',
 ] as const;
+
+/** Sets `key` on `target` only when the text is there: an absent optional text leaves no key behind. */
+function withOptional<T extends object>(target: T, key: string, value: string | undefined): T {
+  if (value !== undefined) Object.assign(target, { [key]: value });
+  return target;
+}
+
+function parseTeamMember(raw: unknown, at: string): TeamMember | undefined {
+  const item = strict(raw, at, ['name', 'role', 'bio', ...SOURCED]);
+  const name = text(item, 'name', `${at}.name`, TEXT_LIMITS.teamName);
+  const role = text(item, 'role', `${at}.role`, TEXT_LIMITS.teamRole);
+  const bio = optionalText(item, 'bio', `${at}.bio`, TEXT_LIMITS.teamBio);
+  return confirmed(item, at) ? withOptional({ name, role }, 'bio', bio) : undefined;
+}
+
+function parsePrice(raw: unknown, at: string): Price | undefined {
+  const item = strict(raw, at, ['concept', 'price', 'detail', ...SOURCED]);
+  const concept = text(item, 'concept', `${at}.concept`, TEXT_LIMITS.priceConcept);
+  const price = text(item, 'price', `${at}.price`, TEXT_LIMITS.price);
+  const detail = optionalText(item, 'detail', `${at}.detail`, TEXT_LIMITS.priceDetail);
+  return confirmed(item, at) ? withOptional({ concept, price }, 'detail', detail) : undefined;
+}
+
+// A testimonial comes from the client (US-22 FR-006): one copied from a review platform is not theirs to publish.
+// A cheap net on the source; the agents of US-25 are what keep the provenance true.
+const REVIEW_PLATFORM = /\b(google|maps|tripadvisor)\b|facebook\.com\/\S*reviews/i;
+
+function parseTestimonial(raw: unknown, at: string): Testimonial | undefined {
+  const item = strict(raw, at, ['text', 'author', 'context', ...SOURCED]);
+  const quote = text(item, 'text', `${at}.text`, TEXT_LIMITS.testimonialText);
+  const author = strict(field(item, 'author'), `${at}.author`, ['given', 'family']);
+  const given = text(author, 'given', `${at}.author.given`, TEXT_LIMITS.authorGiven);
+  const family = optionalText(author, 'family', `${at}.author.family`, TEXT_LIMITS.authorFamily);
+  const context = optionalText(item, 'context', `${at}.context`, TEXT_LIMITS.testimonialContext);
+  const isConfirmed = confirmed(item, at);
+  if (REVIEW_PLATFORM.test(String(field(item, 'source')))) {
+    fail(
+      `${at}.source`,
+      'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
+    );
+  }
+  if (!isConfirmed) return undefined;
+  // Only the first character of the family name, as a reader sees it, leaves the parser (D4, AC-10).
+  const initial = family === undefined ? undefined : graphemes.segment(family)[Symbol.iterator]().next().value?.segment;
+  const published = initial === undefined ? given : `${given} ${initial.toUpperCase()}.`;
+  return withOptional({ text: quote, author: published }, 'context', context);
+}
 
 /** Validates a parsed relevamiento.json and returns the Site every page renders from. */
 export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site {
@@ -507,6 +591,12 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   });
 
   // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72).
+  const team = list(brief, 'team', 'brief.team').flatMap((raw, i) => parseTeamMember(raw, `brief.team[${i}]`) ?? []);
+  const prices = list(brief, 'prices', 'brief.prices').flatMap((raw, i) => parsePrice(raw, `brief.prices[${i}]`) ?? []);
+  const testimonials = list(brief, 'testimonials', 'brief.testimonials').flatMap(
+    (raw, i) => parseTestimonial(raw, `brief.testimonials[${i}]`) ?? [],
+  );
+
   // The alt first, so a brief without it still fails naming brief.image.alt, as before.
   const image = strict(field(brief, 'image'), 'brief.image', ['alt', ...SOURCED]);
   const alt = text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt);
@@ -525,6 +615,9 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     faq,
     credentials,
     sections: parseSections(brief),
+    team,
+    prices,
+    testimonials,
     image: { alt },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };

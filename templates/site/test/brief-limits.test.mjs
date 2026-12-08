@@ -1,4 +1,4 @@
-// Rules (US-22 FR-007, AC-7, AC-8, D3; #75): every publishable text of the brief has a maximum length, counted in
+// Rules (US-22 FR-007, AC-7, AC-8, D3; #75; the new lists of FR-001): every publishable text of the brief has a maximum length, counted in
 // characters as a reader sees them (graphemes), not bytes nor UTF-16 units, on the trimmed text. A text at its limit
 // passes; one character more fails the build naming the path, the length and the limit. The limit applies to an
 // unconfirmed datum too: its form is checked like the rest of the schema.
@@ -21,6 +21,11 @@ function base() {
     { id: 'lista', title: 'Lista', items: ['Uno inventado'], ...SOURCED },
   ];
   d.brief.logo = { light: 'src/assets/brand/logo-claro.svg', alt: 'Logo inventado', ...SOURCED };
+  d.brief.team = [{ name: 'Persona Inventada', role: 'Oficio', bio: 'Una bio inventada.', ...SOURCED }];
+  d.brief.prices = [{ concept: 'Servicio', price: '$ 1.000', detail: 'Un detalle inventado.', ...SOURCED }];
+  d.brief.testimonials = [
+    { text: 'Un testimonio inventado.', author: { given: 'Ana', family: 'Inventada' }, context: 'Clienta', ...SOURCED },
+  ];
   return d;
 }
 
@@ -46,6 +51,16 @@ const CASES = [
   ['brief.logo.alt', 160, (b, v) => (b.logo.alt = v)],
   ['brief.image.alt', 160, (b, v) => (b.image.alt = v)],
   ['brief.exampleNotice', 200, (b, v) => (b.exampleNotice = v)],
+  ['brief.team[0].name', 80, (b, v) => (b.team[0].name = v)],
+  ['brief.team[0].role', 80, (b, v) => (b.team[0].role = v)],
+  ['brief.team[0].bio', 400, (b, v) => (b.team[0].bio = v)],
+  ['brief.prices[0].concept', 80, (b, v) => (b.prices[0].concept = v)],
+  ['brief.prices[0].price', 40, (b, v) => (b.prices[0].price = v)],
+  ['brief.prices[0].detail', 200, (b, v) => (b.prices[0].detail = v)],
+  ['brief.testimonials[0].text', 400, (b, v) => (b.testimonials[0].text = v)],
+  ['brief.testimonials[0].author.given', 40, (b, v) => (b.testimonials[0].author.given = v)],
+  ['brief.testimonials[0].author.family', 40, (b, v) => (b.testimonials[0].author.family = v)],
+  ['brief.testimonials[0].context', 80, (b, v) => (b.testimonials[0].context = v)],
 ];
 
 function withText(set, value) {
@@ -116,6 +131,16 @@ describe('maximum length of every publishable text (AC-7)', () => {
       logoAlt: 160,
       imageAlt: 160,
       exampleNotice: 200,
+      teamName: 80,
+      teamRole: 80,
+      teamBio: 400,
+      priceConcept: 80,
+      price: 40,
+      priceDetail: 200,
+      testimonialText: 400,
+      authorGiven: 40,
+      authorFamily: 40,
+      testimonialContext: 80,
     });
   });
 });
