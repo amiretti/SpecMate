@@ -9,7 +9,7 @@ estimacion_total: ~400k tok · ~2-3 sesiones
 **Escribe**: el lead, inline y en orden: T001 a T004 comparten `templates/site/src/lib/site.ts`, así que no hay
 unidades disjuntas para escritores en paralelo. **Verifica**: `security`, nivel máximo, sobre toda la rama (T006), y
 `qa` con una sola corrida completa (T007).
-**Estado**: T001 a T005 hechas; T006 y T007 pendientes.
+**Estado**: T001 a T007 hechas.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV). Plantilla: `npm test --prefix templates/site` (o el archivo con
@@ -97,12 +97,19 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
 
 ## Fase 5 · Cierre
 
-- [ ] T006 Revisión `security` sobre la rama: esquema del brief, topes, procedencia de `image`, rutas y proceso de
+- [x] T006 Revisión `security` sobre la rama: esquema del brief, topes, procedencia de `image`, rutas y proceso de
   fotos (traversal, symlinks, EXIF, nombre publicado), autor recortado, escape, texto del cliente como dato (OWASP
   LLM01) · cierra: zona crítica · nivel: máximo · est: 40k · 45 min · verifica: `Veredicto: aprobado`
-- [ ] T007 Verificación `qa` contra AC-1 a AC-10 y gates: lint, build, la suite entera una vez (`npm test`, ~8-9 min)
+  · **hecha** (`security`, opus): `Veredicto: aprobado`, 0 Altos/Medios, 5 Bajos (topes inflables con marcas
+  combinantes, guarda de plataformas ampliable, apellido cargado en `given`, sin `limitInputPixels` en sharp, tests de
+  privacidad sin XMP ni nombre en el contenido de `dist/`) y 4 informativos de base. Sin probes: el guard del rol
+  bloquea `node` y `mktemp`
+- [x] T007 Verificación `qa` contra AC-1 a AC-10 y gates: lint, build, la suite entera una vez (`npm test`, ~8-9 min)
   y el guion de `quickstart.md` · cierra: AC-1 a AC-10 · nivel: estándar · est: 25k · 45 min · verifica: `npm test` y
   `npm run build`
+  · **hecha** (`qa`, sonnet): `npm test` exit 0 (tools 83 pass; CLI 788 pass, 2 skip; plantilla 1006, 1004 pass, 2
+  skip, 0 fail, 963 s), build, lint y `astro check` limpios; AC-1 a AC-10 con test con sujeto. Paso 4 del quickstart
+  corrido por el lead en `mktemp -d`: falla con `relevamiento: "brief.image.confirmedBy" is required…`, exit 1
 
 **AC sin tarea:** ninguno (AC-1 a AC-10 cubiertos). **`[P]`:** ninguna; T001 a T004 comparten `site.ts`.
 **Fuera de alcance (spec §4):** variantes de US-24, `hasSection`/`navLinks` (#112), que el CLI pregunte estos campos
