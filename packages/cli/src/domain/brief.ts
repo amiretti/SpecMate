@@ -91,8 +91,9 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   if (credentials.length > 0) brief.credentials = credentials;
   const logo = inputs.logo ? logoForBrief(inputs.logo) : undefined;
   if (logo) brief.logo = logo;
-  // The schema takes only the alt here (brief.image is strict): its provenance stays in steps.business.
-  brief.image = { alt: (confirmed('imageAlt') as DataValue).value };
+  // The alt is published, so it carries its provenance like any other datum (US-22 FR-009).
+  const alt = confirmed('imageAlt') as DataValue;
+  brief.image = { alt: alt.value, ...provenance(alt) };
   brief.allowedOrigins = [];
   return brief;
 }

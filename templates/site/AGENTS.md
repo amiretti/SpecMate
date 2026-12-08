@@ -19,7 +19,8 @@ monorepo.
   (`src/lib/site.ts`), la única definición del esquema, al construir: todo dato publicable lleva `source` y
   `confirmedBy` (quién, cómo y cuándo); un obligatorio sin ellos rompe el build nombrando su ruta
   (`brief.contact.email.confirmedBy`); un opcional sin `confirmedBy` no se publica; una clave desconocida rompe el
-  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about` y **un
+  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about`, `image`
+  (el alt de la imagen de portada, con `source` y `confirmedBy` como todo dato; US-22) y **un
   canal de contacto confirmado** (`contact.phone`, `contact.whatsapp` o `contact.email`, canales separados: un
   WhatsApp no genera "Llamar"). Opcionales: horarios, dirección, zona, `geo`, `mapsUrl`, perfiles, FAQ, `credentials` (datos que exige el
   rubro, como una matrícula: `{label, value}`, como texto en el pie; US-19), `sections`
@@ -30,6 +31,7 @@ monorepo.
   material del cliente y puede traer scripts, handlers, hojas de estilo o enlaces: se rasteriza en vez de filtrarse
   (revisión de seguridad de US-14), dibujado a ese alto. Otro formato rompe el build. Un logo o un
   `src/assets/brand/` que sea symlink tiene que resolver dentro del repo y en su propio `src/assets/brand/`.
+  `exampleNotice` (el aviso de negocio inventado) es texto de la plantilla, sin procedencia (US-22 D2).
   `SITE_DATA` elige otro archivo (las variantes y los fixtures de los tests); los ejemplos son
   `src/data/examples/*.relevamiento.json`, inventados y marcados.
 - **Todo el contenido sale del brief confirmado** y se renderiza escapado. Nada de

@@ -506,7 +506,11 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     return confirmed(item, at) ? [{ label, value }] : [];
   });
 
-  const image = strict(field(brief, 'image'), 'brief.image', ['alt']);
+  // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72).
+  // The alt first, so a brief without it still fails naming brief.image.alt, as before.
+  const image = strict(field(brief, 'image'), 'brief.image', ['alt', ...SOURCED]);
+  const alt = text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt);
+  required(image, 'brief.image');
 
   const site: Site = {
     url: siteUrl(field(settings, 'url'), 'brief.site.url'),
@@ -521,7 +525,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     faq,
     credentials,
     sections: parseSections(brief),
-    image: { alt: text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt) },
+    image: { alt },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
   const address = parseAddress(field(brief, 'address'));
@@ -532,6 +536,8 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   if (maps) site.mapsUrl = maps;
   const logo = parseLogo(field(brief, 'logo'), root);
   if (logo) site.logo = logo;
+  // A text of the template, outside principle XI (US-22 D2): the notice that the business is invented, written by
+  // Harvi, not by the client, so it takes no provenance. It has a cap like every published text.
   const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice', TEXT_LIMITS.exampleNotice);
   if (notice !== undefined) site.exampleNotice = notice;
   return site;

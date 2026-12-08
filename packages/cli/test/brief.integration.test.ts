@@ -138,8 +138,10 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(site.contact).toEqual({ whatsapp: { display: '+54 351 555-0100', e164: '+543515550100' } });
     const written = json.brief as Record<string, unknown>;
     expect(written.name).toEqual({ text: 'Peluquería Inventada', source: 'Harvi', confirmedBy: BY });
-    // The alt comes from step 5, confirmed; the one the example brief carried is not copied (security review M1).
-    expect(written.image).toEqual({ alt: ALT });
+    // The alt comes from step 5, confirmed, with its provenance (US-22 FR-009); the one the example brief carried is
+    // not copied (security review M1).
+    expect(written.image).toEqual({ alt: ALT, source: 'Harvi', confirmedBy: BY });
+    expect(site.image).toEqual({ alt: ALT });
     expect(written.exampleNotice).toBeUndefined();
     const text = JSON.stringify(written);
     // Neither the references nor steps 2 to 4 (category, differentiator, audience, action, tone) are published (D1-B).

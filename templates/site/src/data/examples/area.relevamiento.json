@@ -79,7 +79,11 @@
         "source": "ejemplo: borrador del brief"
       }
     ],
-    "image": { "alt": "Ilustración de herramientas de plomería sobre una mesa de trabajo" },
+    "image": {
+      "alt": "Ilustración de herramientas de plomería sobre una mesa de trabajo",
+      "source": "ejemplo: texto alternativo escrito para la ilustración",
+      "confirmedBy": "ejemplo: cliente inventado, por formulario, 2026-01-01"
+    },
     "allowedOrigins": []
   }
 }
