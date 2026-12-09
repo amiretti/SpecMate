@@ -113,7 +113,11 @@
         "source": "ejemplo: borrador del brief"
       }
     ],
-    "image": { "alt": "Ilustración de panes recién horneados sobre un mostrador de madera" },
+    "image": {
+      "alt": "Ilustración de panes recién horneados sobre un mostrador de madera",
+      "source": "ejemplo: texto alternativo escrito para la ilustración",
+      "confirmedBy": "ejemplo: cliente inventado, por formulario, 2026-01-01"
+    },
     "allowedOrigins": []
   },
   "steps": {}

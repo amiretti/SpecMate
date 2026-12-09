@@ -44,6 +44,37 @@ export interface Contact {
 
 export type Section = { id: string; title: string; body: string } | { id: string; title: string; items: string[] };
 
+/** A photo of the brief: a repo-relative file directly in src/assets/photos/ (src/lib/photos.ts publishes it). */
+export interface Photo {
+  file: string;
+  alt: string;
+}
+
+export interface TeamMember {
+  name: string;
+  role: string;
+  bio?: string;
+  photo?: Photo;
+}
+
+export interface GalleryItem extends Photo {
+  caption?: string;
+}
+
+export interface Price {
+  concept: string;
+  /** As written in the brief: no currency nor number format is applied. */
+  price: string;
+  detail?: string;
+}
+
+export interface Testimonial {
+  text: string;
+  /** The given name and the initial of the family name ("Marta G."): the full surname never leaves the parser. */
+  author: string;
+  context?: string;
+}
+
 export interface Logo {
   /** Repo-relative path of the logo for light backgrounds. */
   light: string;
@@ -71,6 +102,11 @@ export interface Site {
   /** Data a regulated category must show (a license number, a bar registration), each with its label (US-19 D4-A). */
   credentials: Array<{ label: string; value: string }>;
   sections: Section[];
+  /** The confirmed team, prices and testimonials (US-22); no product variant shows them until US-24. */
+  team: TeamMember[];
+  gallery: GalleryItem[];
+  prices: Price[];
+  testimonials: Testimonial[];
   logo?: Logo;
   image: { alt: string };
   /** Third-party origins a page may request (ADR-0030), each with its reason; checked by `check:origins`. */
@@ -88,14 +124,92 @@ const field = (record: Rec, key: string): unknown => record[key];
 const isRecord = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const SOURCED = ['source', 'confirmedBy'] as const;
+
+/**
+ * Maximum length of every publishable text (US-22 FR-007, D3; #75), in characters as a reader sees them (graphemes),
+ * on the trimmed text. Over it the build fails naming the path, like any other bad datum. The CLI keeps its own caps at
+ * or under these (packages/cli/test/text-limits.test.ts).
+ */
+export const TEXT_LIMITS = Object.freeze({
+  name: 60,
+  tagline: 120,
+  about: 1000,
+  sectionTitle: 80,
+  sectionBody: 1000,
+  sectionItem: 120,
+  faqQuestion: 160,
+  faqAnswer: 600,
+  credentialLabel: 60,
+  credentialValue: 120,
+  hoursLabel: 60,
+  areaServed: 80,
+  street: 120,
+  locality: 80,
+  region: 80,
+  postalCode: 20,
+  country: 60,
+  phoneDisplay: 30,
+  logoAlt: 160,
+  imageAlt: 160,
+  exampleNotice: 200,
+  teamName: 80,
+  teamRole: 80,
+  teamBio: 400,
+  priceConcept: 80,
+  price: 40,
+  priceDetail: 200,
+  testimonialText: 400,
+  authorGiven: 40,
+  authorFamily: 40,
+  testimonialContext: 80,
+  photoAlt: 160,
+  galleryCaption: 160,
+});
+
+/**
+ * Most code points one character may hold (security review of US-22): combining marks never end a character, so
+ * without this a capped text could weigh megabytes. The longest emoji in use, a kiss with two skin tones, has 10.
+ */
+export const MAX_CHARACTER_CODE_POINTS = 10;
+
+const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
+/**
+ * Characters as a reader counts them: "á" (composed or not), "ñ" and an emoji made of several code points are one.
+ * Fails naming `at` when one character holds more than MAX_CHARACTER_CODE_POINTS code points.
+ */
+function characters(value: string, at: string): number {
+  let count = 0;
+  for (const { segment } of graphemes.segment(value)) {
+    const points = [...segment].length;
+    if (points > MAX_CHARACTER_CODE_POINTS) {
+      fail(at, `has a character of ${points} code points (max ${MAX_CHARACTER_CODE_POINTS})`);
+    }
+    count += 1;
+  }
+  return count;
+}
 // Anchors the page already uses; their headings take `titulo-<anchor>`, and so does each free section's heading, so a
 // section id must be none of these and must not start with "titulo" (security review of US-14).
 const RESERVED_IDS = new Set(['contenido', 'titulo', 'nosotros', 'horarios', 'ubicacion', 'contacto', 'preguntas']);
 const SECTION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-// Logos live only directly in this folder: the files published are exactly the validated ones (src/lib/logo.ts).
-const LOGO_DIR = 'src/assets/brand/';
-// SVG is published as is; PNG, JPEG and WebP are converted to AVIF and WebP at build time (src/lib/logo.ts).
-const LOGO_FILE = /\.(svg|png|jpe?g|webp)$/i;
+/** Where an image of the brief may live and in which formats; the files published are exactly the validated ones. */
+interface AssetFolder {
+  dir: string;
+  file: RegExp;
+  formats: string;
+}
+// Logos: every format is converted to AVIF and WebP at build time, SVG included (src/lib/logo.ts).
+const LOGO: AssetFolder = {
+  dir: 'src/assets/brand/',
+  file: /\.(svg|png|jpe?g|webp)$/i,
+  formats: 'svg, png, jpg, jpeg or webp',
+};
+// Photos of the team and the gallery (US-22 FR-004): no SVG, a photo is a raster (src/lib/photos.ts).
+const PHOTO: AssetFolder = {
+  dir: 'src/assets/photos/',
+  file: /\.(png|jpe?g|webp)$/i,
+  formats: 'png, jpg, jpeg or webp',
+};
 
 function fail(at: string, problem: string): never {
   throw new Error(`relevamiento: "${at}" ${problem}`);
@@ -117,16 +231,22 @@ function strict(value: unknown, at: string, allowed: readonly string[]): Rec {
   return item;
 }
 
-function text(parent: Rec, key: string, at: string): string {
+/** A non-empty, well-formed string, trimmed; with `max`, at most that many characters (FR-007). */
+function text(parent: Rec, key: string, at: string, max?: number): string {
   const value = parent[key];
   if (typeof value !== 'string' || value.trim() === '') fail(at, 'must be a non-empty string');
   // A lone surrogate would later fail URL encoding without naming the field.
   if (!value.isWellFormed()) fail(at, 'must be well-formed text (it holds a lone surrogate)');
-  return value.trim();
+  const trimmed = value.trim();
+  if (max !== undefined) {
+    const length = characters(trimmed, at);
+    if (length > max) fail(at, `has ${length} characters (max ${max})`);
+  }
+  return trimmed;
 }
 
-function optionalText(parent: Rec, key: string, at: string): string | undefined {
-  return parent[key] === undefined ? undefined : text(parent, key, at);
+function optionalText(parent: Rec, key: string, at: string, max?: number): string | undefined {
+  return parent[key] === undefined ? undefined : text(parent, key, at, max);
 }
 
 function list(parent: Rec, key: string, at: string): unknown[] {
@@ -202,11 +322,11 @@ function parseAllowedOrigin(raw: unknown, i: number): AllowedOrigin {
 }
 
 /** A required text datum: `{ text, source, confirmedBy }`. */
-function requiredText(brief: Rec, key: string): string {
+function requiredText(brief: Rec, key: 'name' | 'tagline' | 'about'): string {
   const at = `brief.${key}`;
   const item = strict(field(brief, key), at, ['text', ...SOURCED]);
   required(item, at);
-  return text(item, 'text', `${at}.text`);
+  return text(item, 'text', `${at}.text`, TEXT_LIMITS[key]);
 }
 
 /** A phone or WhatsApp number; its format is checked even when unconfirmed. */
@@ -215,7 +335,7 @@ function parseNumber(raw: unknown, at: string): PhoneNumber | undefined {
   const ok = confirmed(item, at);
   const e164 = text(item, 'e164', `${at}.e164`);
   if (!/^\+\d{8,15}$/.test(e164)) fail(`${at}.e164`, 'must be +<country><number>, 8 to 15 digits');
-  const display = text(item, 'display', `${at}.display`);
+  const display = text(item, 'display', `${at}.display`, TEXT_LIMITS.phoneDisplay);
   if (digits(display) !== digits(e164)) fail(`${at}.display`, `must have the same digits as ${at}.e164`);
   return ok ? { display, e164 } : undefined;
 }
@@ -253,7 +373,7 @@ function parseHours(raw: unknown, i: number): Hours | undefined {
   const at = `brief.hours[${i}]`;
   const item = strict(raw, at, ['label', 'days', 'opens', 'closes', ...SOURCED]);
   const ok = confirmed(item, at);
-  const label = text(item, 'label', `${at}.label`);
+  const label = text(item, 'label', `${at}.label`, TEXT_LIMITS.hoursLabel);
   const days = field(item, 'days');
   if (!Array.isArray(days) || days.length === 0 || !days.every((d) => (DAYS as readonly unknown[]).includes(d))) {
     fail(`${at}.days`, `must list days among ${DAYS.join(', ')}`);
@@ -275,12 +395,12 @@ function parseAddress(raw: unknown): Address | undefined {
   const item = strict(raw, at, ['street', 'locality', 'region', 'postalCode', 'country', ...SOURCED]);
   const ok = confirmed(item, at);
   const address: Address = {
-    street: text(item, 'street', `${at}.street`),
-    locality: text(item, 'locality', `${at}.locality`),
-    country: text(item, 'country', `${at}.country`),
+    street: text(item, 'street', `${at}.street`, TEXT_LIMITS.street),
+    locality: text(item, 'locality', `${at}.locality`, TEXT_LIMITS.locality),
+    country: text(item, 'country', `${at}.country`, TEXT_LIMITS.country),
   };
-  const region = optionalText(item, 'region', `${at}.region`);
-  const postalCode = optionalText(item, 'postalCode', `${at}.postalCode`);
+  const region = optionalText(item, 'region', `${at}.region`, TEXT_LIMITS.region);
+  const postalCode = optionalText(item, 'postalCode', `${at}.postalCode`, TEXT_LIMITS.postalCode);
   if (region !== undefined) address.region = region;
   if (postalCode !== undefined) address.postalCode = postalCode;
   return ok ? address : undefined;
@@ -324,24 +444,26 @@ function parseSections(brief: Rec): Section[] {
     if (RESERVED_IDS.has(id) || id === 'titulo' || id.startsWith('titulo-') || seen.has(id))
       fail(`${at}.id`, `"${id}" is already used on the page`);
     seen.add(id);
-    const title = text(item, 'title', `${at}.title`);
+    const title = text(item, 'title', `${at}.title`, TEXT_LIMITS.sectionTitle);
     const hasBody = field(item, 'body') !== undefined;
     const hasItems = field(item, 'items') !== undefined;
     if (hasBody === hasItems) fail(at, 'needs either body (a text) or items (a list), not both');
     let section: Section;
-    if (hasBody) section = { id, title, body: text(item, 'body', `${at}.body`) };
+    if (hasBody) section = { id, title, body: text(item, 'body', `${at}.body`, TEXT_LIMITS.sectionBody) };
     else {
       const entries = list(item, 'items', `${at}.items`);
       if (entries.length === 0) fail(`${at}.items`, 'must list at least one item');
-      const items = entries.map((_, j) => text(entries as unknown as Rec, String(j), `${at}.items[${j}]`));
+      const items = entries.map((_, j) =>
+        text(entries as unknown as Rec, String(j), `${at}.items[${j}]`, TEXT_LIMITS.sectionItem),
+      );
       section = { id, title, items };
     }
     return ok ? [section] : [];
   });
 }
 
-/** A repo-relative logo file under src/assets/ (served through astro:assets); never outside the repo (FR-008). */
-function logoPath(item: Rec, key: string, at: string, root: string): string {
+/** A repo-relative image directly in `folder.dir`, in one of its formats; never outside the repo nor the folder. */
+function assetPath(item: Rec, key: string, at: string, root: string, folder: AssetFolder): string {
   const value = text(item, key, at);
   if (path.isAbsolute(value) || /^[\\/]/.test(value) || /^[A-Za-z]:/.test(value) || value.includes('\\')) {
     fail(at, 'must be a path relative to the repo, with forward slashes');
@@ -349,8 +471,8 @@ function logoPath(item: Rec, key: string, at: string, root: string): string {
   if (value.split('/').some((part) => part === '..' || part === '.' || part === '')) {
     fail(at, 'must not leave the repo (no "..", "." or empty segments)');
   }
-  if (!value.startsWith(LOGO_DIR) || value.slice(LOGO_DIR.length).includes('/') || !LOGO_FILE.test(value)) {
-    fail(at, `must be an image (svg, png, jpg, jpeg or webp) directly in ${LOGO_DIR}`);
+  if (!value.startsWith(folder.dir) || value.slice(folder.dir.length).includes('/') || !folder.file.test(value)) {
+    fail(at, `must be an image (${folder.formats}) directly in ${folder.dir}`);
   }
   const file = path.resolve(root, ...value.split('/'));
   let real: string;
@@ -361,17 +483,17 @@ function logoPath(item: Rec, key: string, at: string, root: string): string {
     if (error instanceof Error && error.message.startsWith('relevamiento:')) throw error;
     fail(at, `does not exist in the repo: ${value}`);
   }
-  // A symlink must resolve inside the repo (src/assets/brand/ itself may be a link out of it) and inside the repo's
-  // own src/assets/brand/ (not to another file or folder of the repo). An SVG's content is not filtered: it is never
-  // published as SVG (src/lib/logo.ts rasterizes it).
+  // A symlink must resolve inside the repo (the folder itself may be a link out of it) and inside the repo's own
+  // folder (not to another file or folder of the repo). An SVG logo's content is not filtered: it is never published
+  // as SVG (src/lib/logo.ts rasterizes it).
   const base = realpathSync(root);
   const within = (dir: string) => {
     const rel = path.relative(dir, real);
     return !rel.startsWith('..') && !path.isAbsolute(rel);
   };
   if (!within(base)) fail(at, 'must not leave the repo (it resolves outside it)');
-  if (!within(path.resolve(base, ...LOGO_DIR.split('/'))))
-    fail(at, `must not leave ${LOGO_DIR} (it resolves outside it)`);
+  if (!within(path.resolve(base, ...folder.dir.split('/'))))
+    fail(at, `must not leave ${folder.dir} (it resolves outside it)`);
   return value;
 }
 
@@ -380,8 +502,11 @@ function parseLogo(raw: unknown, root: string): Logo | undefined {
   const at = 'brief.logo';
   const item = strict(raw, at, ['light', 'dark', 'alt', ...SOURCED]);
   const ok = confirmed(item, at);
-  const logo: Logo = { light: logoPath(item, 'light', `${at}.light`, root), alt: text(item, 'alt', `${at}.alt`) };
-  if (field(item, 'dark') !== undefined) logo.dark = logoPath(item, 'dark', `${at}.dark`, root);
+  const logo: Logo = {
+    light: assetPath(item, 'light', `${at}.light`, root, LOGO),
+    alt: text(item, 'alt', `${at}.alt`, TEXT_LIMITS.logoAlt),
+  };
+  if (field(item, 'dark') !== undefined) logo.dark = assetPath(item, 'dark', `${at}.dark`, root, LOGO);
   return ok ? { light: logo.light, ...(logo.dark ? { dark: logo.dark } : {}), alt: logo.alt } : undefined;
 }
 
@@ -401,10 +526,84 @@ const BRIEF_KEYS = [
   'faq',
   'credentials',
   'sections',
+  'team',
+  'gallery',
+  'prices',
+  'testimonials',
   'logo',
   'image',
   'allowedOrigins',
 ] as const;
+
+/** Sets `key` on `target` only when the text is there: an absent optional text leaves no key behind. */
+function withOptional<T extends object>(target: T, key: string, value: string | undefined): T {
+  if (value !== undefined) Object.assign(target, { [key]: value });
+  return target;
+}
+
+/** A photo of the brief: its file in src/assets/photos/, checked confirmed or not, and its alt (FR-004). */
+function parsePhoto(item: Rec, at: string, root: string): Photo {
+  return {
+    file: assetPath(item, 'file', `${at}.file`, root, PHOTO),
+    alt: text(item, 'alt', `${at}.alt`, TEXT_LIMITS.photoAlt),
+  };
+}
+
+function parseTeamMember(raw: unknown, at: string, root: string): TeamMember | undefined {
+  const item = strict(raw, at, ['name', 'role', 'bio', 'photo', ...SOURCED]);
+  const name = text(item, 'name', `${at}.name`, TEXT_LIMITS.teamName);
+  const role = text(item, 'role', `${at}.role`, TEXT_LIMITS.teamRole);
+  const bio = optionalText(item, 'bio', `${at}.bio`, TEXT_LIMITS.teamBio);
+  const rawPhoto = field(item, 'photo');
+  const photo =
+    rawPhoto === undefined
+      ? undefined
+      : parsePhoto(strict(rawPhoto, `${at}.photo`, ['file', 'alt']), `${at}.photo`, root);
+  if (!confirmed(item, at)) return undefined;
+  const member: TeamMember = withOptional({ name, role }, 'bio', bio);
+  if (photo) member.photo = photo;
+  return member;
+}
+
+function parseGalleryItem(raw: unknown, at: string, root: string): GalleryItem | undefined {
+  const item = strict(raw, at, ['file', 'alt', 'caption', ...SOURCED]);
+  const photo = parsePhoto(item, at, root);
+  const caption = optionalText(item, 'caption', `${at}.caption`, TEXT_LIMITS.galleryCaption);
+  return confirmed(item, at) ? withOptional(photo, 'caption', caption) : undefined;
+}
+
+function parsePrice(raw: unknown, at: string): Price | undefined {
+  const item = strict(raw, at, ['concept', 'price', 'detail', ...SOURCED]);
+  const concept = text(item, 'concept', `${at}.concept`, TEXT_LIMITS.priceConcept);
+  const price = text(item, 'price', `${at}.price`, TEXT_LIMITS.price);
+  const detail = optionalText(item, 'detail', `${at}.detail`, TEXT_LIMITS.priceDetail);
+  return confirmed(item, at) ? withOptional({ concept, price }, 'detail', detail) : undefined;
+}
+
+// A testimonial comes from the client (US-22 FR-006): one copied from a review platform is not theirs to publish.
+// A cheap net on the source; the agents of US-25 are what keep the provenance true.
+const REVIEW_PLATFORM = /\b(google|maps|tripadvisor)\b|facebook\.com\/\S*reviews/i;
+
+function parseTestimonial(raw: unknown, at: string): Testimonial | undefined {
+  const item = strict(raw, at, ['text', 'author', 'context', ...SOURCED]);
+  const quote = text(item, 'text', `${at}.text`, TEXT_LIMITS.testimonialText);
+  const author = strict(field(item, 'author'), `${at}.author`, ['given', 'family']);
+  const given = text(author, 'given', `${at}.author.given`, TEXT_LIMITS.authorGiven);
+  const family = optionalText(author, 'family', `${at}.author.family`, TEXT_LIMITS.authorFamily);
+  const context = optionalText(item, 'context', `${at}.context`, TEXT_LIMITS.testimonialContext);
+  const isConfirmed = confirmed(item, at);
+  if (REVIEW_PLATFORM.test(String(field(item, 'source')))) {
+    fail(
+      `${at}.source`,
+      'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
+    );
+  }
+  if (!isConfirmed) return undefined;
+  // Only the first character of the family name, as a reader sees it, leaves the parser (D4, AC-10).
+  const initial = family === undefined ? undefined : graphemes.segment(family)[Symbol.iterator]().next().value?.segment;
+  const published = initial === undefined ? given : `${given} ${initial.toUpperCase()}.`;
+  return withOptional({ text: quote, author: published }, 'context', context);
+}
 
 /** Validates a parsed relevamiento.json and returns the Site every page renders from. */
 export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site {
@@ -430,7 +629,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   const areaServed = list(brief, 'areaServed', 'brief.areaServed').flatMap((raw, i) => {
     const at = `brief.areaServed[${i}]`;
     const item = strict(raw, at, ['name', ...SOURCED]);
-    const zone = text(item, 'name', `${at}.name`);
+    const zone = text(item, 'name', `${at}.name`, TEXT_LIMITS.areaServed);
     return confirmed(item, at) ? [zone] : [];
   });
 
@@ -445,20 +644,36 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   const faq = list(brief, 'faq', 'brief.faq').flatMap((raw, i) => {
     const at = `brief.faq[${i}]`;
     const item = strict(raw, at, ['question', 'answer', ...SOURCED]);
-    const question = text(item, 'question', `${at}.question`);
-    const answer = text(item, 'answer', `${at}.answer`);
+    const question = text(item, 'question', `${at}.question`, TEXT_LIMITS.faqQuestion);
+    const answer = text(item, 'answer', `${at}.answer`, TEXT_LIMITS.faqAnswer);
     return confirmed(item, at) ? [{ question, answer }] : [];
   });
 
   const credentials = list(brief, 'credentials', 'brief.credentials').flatMap((raw, i) => {
     const at = `brief.credentials[${i}]`;
     const item = strict(raw, at, ['label', 'value', ...SOURCED]);
-    const label = text(item, 'label', `${at}.label`);
-    const value = text(item, 'value', `${at}.value`);
+    const label = text(item, 'label', `${at}.label`, TEXT_LIMITS.credentialLabel);
+    const value = text(item, 'value', `${at}.value`, TEXT_LIMITS.credentialValue);
     return confirmed(item, at) ? [{ label, value }] : [];
   });
 
-  const image = strict(field(brief, 'image'), 'brief.image', ['alt']);
+  // US-22: optional lists, shown by the variants of US-24; only confirmed items reach the site.
+  const team = list(brief, 'team', 'brief.team').flatMap(
+    (raw, i) => parseTeamMember(raw, `brief.team[${i}]`, root) ?? [],
+  );
+  const gallery = list(brief, 'gallery', 'brief.gallery').flatMap(
+    (raw, i) => parseGalleryItem(raw, `brief.gallery[${i}]`, root) ?? [],
+  );
+  const prices = list(brief, 'prices', 'brief.prices').flatMap((raw, i) => parsePrice(raw, `brief.prices[${i}]`) ?? []);
+  const testimonials = list(brief, 'testimonials', 'brief.testimonials').flatMap(
+    (raw, i) => parseTestimonial(raw, `brief.testimonials[${i}]`) ?? [],
+  );
+
+  // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72). The alt first,
+  // so a brief without it still fails naming brief.image.alt, as before.
+  const image = strict(field(brief, 'image'), 'brief.image', ['alt', ...SOURCED]);
+  const alt = text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt);
+  required(image, 'brief.image');
 
   const site: Site = {
     url: siteUrl(field(settings, 'url'), 'brief.site.url'),
@@ -473,7 +688,11 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     faq,
     credentials,
     sections: parseSections(brief),
-    image: { alt: text(image, 'alt', 'brief.image.alt') },
+    team,
+    gallery,
+    prices,
+    testimonials,
+    image: { alt },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
   const address = parseAddress(field(brief, 'address'));
@@ -484,7 +703,9 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   if (maps) site.mapsUrl = maps;
   const logo = parseLogo(field(brief, 'logo'), root);
   if (logo) site.logo = logo;
-  const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice');
+  // A text of the template, outside principle XI (US-22 D2): the notice that the business is invented, written by
+  // Harvi, not by the client, so it takes no provenance. It has a cap like every published text.
+  const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice', TEXT_LIMITS.exampleNotice);
   if (notice !== undefined) site.exampleNotice = notice;
   return site;
 }

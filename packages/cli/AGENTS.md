@@ -77,7 +77,11 @@ publicación. Comandos previstos:
 - **El brief se valida con el esquema del sitio** (US-19, plan decisión 3): `specmate brief` importa el `src/lib/site.ts`
   del repo del sitio (`SiteBrief`, como `node-site-tokens.ts`) y escribe con `RelevamientoStore.writeBrief` (reemplazo
   atómico) solo si `parseRelevamiento` lo acepta. Se arma entero desde `steps`: lo que ningún paso llena no se copia del
-  brief de ejemplo, ni siquiera `image.alt`: sale de `imageAlt` del paso 5, obligatorio y confirmado (revisión M1).
+  brief de ejemplo, ni siquiera `image.alt`: sale de `imageAlt` del paso 5, obligatorio y confirmado (revisión M1), y
+  se escribe con su `source` y `confirmedBy` (US-22).
+- **Los topes de texto del CLI no superan los del esquema** (US-22): `BUSINESS_TEXT_MAX` (`src/domain/business-data.ts`,
+  en code points) queda igual o menor que `TEXT_LIMITS` de la plantilla (en grafemas), así `data` rechaza al cargar lo
+  que el build rechazaría después; lo impone `test/text-limits.test.ts`.
 - **El subdominio de Workers es de la máquina, no del repo** (D2-A): `SPECMATE_WORKERS_SUBDOMAIN`, una etiqueta DNS; el
   CLI no lo pide a ninguna API.
 - **`new` es atómico:** se arma en `.<slug>.tmp-*` junto al destino y se publica con un

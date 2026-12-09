@@ -40,7 +40,7 @@ export default {
       datum({ question: '¿Retiran los muebles?', answer: 'Sí, dentro de la zona de atención y con turno.' }),
       datum({ question: '¿Cuánto tarda un arreglo?', answer: 'Entre una y tres semanas, según el trabajo.' }),
     ],
-    image: { alt: 'Ilustración de un banco de carpintero con herramientas' },
+    image: datum({ alt: 'Ilustración de un banco de carpintero con herramientas' }),
     allowedOrigins: [],
   },
 };

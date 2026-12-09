@@ -18,7 +18,7 @@ export default {
     tagline: datum({ text: 'Tortas por encargo, con pedido por WhatsApp.' }),
     about: datum({ text: 'Hacemos tortas por encargo en una cocina chica. Pedís por WhatsApp y coordinamos la entrega.' }),
     contact: { whatsapp: datum(SMALL.whatsapp) },
-    image: { alt: 'Ilustración de tortas sobre una mesa' },
+    image: datum({ alt: 'Ilustración de tortas sobre una mesa' }),
     allowedOrigins: [],
   },
 };

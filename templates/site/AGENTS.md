@@ -19,17 +19,27 @@ monorepo.
   (`src/lib/site.ts`), la única definición del esquema, al construir: todo dato publicable lleva `source` y
   `confirmedBy` (quién, cómo y cuándo); un obligatorio sin ellos rompe el build nombrando su ruta
   (`brief.contact.email.confirmedBy`); un opcional sin `confirmedBy` no se publica; una clave desconocida rompe el
-  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about` y **un
+  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about`, `image`
+  (el alt de la imagen de portada, con `source` y `confirmedBy` como todo dato; US-22) y **un
   canal de contacto confirmado** (`contact.phone`, `contact.whatsapp` o `contact.email`, canales separados: un
   WhatsApp no genera "Llamar"). Opcionales: horarios, dirección, zona, `geo`, `mapsUrl`, perfiles, FAQ, `credentials` (datos que exige el
   rubro, como una matrícula: `{label, value}`, como texto en el pie; US-19), `sections`
-  (contenido libre: texto o lista) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
+  (contenido libre: texto o lista), `team`, `gallery`, `prices` y `testimonials` (US-22: listas con el patrón de la
+  FAQ; el autor de un testimonio se guarda `{ given, family? }` y el sitio recibe solo "Marta G."; un testimonio cuya
+  `source` nombra Google, Maps u otra plataforma de reseñas rompe el build) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
   El logo se lee de la ruta validada y se procesa con `sharp` directamente (`src/lib/logo.ts`), no con
   `astro:assets`, para que solo el archivo confirmado llegue a `dist/` (`src/pages/brand/[file].ts`): todo logo,
   SVG incluido, pasa a AVIF y WebP al doble del alto del header y el original no se publica. El SVG viene del
   material del cliente y puede traer scripts, handlers, hojas de estilo o enlaces: se rasteriza en vez de filtrarse
   (revisión de seguridad de US-14), dibujado a ese alto. Otro formato rompe el build. Un logo o un
   `src/assets/brand/` que sea symlink tiene que resolver dentro del repo y en su propio `src/assets/brand/`.
+  Las fotos de equipo y galería siguen la misma garantía en `src/assets/photos/` (PNG, JPEG o WebP; `assetPath`):
+  `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 480 px (equipo) o 1600 px (galería) como máximo
+  y sin agrandar, como `/photos/photo.<hash>.<ext>` (`src/pages/photos/[file].ts`), sin EXIF ni el nombre del archivo
+  del cliente. Hasta US-24 ninguna variante las muestra, así que una foto confirmada se publica sin que la página la
+  enlace. Todo texto publicable tiene tope en caracteres visibles (`TEXT_LIMITS`, US-22): superarlo rompe el build
+  nombrando la ruta, el largo y el tope; el CLI mantiene los suyos iguales o menores.
+  `exampleNotice` (el aviso de negocio inventado) es texto de la plantilla, sin procedencia (US-22 D2).
   `SITE_DATA` elige otro archivo (las variantes y los fixtures de los tests); los ejemplos son
   `src/data/examples/*.relevamiento.json`, inventados y marcados.
 - **Todo el contenido sale del brief confirmado** y se renderiza escapado. Nada de
