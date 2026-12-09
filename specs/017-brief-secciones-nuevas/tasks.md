@@ -9,7 +9,7 @@ estimacion_total: ~400k tok · ~2-3 sesiones
 **Escribe**: el lead, inline y en orden: T001 a T004 comparten `templates/site/src/lib/site.ts`, así que no hay
 unidades disjuntas para escritores en paralelo. **Verifica**: `security`, nivel máximo, sobre toda la rama (T006), y
 `qa` con una sola corrida completa (T007).
-**Estado**: T001 a T007 hechas.
+**Estado**: T001 a T007 hechas. Historia cerrada (ver Cierre al final).
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV). Plantilla: `npm test --prefix templates/site` (o el archivo con
@@ -118,3 +118,9 @@ Todas van con test primero (constitución IV). Plantilla: `npm test --prefix tem
 **AC sin tarea:** ninguno (AC-1 a AC-10 cubiertos). **`[P]`:** ninguna; T001 a T004 comparten `site.ts`.
 **Fuera de alcance (spec §4):** variantes de US-24, `hasSection`/`navLinks` (#112), que el CLI pregunte estos campos
 (US-25), monedas, reseñas de plataformas y un control de `verify` sobre largos.
+
+**Cierre (2026-12-09):** PR #115 mergeado (`086be13`), con el mismo árbol que `7f250d5`. `npm test` sobre `main`:
+herramientas 83/83, CLI 788/790 (2 saltados), plantilla 1006/1008 (2 saltados), 0 fallos, 709 s. #102 cerrado y en
+"Lista"; #72 y #75 cerrados (los resuelve esta historia); épica #22 tildada. La revisión de Gentle AI sobre la rama
+aprobó sin bloqueantes; sus dos advertencias quedaron en #116 (tope de megapíxeles) y en un comentario de #113
+(falso positivo con "formulario de Google"). Destraba US-24 (#104): US-20 (#100) y US-22 (#102) están cerradas.
