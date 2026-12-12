@@ -46,8 +46,10 @@ async function build(rel: string, kind: PhotoKind, root: string): Promise<PhotoV
   // The size comes from the header, without decoding (so with no pixel limit of its own); limitInputPixels below
   // guards the decoder too.
   const { width = 0, height = 0 } = await sharp(source, { limitInputPixels: false }).metadata();
-  const megapixels = Math.round((width * height) / 1_000_000);
-  if (megapixels > MAX_PHOTO_MEGAPIXELS) {
+  // Compared in pixels, the same limit sharp applies below (#116): a rounded megapixel count let a photo barely over it
+  // through to sharp, whose error names no file. The count shown rounds up, so it never reads as the maximum.
+  if (width * height > MAX_PHOTO_MEGAPIXELS * 1_000_000) {
+    const megapixels = Math.ceil((width * height) / 10_000) / 100;
     throw new Error(`relevamiento: "${rel}" has ${megapixels} megapixels (max ${MAX_PHOTO_MEGAPIXELS}): resize it`);
   }
   // rotate() applies the EXIF orientation before the metadata is dropped, so a phone photo is not published sideways.

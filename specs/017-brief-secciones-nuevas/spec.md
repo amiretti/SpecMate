@@ -1,7 +1,7 @@
 ---
 id: US-22 (#102)
 titulo: Cargar equipo, galería, precios y testimonios en el brief con datos confirmados, con largos máximos y sin textos publicados sin fuente
-estado: aprobada          # borrador | aprobada | en curso | hecha | bloqueada | descartada
+estado: hecha             # borrador | aprobada | en curso | hecha | bloqueada | descartada
 origen: https://github.com/amiretti/SpecMate/issues/102 (resuelve #72 y #75)
 analisis: no existe analysis.md; la spec parte del issue, #72, #75, las specs 008 y 013, la constitución (V, XI, XII) y ADR-0029, ADR-0032 y ADR-0035
 depende_de: []
