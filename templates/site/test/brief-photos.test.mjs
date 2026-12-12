@@ -253,9 +253,8 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
     }
   });
 
-  // Security review of US-22 (Low 4): a huge or decompression-bomb photo must not take GBs of RAM in the build. The
-  // check reads only the header: this PNG declares 20000 x 20000 px and holds one byte of pixel data.
-  it(`a photo over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming the file, before it is decoded`, async () => {
+  /** A PNG that declares `width` x `height` px in its header and holds one byte of pixel data. */
+  function headerOnlyPng(width, height) {
     const chunk = (type, data) => {
       const head = Buffer.alloc(4);
       head.writeUInt32BE(data.length);
@@ -265,19 +264,35 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
       return Buffer.concat([head, body, crc]);
     };
     const ihdr = Buffer.alloc(13);
-    ihdr.writeUInt32BE(20_000, 0);
-    ihdr.writeUInt32BE(20_000, 4);
+    ihdr.writeUInt32BE(width, 0);
+    ihdr.writeUInt32BE(height, 4);
     ihdr.set([8, 2, 0, 0, 0], 8);
-    const bomb = Buffer.concat([
+    return Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       chunk('IHDR', ihdr),
       chunk('IDAT', deflateSync(Buffer.alloc(1))),
       chunk('IEND', Buffer.alloc(0)),
     ]);
+  }
+
+  // Security review of US-22 (Low 4): a huge or decompression-bomb photo must not take GBs of RAM in the build. The
+  // check reads only the header: this PNG declares 20000 x 20000 px.
+  it(`a photo over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming the file, before it is decoded`, async () => {
     await assert.rejects(
-      publish('enorme.png', bomb, 'gallery'),
+      publish('enorme.png', headerOnlyPng(20_000, 20_000), 'gallery'),
       new RegExp(
         `^Error: relevamiento: "src/assets/photos/enorme\\.png" has 400 megapixels \\(max ${MAX_PHOTO_MEGAPIXELS}\\)`,
+      ),
+    );
+  });
+
+  // #116: sharp stops at exactly MAX_PHOTO_MEGAPIXELS * 1_000_000 px, so a photo barely over it must fail on our check,
+  // naming the file, and not on sharp's error, which names no file. 10000 x 12001 px is 120.01 MP.
+  it(`a photo barely over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming the file`, async () => {
+    await assert.rejects(
+      publish('justa.png', headerOnlyPng(10_000, 12_001), 'gallery'),
+      new RegExp(
+        `^Error: relevamiento: "src/assets/photos/justa\\.png" has 120\\.01 megapixels \\(max ${MAX_PHOTO_MEGAPIXELS}\\)`,
       ),
     );
   });
