@@ -63,11 +63,11 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
 
 ## Tareas
 
-- [ ] T1 · S2, S3, S4, S5, S6 · contrato: `hasSection`, `SECTION_IDS`, `navLinks`, `DEFAULT_COMPOSITION`, un componente de foto compartido (`<picture>` desde `photoVariant`), el tope de 250 KB, el fixture de verificación con datos y fotos inventadas, la variante `Clasica` de los 4 tipos y los tests de contrato · ruta: inline · nivel: — · commit: —
-- [ ] T2 · S1, S2, S3 · dos variantes más de `team` · ruta: `frontend` (escritores en paralelo con T3-T5) · nivel: estándar · commit: —
-- [ ] T3 · S1, S2, S3 · dos variantes más de `gallery` · ruta: `frontend` · nivel: estándar · commit: —
-- [ ] T4 · S1, S2, S3 · dos variantes más de `prices` · ruta: `frontend` · nivel: estándar · commit: —
-- [ ] T5 · S1, S2, S3 · dos variantes más de `testimonials` · ruta: `frontend` · nivel: estándar · commit: —
+- [x] T1 · S2, S3, S4, S5, S6 · contrato: `hasSection`, `SECTION_IDS`, `navLinks`, `DEFAULT_COMPOSITION`, `photoImage` para el `<picture>` (L5), el tope de 250 KB, el fixture de verificación con datos y fotos inventadas, la variante `Clasica` de los 4 tipos y los tests de contrato · ruta: inline · nivel: — · commit: e873916
+- [x] T2 · S1, S2, S3 · dos variantes más de `team` · ruta: `frontend` (escritores en paralelo con T3-T5) · nivel: estándar · commit: 4b731e1
+- [x] T3 · S1, S2, S3 · dos variantes más de `gallery` · ruta: `frontend` · nivel: estándar · commit: bb01dc2
+- [x] T4 · S1, S2, S3 · dos variantes más de `prices` · ruta: `frontend` · nivel: estándar · commit: 370be5d
+- [x] T5 · S1, S2, S3 · dos variantes más de `testimonials` · ruta: `frontend` · nivel: estándar · commit: 47c8d7d
 - [ ] T6 · S1-S6 · verificación: suite completa, controles, los 12 `verify:section` y revisión `security` (zona crítica: escape del contenido y publicación de fotos) · ruta: `qa` + `security` · nivel: estándar · commit: —
 
 ## Registro
@@ -105,3 +105,13 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   composición por el material. El test de S1 (tres variantes por tipo) queda como `todo`
   hasta T2-T5. Las fotos del fixture de verificación se dibujan en la copia
   (`writeFixturePhotos`): no se commitea ninguna imagen.
+- L7 — 2026-12-12 T2-T5: los escritores `frontend` (estándar) corrieron en paralelo en el
+  mismo árbol, con superficies disjuntas, y ninguno salió de la suya (8 archivos nuevos).
+  Variantes: equipo `Circulos` y `Directorio`; galería `Mosaico` y `Cinta` (tira con
+  `scroll-snap`, enfocable con `tabindex="0"` y nombre accesible); precios `Tarjetas` y
+  `Carta`; testimonios `Tarjetas` y `Destacado`. Chequeo del lead: sin `set:html`,
+  `style=`, `:global(` ni rutas de archivo; las fotos solo por `photoImage`;
+  `verify:section` repetido en `gallery/Cinta` y `gallery/Mosaico` (4/4). Se quitó el
+  `todo` de S1. Costura: suite de la plantilla 1051/1053 (0 fallos, 2 saltados de
+  symlink, 0 todo, 638 s); `verify:section` 4/4 en las 12 variantes de los 4 tipos.
+  Pendiente de S1: la revisión visual manual de las 12.
