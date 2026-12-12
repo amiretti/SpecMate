@@ -167,3 +167,4 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   `reduce`, grilla quieta de 483 px. Skill nueva `.agents/skills/scroll-motion` (los 5
   recursos, cómo hacerlos en CSS y las reglas), cargada por el rol `frontend`.
   Suite de la plantilla: 1056/1058 (0 fallos, 2 saltados de symlink, 490 s). Commit 83dc5ff.
+- L11 — 2026-12-12 revisión de RDD (lente reliability): aprobada sin bloqueantes, acuse hecho. Avisos: el scrub de la Cinta sin test automático y la calibración del encoder en el test de S6 (`brief-photos`, de T1: queda como follow-up). Test nuevo `gallery-cinta` (Chromium, 360 y 1280 px, `reduce` y una sola foto): 4/4; con la Cinta anterior falla 3/4. Commit c8a862a. Revisión visual del developer sobre los 3 previews (literal): "mucho mejor! Avancemos!". S1 queda cumplida.
