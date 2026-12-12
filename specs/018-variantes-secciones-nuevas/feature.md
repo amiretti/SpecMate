@@ -51,6 +51,18 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   sigue arriba el build falla nombrando el archivo del relevamiento (como #116).
   - AC: una foto ruidosa de 1600 px sale ≤ 250 KB; una que no entra falla nombrando su
     archivo · verifica: test en `brief-photos`.
+- **S7** — (L9) "la galería en http://localhost:4403/ tiene un scroll feo con una barrita
+  abajo que rompe con la estética de la página. Debemos ser super pro en eso... todo lo
+  que sea scroll quiero que tomemos a los mejores referentes, como lo son por ejemplo los
+  de Apple." La Cinta pasa a **pin and scrub** ("secciòn fija y el scroll mueve lo de
+  adentro").
+  - AC: ninguna variante tiene un contenedor con scroll lateral, y toda animación queda
+    dentro de `prefers-reduced-motion: no-preference` · verifica: reglas
+    `horizontal scroll` y `motion` de `section-rules` (`sections-rules`).
+  - AC: en `gallery/Cinta` la sección queda fija y el scroll vertical desliza la tira
+    hasta su última foto; con movimiento reducido, sin soporte o con una sola foto es
+    una grilla quieta · verifica: `verify:section` + medición en Chromium (Registro) +
+    revisión visual del developer.
 
 ## Fuera de alcance
 
@@ -69,6 +81,7 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
 - [x] T4 · S1, S2, S3 · dos variantes más de `prices` · ruta: `frontend` · nivel: estándar · commit: 370be5d
 - [x] T5 · S1, S2, S3 · dos variantes más de `testimonials` · ruta: `frontend` · nivel: estándar · commit: 47c8d7d
 - [x] T6 · S1-S6 · verificación: suite completa, controles, los 12 `verify:section` y revisión `security` (zona crítica: escape del contenido y publicación de fotos) · ruta: `qa` + `security` · nivel: estándar · commit: — (sin cambios)
+- [x] T7 · S1, S7 · `gallery/Cinta` en pin and scrub, reglas `horizontal scroll` y `motion`, skill `scroll-motion` · ruta: inline · nivel: — · commit: 83dc5ff
 
 ## Registro
 
@@ -129,3 +142,28 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   `[address] check:behavior` fallado mientras la suite de `qa` reconstruía `dist/` en
   paralelo; repetido solo después de un build limpio, OK al 100 %. Los otros 21 dieron OK
   (Lighthouse en umbral en las 3 variantes, `deps` sin altas).
+- L9 — 2026-12-12 revisión visual de S1, pedido del developer (literal): "la galería en
+  http://localhost:4403/ tiene un scroll feo con una barrita abajo que rompe con la
+  estética de la página. Debemos ser super pro en eso... todo lo que sea scroll quiero
+  que tomemos a los mejores referentes, como lo son por ejemplo los de Apple. Ellos
+  tienen 5 conceptos para scrolls: 1. Image secuence (cuando al ir scrolleando va
+  cambiando la imagen como si fuera un video). 2. Pin and scrub (secciòn fija y el scroll
+  mueve lo de adentro): quizàs esta aplicarìa acà. 3. Text highlight (texto que se
+  ilumina mietras bajas con el scroll. 4. Scale reveal (la foto empieza chiquita y con el
+  scroll se va agrandando). 5. Stacked cards (con el scroll se van apilando-desapilando
+  las tarjetas): también puede ser una opción para este caso. Me gustaría que aproveches
+  estos conceptos cada vez que se pueda, porque lo utilizan las páginas vanguardistas.
+  Podemos usar uno o los 5 conceptos. Guardalos en memorio o si es necesario, armá un
+  skill con esta info". Se suma S7 y T7. Base técnica: `animation-timeline` es Baseline
+  desde Firefox 159 (27/10/2026); Chrome 115 y Safari 26 ya lo tenían. Sin JavaScript.
+- L10 — 2026-12-12 T7 (inline). RED: los 4 tests nuevos de `sections-rules` fallaron
+  sin las reglas; con las reglas, la biblioteca falló en `gallery/Cinta.astro:61
+  horizontal scroll`. GREEN: la Cinta es un track de 250/350/450 svh (según 2-3, 4-6 o
+  7+ fotos) con un bloque sticky bajo el header y la tira animada con `view-timeline`;
+  `sections-rules` 19/19, `verify:section gallery/Cinta` 4/4, variantes de galería
+  12/12, `chrome-header` 13/13 (el parser de movimiento pasó a `test/lib/motion.mjs`),
+  `astro check` 0 errores. Chromium sobre el preview: a 1280 px la última foto va de
+  1872 a 1184 px con el título fijo; a 360 px de 870 a 344 px; sin overflow lateral; con
+  `reduce`, grilla quieta de 483 px. Skill nueva `.agents/skills/scroll-motion` (los 5
+  recursos, cómo hacerlos en CSS y las reglas), cargada por el rol `frontend`.
+  Suite de la plantilla: 1056/1058 (0 fallos, 2 saltados de symlink, 490 s). Commit 83dc5ff.
