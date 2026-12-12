@@ -68,7 +68,7 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
 - [x] T3 · S1, S2, S3 · dos variantes más de `gallery` · ruta: `frontend` · nivel: estándar · commit: bb01dc2
 - [x] T4 · S1, S2, S3 · dos variantes más de `prices` · ruta: `frontend` · nivel: estándar · commit: 370be5d
 - [x] T5 · S1, S2, S3 · dos variantes más de `testimonials` · ruta: `frontend` · nivel: estándar · commit: 47c8d7d
-- [ ] T6 · S1-S6 · verificación: suite completa, controles, los 12 `verify:section` y revisión `security` (zona crítica: escape del contenido y publicación de fotos) · ruta: `qa` + `security` · nivel: estándar · commit: —
+- [x] T6 · S1-S6 · verificación: suite completa, controles, los 12 `verify:section` y revisión `security` (zona crítica: escape del contenido y publicación de fotos) · ruta: `qa` + `security` · nivel: estándar · commit: — (sin cambios)
 
 ## Registro
 
@@ -115,3 +115,17 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   `todo` de S1. Costura: suite de la plantilla 1051/1053 (0 fallos, 2 saltados de
   symlink, 0 todo, 638 s); `verify:section` 4/4 en las 12 variantes de los 4 tipos.
   Pendiente de S1: la revisión visual manual de las 12.
+- L8 — 2026-12-12 T6. `qa` (estándar) aprobó: `npm test` desde la raíz dio
+  herramientas 83/83 y plantilla 1051/1053 (0 fallos, 2 saltados de symlink, 639 s). S3,
+  S4 y S6 pasan con tests y file:line; S2 y S5 pasan en lo que pudo correr: los 12
+  `verify:section` y el diferencial son lo reportado por el lead (L6, L7), porque el guard
+  los bloquea (#110). S1 queda parcial: falta la revisión visual manual de las 12.
+  Advertencia: ningún fixture pasa a una variante de galería un ítem sin `confirmedBy`
+  (lo filtra `parseRelevamiento` y lo prueba `brief-photos`). `security` (estándar)
+  aprobó sin bloqueantes, altos ni medios. Bajos: una foto que no entra cuesta hasta 7
+  codificaciones, cada una con su decodificación, y las listas de fotos no tienen tope
+  de cantidad (ya era así en la base); el error de S6 nombra la ruta del archivo en el
+  log del build, nunca en `dist/`. `npm run controls` del lead: 21/22, con
+  `[address] check:behavior` fallado mientras la suite de `qa` reconstruía `dist/` en
+  paralelo; repetido solo después de un build limpio, OK al 100 %. Los otros 21 dieron OK
+  (Lighthouse en umbral en las 3 variantes, `deps` sin altas).
