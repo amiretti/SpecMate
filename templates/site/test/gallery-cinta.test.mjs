@@ -13,6 +13,8 @@ import { removeCopy, templateCopy } from './lib/template-copy.mjs';
 
 const HEIGHT = 800;
 const STEPS = [0, 0.25, 0.5, 0.75, 1];
+/** Sections before and after the gallery, so the page scrolls past it even when it is shorter than the viewport. */
+const COMPOSITION = ['hero/Clasica', 'about/Clasica', 'gallery/Cinta', 'prices/Clasica', 'testimonials/Clasica'];
 
 describe('gallery/Cinta pins the section and scrubs the strip with the page scroll (S7, Chromium)', {
   concurrency: false,
@@ -33,7 +35,7 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
       ['single', singleData],
     ]) {
       const out = path.join(copy, `out-${name}`);
-      const built = buildSite({ data: file, out, site: copy, composition: ['gallery/Cinta'] });
+      const built = buildSite({ data: file, out, site: copy, composition: COMPOSITION });
       assert.equal(built.status, 0, built.output);
       servers[name] = await serve(out);
     }
@@ -45,7 +47,11 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
     if (copy) await removeCopy(copy);
   });
 
-  /** The strip, title and page overflow at each step of the section's track. */
+  /**
+   * The strip, title, page overflow and scroll position at each step: along the section's track, or for a section
+   * shorter than the viewport (no track), along half a viewport around it, so a still strip is checked while the page
+   * really scrolls.
+   */
   async function walk(name, width, reducedMotion) {
     const page = await browser.newPage({ viewport: { width, height: HEIGHT }, reducedMotion });
     try {
@@ -56,7 +62,9 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
       }));
       const rows = [];
       for (const step of STEPS) {
-        await page.evaluate((y) => window.scrollTo(0, y), top + step * Math.max(0, height - HEIGHT));
+        const y =
+          height > HEIGHT ? top + step * (height - HEIGHT) : Math.max(0, top - HEIGHT / 4) + (step * HEIGHT) / 2;
+        await page.evaluate((to) => window.scrollTo(0, to), y);
         await page.waitForFunction(() => new Promise((resolve) => requestAnimationFrame(() => resolve(true))));
         rows.push(
           await page.evaluate(() => {
@@ -68,6 +76,7 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
               frameRight: Math.round(frame.right),
               title: Math.round(document.querySelector('#galeria h2').getBoundingClientRect().top),
               sideways: root.scrollWidth > root.clientWidth,
+              scrollY: Math.round(window.scrollY),
             };
           }),
         );
@@ -99,6 +108,7 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
   it('with prefers-reduced-motion: reduce it is a still grid with its natural height', async () => {
     const { height, rows } = await walk('many', 1280, 'reduce');
     assert.ok(height < HEIGHT, `no tall track (${height} px)`);
+    assert.ok(new Set(rows.map((row) => row.scrollY)).size === STEPS.length, 'the page really scrolled at each step');
     assert.equal(new Set(rows.map((row) => row.lastRight)).size, 1, 'the strip never moves');
     assert.ok(rows[0].lastRight <= rows[0].frameRight, 'every photo fits in the frame');
   });
@@ -106,6 +116,7 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
   it('with a single photo it is still too', async () => {
     const { height, rows } = await walk('single', 1280, 'no-preference');
     assert.ok(height < HEIGHT, `no tall track (${height} px)`);
+    assert.ok(new Set(rows.map((row) => row.scrollY)).size === STEPS.length, 'the page really scrolled at each step');
     assert.equal(new Set(rows.map((row) => row.lastRight)).size, 1, 'the photo never moves');
   });
 });
