@@ -1,6 +1,8 @@
 ---
-// Galería Cinta (US-24): a single horizontal strip of the confirmed photos with scroll snapping; it scrolls by touch,
-// wheel or keyboard (the strip takes focus) and needs no JavaScript.
+// Galería Cinta (US-24, L9): pin and scrub. The section stays pinned under the header while the page scroll slides a
+// single strip of the confirmed photos sideways, as a scroll-driven CSS animation: no JavaScript and no horizontal
+// scrollbar. The track is longer the more photos there are. Without support for animation-timeline, with
+// prefers-reduced-motion: reduce or with a single photo, the photos sit in a still grid that wraps.
 import { photoImage } from '../../lib/photos.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
@@ -17,54 +19,55 @@ const items = await Promise.all(
     image: await photoImage(item, 'gallery', __SITE_ROOT__),
   })),
 );
+// The page scroll that drives the strip: longer with more photos, so each one gets a similar stretch.
+const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
 ---
 
 {
   hasSection('gallery', site) && (
-    <section id={id} aria-labelledby={`titulo-${id}`}>
-      <div class="container">
-        <h2 id={`titulo-${id}`}>Galería</h2>
-        <ul class="strip" tabindex="0" aria-labelledby={`titulo-${id}`}>
-          {items.map(({ caption, image }) => (
-            <li>
-              <figure>
-                <picture>
-                  {image.sources.map((source) => (
-                    <source type={source.type} srcset={source.srcset} />
-                  ))}
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    width={image.width}
-                    height={image.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                {caption && <figcaption>{caption}</figcaption>}
-              </figure>
-            </li>
-          ))}
-        </ul>
+    <section id={id} aria-labelledby={`titulo-${id}`} class:list={[items.length > 1 && 'scrub', track]}>
+      <div class="pin">
+        <div class="container">
+          <h2 id={`titulo-${id}`}>Galería</h2>
+          <div class="frame">
+            <ul class="strip">
+              {items.map(({ caption, image }) => (
+                <li>
+                  <figure>
+                    <picture>
+                      {image.sources.map((source) => (
+                        <source type={source.type} srcset={source.srcset} />
+                      ))}
+                      <img
+                        src={image.src}
+                        alt={image.alt}
+                        width={image.width}
+                        height={image.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                    {caption && <figcaption>{caption}</figcaption>}
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   )
 }
 
 <style>
+  /* Still: a grid that wraps (no support, reduced motion or a single photo). */
   .strip {
     list-style: none;
     margin: 0;
-    padding: 0 0 var(--space-2);
-    display: flex;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: var(--space-2);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-  }
-  .strip li {
-    flex: 0 0 min(85%, 24rem);
-    scroll-snap-align: start;
   }
   figure {
     margin: 0;
@@ -80,5 +83,67 @@ const items = await Promise.all(
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
     overflow-wrap: anywhere;
+  }
+
+  /* Pin and scrub: the section is a tall track; its inner frame sticks under the header (the height html reserves
+     with scroll-padding) and the strip slides from its start to its end while the track crosses the viewport. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .scrub {
+        view-timeline-name: --cinta;
+        view-timeline-axis: block;
+      }
+      .scrub.short {
+        block-size: 250svh;
+      }
+      .scrub.medium {
+        block-size: 350svh;
+      }
+      .scrub.long {
+        block-size: 450svh;
+      }
+      .scrub .pin {
+        position: sticky;
+        inset-block-start: calc(var(--space-5) + var(--space-2));
+        block-size: calc(100svh - var(--space-5) - var(--space-2));
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow: clip;
+      }
+      .scrub .frame {
+        container-type: inline-size;
+        overflow: clip;
+      }
+      .scrub .strip {
+        display: flex;
+        inline-size: max-content;
+        gap: var(--space-3);
+        animation-name: cinta-slide;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --cinta;
+        animation-range: contain 0% contain 100%;
+      }
+      .scrub li {
+        flex: none;
+      }
+      .scrub figure {
+        inline-size: min-content;
+      }
+      .scrub img {
+        inline-size: auto;
+        block-size: min(60svh, 70cqi);
+        max-inline-size: none;
+        object-fit: cover;
+      }
+    }
+  }
+
+  /* From the strip's start to its end lined up with the frame's end; never further right than the start. */
+  @keyframes cinta-slide {
+    to {
+      translate: min(0px, calc(100cqi - 100%)) 0;
+    }
   }
 </style>

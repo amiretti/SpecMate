@@ -3,18 +3,25 @@
 // with tokens only (the literal detector of FR-001) and never reaches outside itself: no style= attribute, no
 // is:global <style>, no :global(), no stylesheet imported in the frontmatter and no <link> (both reach the page
 // unscoped). A README.md at the top of the library is allowed. The chrome (US-21 S5: src/chrome/<part>/<Variant>.astro,
-// <part> one of CHROME_PARTS) is held to the same rules.
+// <part> one of CHROME_PARTS) is held to the same rules. US-24 (L9): no horizontal scroll container (a strip that moves
+// sideways is driven by the page scroll instead), and every animation or transition sits in
+// @media (prefers-reduced-motion: no-preference).
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CHROME_PARTS } from '../../src/lib/chrome.ts';
 import { SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
 import { findLiterals } from './css-literals.mjs';
+import { motionDeclarations, NO_PREFERENCE } from './motion.mjs';
 
 /** `import './x.css'`, `import s from "x.scss?inline"`: a stylesheet module, with or without bindings or a query. */
 const STYLESHEET_IMPORT =
   /\bimport\s+(?:[^'";]*?\bfrom\s+)?['"][^'"]+\.(?:css|scss|sass|less|styl|stylus|pcss|postcss)(?:\?[^'"]*)?['"]/g;
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+
+/** overflow-x or overflow-inline that scrolls, or the overflow shorthand whose first (x) value does. */
+const HORIZONTAL_SCROLL =
+  /(?<![\w-])(?:overflow-(?:x|inline)\s*:\s*(?:auto|scroll)\b|overflow\s*:\s*(?:auto|scroll)\b)/gi;
 
 /** Blanks every character of `match` except newlines, so offsets and line numbers stay right. */
 const blank = (match) => match.replace(/[^\n]/g, ' ');
@@ -38,6 +45,14 @@ export function variantFindings(file, source) {
     }
     for (const literal of findLiterals(css)) {
       findings.push({ file, line: cssStart + literal.line - 1, rule: `literal ${literal.kind}` });
+    }
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, blank);
+    for (const scroll of text.matchAll(HORIZONTAL_SCROLL)) {
+      findings.push({ file, line: cssStart + lineOf(text, scroll.index) - 1, rule: 'horizontal scroll' });
+    }
+    for (const motion of motionDeclarations(text)) {
+      if (motion.value === 'none' || motion.stack.some((at) => NO_PREFERENCE.test(at))) continue;
+      findings.push({ file, line: cssStart + lineOf(text, motion.index) - 1, rule: 'motion' });
     }
   }
   markup = markup.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);

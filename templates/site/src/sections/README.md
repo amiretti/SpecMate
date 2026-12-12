@@ -28,7 +28,10 @@ registry (US-20, ADR-0040 point 3). A page is its composition; without `SITE_COM
 - **Styles:** a scoped `<style>` with tokens only (`/tokens.css`): no loose colors or sizes, no `style=`, `is:global`,
   `:global(`, imported stylesheets or `<link>` (`test/lib/section-rules.mjs`). Global helpers of `global.css` such as
   `.container` may be used. Every `main > section` already rises into view (`global.css`); any other motion goes inside
-  `@media (prefers-reduced-motion: no-preference)`.
+  `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. No
+  horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
+  scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
+  build them in CSS are in the `scroll-motion` skill.
 - **Verify alone:** `npm run verify:section -- <type>/<Variant>` (rules, then `a11y`, `behavior`, `html` and `weight`
   ≤ 30 KB on the invented brief `test/fixtures/sites/section.mjs`, which confirms data for every type; its photos are drawn
   into the copy by `writeFixturePhotos`).

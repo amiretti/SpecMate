@@ -12,6 +12,7 @@ skills:
   - terse
   - project-guard
   - web-guidance
+  - scroll-motion
 color: purple
 ---
 
