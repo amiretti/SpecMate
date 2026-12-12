@@ -12,7 +12,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import sharp from 'sharp';
-import { GALLERY_WIDTH, MAX_PHOTO_MEGAPIXELS, photoVariant, TEAM_WIDTH } from '../src/lib/photos.ts';
+import { GALLERY_WIDTH, MAX_PHOTO_BYTES, MAX_PHOTO_MEGAPIXELS, photoVariant, TEAM_WIDTH } from '../src/lib/photos.ts';
 import { parseRelevamiento } from '../src/lib/site.ts';
 import people from './fixtures/sites/people.mjs';
 import { buildSite } from './lib/build.mjs';
@@ -278,6 +278,41 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
       publish('enorme.png', bomb, 'gallery'),
       new RegExp(
         `^Error: relevamiento: "src/assets/photos/enorme\\.png" has 400 megapixels \\(max ${MAX_PHOTO_MEGAPIXELS}\\)`,
+      ),
+    );
+  });
+
+  /** A JPEG of deterministic noise, softened by `sigma` (0: pure noise, which no encoder can shrink). */
+  async function noisy(width, height, sigma) {
+    let seed = 7;
+    const pixels = Buffer.alloc(width * height * 3);
+    for (let i = 0; i < pixels.length; i += 1) {
+      seed = (seed * 1_103_515_245 + 12_345) & 0x7fffffff;
+      pixels[i] = (seed >> 16) & 255;
+    }
+    const image = sharp(pixels, { raw: { width, height, channels: 3 } });
+    return (sigma > 0 ? image.blur(sigma) : image).jpeg({ quality: 95 }).toBuffer();
+  }
+
+  // US-24 S2, S6 (ADR-0030: every image <= 250 KB): a detailed photo that weighs more at the first quality is encoded
+  // again at lower qualities, step by step, until each format fits.
+  it(`a detailed gallery photo is compressed further until each format weighs at most ${MAX_PHOTO_BYTES} bytes (S6)`, async () => {
+    const source = await noisy(1600, 1067, 1.2);
+    const first = await sharp(source).webp({ quality: 80 }).toBuffer();
+    assert.ok(
+      first.length > MAX_PHOTO_BYTES,
+      `the case needs a photo over the cap at the first quality (${first.length})`,
+    );
+    const variant = await publish('detalle.jpg', source, 'gallery');
+    for (const file of variant.files)
+      assert.ok(file.bytes.length <= MAX_PHOTO_BYTES, `${file.name}: ${file.bytes.length}`);
+  });
+
+  it('a photo over the cap even at the lowest quality fails naming the file (S6)', async () => {
+    await assert.rejects(
+      publish('ruido.jpg', await noisy(1600, 1067, 0), 'gallery'),
+      new RegExp(
+        `^Error: relevamiento: "src/assets/photos/ruido\\.jpg" weighs more than ${MAX_PHOTO_BYTES / 1000} KB as (AVIF|WebP) even at quality \\d+`,
       ),
     );
   });

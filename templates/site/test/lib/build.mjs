@@ -8,6 +8,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 import { loadRelevamiento } from '../../src/lib/site.ts';
 import { distDir } from './paths.mjs';
 import { listFiles } from './scan.mjs';
@@ -24,8 +25,8 @@ const fixtureModule = (name) => path.join(root, 'test', 'fixtures', 'sites', `${
 /** A fresh, mutable copy of an example relevamiento (`address`, `area` or `online`). */
 export const readExample = (name) => JSON.parse(readFileSync(example(name), 'utf8'));
 
-/** The validated Site of a relevamiento.json file. */
-export const siteOf = (file) => loadRelevamiento(file, root);
+/** The validated Site of a relevamiento.json file, its photos and logo read from `site` (the template by default). */
+export const siteOf = (file, site = root) => loadRelevamiento(file, site);
 
 /** The raw relevamiento of a build target, as written on disk. */
 export const relevamientoOf = (target) => JSON.parse(readFileSync(target.data, 'utf8'));
@@ -60,6 +61,25 @@ export async function writeFixture(name, file) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(data, null, 2)}\n`);
   return file;
+}
+
+/**
+ * Draws the invented photos of fixture module `name` (its PHOTOS export: file name -> [width, height, color]) into
+ * src/assets/photos/ of `site`, a copy of the template: no image of a fixture is committed. A fixture without PHOTOS
+ * writes nothing.
+ */
+export async function writeFixturePhotos(name, site) {
+  const { PHOTOS = {} } = await import(pathToFileURL(fixtureModule(name)).href);
+  const dir = path.join(site, 'src', 'assets', 'photos');
+  await mkdir(dir, { recursive: true });
+  for (const [file, [width, height, background]] of Object.entries(PHOTOS)) {
+    await writeFile(
+      path.join(dir, file),
+      await sharp({ create: { width, height, channels: 3, background } })
+        .jpeg()
+        .toBuffer(),
+    );
+  }
 }
 
 /** A fixture written to a fresh temp dir, for builds that must fail: { data, out }. */

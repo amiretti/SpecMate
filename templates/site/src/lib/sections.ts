@@ -33,11 +33,18 @@ export interface Entry {
 
 const isType = (value: string): value is SectionType => (SECTION_TYPES as readonly string[]).includes(value);
 
-/** The composition without SITE_COMPOSITION (US-23 S4): the Clasica variant of each type with data in the brief. */
+/**
+ * The composition without SITE_COMPOSITION (US-23 S4, US-24 S5): the Clasica variant of every type, in page order. A
+ * type without confirmed data renders nothing, so a brief without team, prices, gallery or testimonials is unchanged.
+ */
 export const DEFAULT_COMPOSITION = [
   'hero/Clasica',
   'about/Clasica',
+  'team/Clasica',
   'services/Clasica',
+  'prices/Clasica',
+  'gallery/Clasica',
+  'testimonials/Clasica',
   'hours/Clasica',
   'location/Clasica',
   'contact/Clasica',
@@ -51,6 +58,10 @@ export const DEFAULT_COMPOSITION = [
 export const SECTION_IDS = {
   hero: 'titulo',
   about: 'nosotros',
+  team: 'equipo',
+  prices: 'precios',
+  gallery: 'galeria',
+  testimonials: 'testimonios',
   hours: 'horarios',
   location: 'ubicacion',
   contact: 'contacto',
@@ -71,12 +82,18 @@ export function hasSection(type: SectionType, site: Site): boolean {
       return site.address !== undefined || site.areaServed.length > 0;
     case 'faq':
       return site.faq.length > 0;
+    case 'team':
+      return site.team.length > 0;
+    case 'gallery':
+      return site.gallery.length > 0;
+    case 'prices':
+      return site.prices.length > 0;
+    case 'testimonials':
+      return site.testimonials.length > 0;
     case 'hero':
     case 'about':
     case 'contact':
       return true;
-    default:
-      return false;
   }
 }
 
@@ -89,6 +106,10 @@ export const locationTitle = (site: Pick<Site, 'address'>): string =>
 
 const NAV_LABELS: Partial<Record<SectionType, (site: Site) => string>> = {
   about: () => 'Nosotros',
+  team: () => 'Equipo',
+  prices: () => 'Precios',
+  gallery: () => 'Galería',
+  testimonials: () => 'Testimonios',
   hours: () => 'Horarios',
   location: locationTitle,
   contact: () => 'Contacto',

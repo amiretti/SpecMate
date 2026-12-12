@@ -4,13 +4,15 @@
 // else of src/assets/ reaches dist/. Each is converted with sharp to AVIF and WebP, at most TEAM_WIDTH or GALLERY_WIDTH
 // wide and never enlarged; sharp drops the metadata (EXIF, GPS) unless asked to keep it. The published name is
 // "photo.<hash>.<ext>", so the client's file name never reaches dist/, and the same file at the same size is
-// published once. No section shows them until US-24.
+// published once. A format that weighs more than MAX_PHOTO_BYTES is encoded again at lower qualities (US-24 S6).
+// The team and gallery variants of US-24 show them with photoImage, each writing its own <picture> so its scoped styles
+// reach the image.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import type { PublishedFile } from './logo.ts';
-import type { Site } from './site.ts';
+import type { Photo, Site } from './site.ts';
 
 /** Widest a team photo is published: a card at most 240 px wide, twice for high-density screens. */
 export const TEAM_WIDTH = 480;
@@ -22,6 +24,15 @@ export const GALLERY_WIDTH = 1600;
  * that declares a huge size to exhaust memory, fails from its header, before it is decoded.
  */
 export const MAX_PHOTO_MEGAPIXELS = 120;
+
+/** Heaviest published photo file, per format (ADR-0030: every image <= 250 KB, as test/dist-assets measures it). */
+export const MAX_PHOTO_BYTES = 250 * 1000;
+
+/**
+ * The qualities each format is tried at, in order (US-24 S6): the first is the usual one; a detailed photo that
+ * weighs more than MAX_PHOTO_BYTES steps down until it fits, and fails naming its file if it never does.
+ */
+const QUALITIES = { avif: [60, 50, 40], webp: [80, 70, 60, 50] } as const;
 
 export type PhotoKind = 'team' | 'gallery';
 
@@ -54,13 +65,27 @@ async function build(rel: string, kind: PhotoKind, root: string): Promise<PhotoV
   const resized = sharp(source, { limitInputPixels: MAX_PHOTO_MEGAPIXELS * 1_000_000 })
     .rotate()
     .resize({ width: WIDTH[kind], withoutEnlargement: true });
-  const avif = await resized.clone().avif({ quality: 60 }).toBuffer();
-  const { data: webp, info } = await resized.clone().webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+  const avif = await fitting(rel, 'avif', (quality) => resized.clone().avif({ quality }).toBuffer());
+  const webp = await fitting(rel, 'webp', (quality) => resized.clone().webp({ quality }).toBuffer());
+  const { width: outWidth = 0, height: outHeight = 0 } = await sharp(webp).metadata();
   return {
     files: [published(avif, 'avif', 'image/avif'), published(webp, 'webp', 'image/webp')],
-    width: info.width,
-    height: info.height,
+    width: outWidth,
+    height: outHeight,
   };
+}
+
+/** The first encoding of `format`, from its qualities in order, that weighs at most MAX_PHOTO_BYTES (US-24 S6). */
+async function fitting(rel: string, format: keyof typeof QUALITIES, encode: (quality: number) => Promise<Buffer>) {
+  const qualities = QUALITIES[format];
+  for (const quality of qualities) {
+    const bytes = await encode(quality);
+    if (bytes.length <= MAX_PHOTO_BYTES) return bytes;
+  }
+  const name = format === 'avif' ? 'AVIF' : 'WebP';
+  throw new Error(
+    `relevamiento: "${rel}" weighs more than ${MAX_PHOTO_BYTES / 1000} KB as ${name} even at quality ${qualities.at(-1)}: use a smaller or less detailed photo`,
+  );
 }
 
 /** The published variant of a validated photo file at the size of its kind. */
@@ -72,6 +97,31 @@ export function photoVariant(rel: string, kind: PhotoKind, root: string): Promis
     cache.set(key, entry);
   }
   return entry;
+}
+
+/** What a variant needs to show a confirmed photo in a <picture>: never the client's file path. */
+export interface PhotoImage {
+  /** One <source> per format, best first. */
+  sources: { type: string; srcset: string }[];
+  /** The fallback of the <img>: the last format. */
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+/** The <picture> data of a confirmed photo at the size of its kind (US-24 S2). */
+export async function photoImage(photo: Photo, kind: PhotoKind, root: string): Promise<PhotoImage> {
+  const variant = await photoVariant(photo.file, kind, root);
+  const fallback = variant.files.at(-1);
+  if (!fallback) throw new Error(`relevamiento: "${photo.file}" has no published file`);
+  return {
+    sources: variant.files.map((file) => ({ type: file.type, srcset: file.url })),
+    src: fallback.url,
+    alt: photo.alt,
+    width: variant.width,
+    height: variant.height,
+  };
 }
 
 /** Every file to publish for the confirmed photos of the site, each name once. */

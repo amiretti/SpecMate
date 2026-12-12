@@ -87,3 +87,21 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
   del fixture. Los que muestran fotos (T2 y T3) reutilizan el componente de T1.
 - L4 — 2026-12-12 "sí, está aprobado feature.md". Documento aprobado con los supuestos S4,
   S5 y S6.
+- L5 — 2026-12-12 Desvío de T1 (decisión técnica, sin cambio de alcance): en lugar de un
+  componente `Photo.astro`, `photoImage` en `src/lib/photos.ts` da las `<source>`, el
+  `src`, el `alt`, el ancho y el alto, y cada variante escribe su `<picture>`. Motivo: los
+  estilos de una variante están acotados a ella y `:global(` está prohibido, así que una
+  variante no podría estilizar la imagen de un componente hijo.
+- L6 — 2026-12-12 T1 (suite de la plantilla 1022/1025: 0 fallos, 2 saltados de symlink, 1 todo de S1, 632 s): ROJO `sections-default` (composición de 7 tipos, sin enlaces
+  "Equipo", "Precios" ni "Testimonios") y `brief-photos` (falta `MAX_PHOTO_BYTES`) →
+  VERDE. Calibración de S6 sobre ruido determinista de 1600 × 1067: con sigma 1,2 el WebP
+  pesa 330 KB a calidad 80 y 219 KB a 60; el ruido puro no entra ni a 50. Escalones: AVIF
+  60/50/40, WebP 80/70/60/50. `sections-variants` sobre los 4 tipos: 14/14 (suma el brief
+  `people` para los datos sin confirmar y "García López"). `verify:section` 4/4 en las 4
+  `Clasica`. Diferencial S5 contra `f3ab6e0` (3 ejemplos + small, content, adversarial y
+  changed, 14 páginas): 0 diferencias en texto visible, ids, enlaces y JSON-LD. Desvío
+  menor: el CSS de un sitio sin estas secciones sube de 8.259 a 10.144 bytes, porque la
+  composición por defecto importa las 4 variantes aunque no rendericen; US-25 elige la
+  composición por el material. El test de S1 (tres variantes por tipo) queda como `todo`
+  hasta T2-T5. Las fotos del fixture de verificación se dibujan en la copia
+  (`writeFixturePhotos`): no se commitea ninguna imagen.

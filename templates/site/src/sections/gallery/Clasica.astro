@@ -1,0 +1,77 @@
+---
+import { photoImage } from '../../lib/photos.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Galería Clasica (US-24): a grid of the confirmed photos, each with its alt and its caption when there is one, published
+// by src/lib/photos.ts (AVIF and WebP, each <= 250 KB); nothing without a confirmed photo.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.gallery;
+const items = await Promise.all(
+  site.gallery.map(async (item) => ({
+    caption: item.caption,
+    image: await photoImage(item, 'gallery', __SITE_ROOT__),
+  })),
+);
+---
+
+{
+  hasSection('gallery', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Galería</h2>
+        <ul class="grid">
+          {items.map(({ caption, image }) => (
+            <li>
+              <figure>
+                <picture>
+                  {image.sources.map((source) => (
+                    <source type={source.type} srcset={source.srcset} />
+                  ))}
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+                {caption && <figcaption>{caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-3);
+  }
+  figure {
+    margin: 0;
+  }
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--radius);
+  }
+  figcaption {
+    margin-block-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+</style>
