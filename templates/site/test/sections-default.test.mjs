@@ -50,9 +50,7 @@ describe('the default composition (S4)', () => {
     });
   });
 
-  it('each type has three variants (S1)', {
-    todo: 'US-24 T2-T5 add two variants of team, gallery, prices and testimonials',
-  }, () => {
+  it('each type has three variants (S1)', () => {
     for (const key of DEFAULT_COMPOSITION) {
       const type = key.split('/')[0];
       const variants = readdirSync(path.join(srcDir, 'sections', type)).filter((f) => f.endsWith('.astro'));

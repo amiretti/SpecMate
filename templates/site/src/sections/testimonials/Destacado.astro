@@ -1,0 +1,95 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Testimonios Destacado (US-24): the first confirmed testimonial as one large quote, the rest smaller in a two-column
+// list beneath it. The author is shown as published ("Marta G.", src/lib/site.ts); nothing without a confirmed one.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.testimonials;
+const [featured, ...others] = site.testimonials;
+---
+
+{
+  hasSection('testimonials', site) && featured && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Testimonios</h2>
+        <figure class="featured">
+          <blockquote>
+            <p>{featured.text}</p>
+          </blockquote>
+          <figcaption>
+            <span class="author">{featured.author}</span>
+            {featured.context && <span class="context">{featured.context}</span>}
+          </figcaption>
+        </figure>
+        {others.length > 0 && (
+          <ul class="others">
+            {others.map((item) => (
+              <li>
+                <figure>
+                  <blockquote>
+                    <p>{item.text}</p>
+                  </blockquote>
+                  <figcaption>
+                    <span class="author">{item.author}</span>
+                    {item.context && <span class="context">{item.context}</span>}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  figure {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  blockquote {
+    margin: 0;
+  }
+  blockquote p {
+    margin: 0;
+  }
+  figcaption {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-2);
+  }
+  .author {
+    font-weight: bold;
+  }
+  .context {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+  .featured {
+    padding: var(--space-4);
+    border-block: var(--focus-width) solid var(--color-accent);
+    text-align: center;
+  }
+  .featured blockquote p {
+    font-size: var(--font-size-h2);
+  }
+  .others {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-3);
+  }
+  .others figure {
+    padding-block-start: var(--space-2);
+    border-block-start: var(--focus-width) solid var(--color-text-muted);
+  }
+</style>
