@@ -1,0 +1,100 @@
+---
+import { photoImage } from '../../lib/photos.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Equipo Directorio (US-24): a plain two-column list without cards, name and role on the left, bio on the right, with a rule between members; a small photo only when confirmed.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.team;
+const members = await Promise.all(
+  site.team.map(async (member) => ({
+    ...member,
+    image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
+  })),
+);
+---
+
+
+{
+  hasSection('team', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Equipo</h2>
+        <ul class="members">
+          {members.map((member) => (
+            <li>
+              <div class="who">
+                {member.image && (
+                  <picture>
+                    {member.image.sources.map((source) => (
+                      <source type={source.type} srcset={source.srcset} />
+                    ))}
+                    <img
+                      src={member.image.src}
+                      alt={member.image.alt}
+                      width={member.image.width}
+                      height={member.image.height}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                )}
+                <div class="text">
+                  <h3>{member.name}</h3>
+                  <p class="role">{member.role}</p>
+                </div>
+              </div>
+              {member.bio && <p class="bio">{member.bio}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .members {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .members li {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+    border-block-start: var(--focus-width) solid var(--color-text-muted);
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .members img {
+    display: block;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+  .text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .text h3 {
+    margin: 0;
+  }
+  .role {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+  .bio {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+</style>
