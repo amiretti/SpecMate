@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T003.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T004.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -63,7 +63,7 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
 
 ## Fase 2 · US1 (P1): componer el sitio desde el relevamiento
 
-- [ ] T003 [US1] Dominio de la composición: la tabla base y la validación de cambios.
+- [x] T003 [US1] Dominio de la composición: la tabla base y la validación de cambios.
   - **Base:** el orden y los tipos salen de `steps.sections` más horarios, ubicación y contacto del paso de datos.
   - **Variante base:** sale de una tabla por `goal.action` ("`quote` lleva `contact/Banda` y `book` lleva
     `hero/Centrada`"); lo que no figura usa `Clasica`. Cada variante lleva su motivo (por ejemplo "objetivo:
@@ -77,6 +77,12 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   Rutas: `packages/cli/src/domain/composition.ts`, `packages/cli/test/composition.test.ts` · cierra: AC-2 (FR-001,
   FR-003) · nivel: estándar · est: 80k · 2 h · verifica: `npx vitest run packages/cli/test/composition.test.ts` (desde
   `packages/cli`)
+  · **hecha**:
+  - Rojo: el módulo no existía. Verde 23/23, con `architecture` 30/30; lint limpio.
+  - `remove` se guarda como un `order` más corto, sin un campo nuevo en `steps.composition`.
+  - Si cambian las secciones de la base, se descartan el orden y los cambios de un tipo que salió.
+  - **Pendiente:** el 100 % de ramas no está medido. El repo no tiene herramienta de cobertura
+    (`@vitest/coverage-v8` sería una dependencia nueva) y queda para decidir con el developer.
 - [ ] T004 [US1] Comando `specmate compose <slug> [propose | set | order | remove | confirm]`, según
   `contracts/cli.md`.
   - **Estado:** sin subcomando muestra la base, los cambios propuestos y confirmados, y el motivo de cada sección.
