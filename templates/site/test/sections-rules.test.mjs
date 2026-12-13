@@ -68,6 +68,46 @@ describe('the section library control', () => {
     });
   }
 
+  // US-24 (L9): a variant never shows a horizontal scrollbar; a strip that moves sideways is driven by the page
+  // scroll (pin and scrub) instead.
+  for (const declaration of ['overflow-x: auto;', 'overflow: scroll hidden;', 'overflow-inline: scroll;']) {
+    it(`a horizontal scroll container (${declaration}) fails naming its line`, async () => {
+      const dir = await library({ 'gallery/Strip.astro': variant(`  .x {\n    ${declaration}\n  }`) });
+      assert.deepEqual(await sectionFindings(dir), [
+        { file: 'gallery/Strip.astro', line: 9, rule: 'horizontal scroll' },
+      ]);
+    });
+  }
+
+  it('a vertical scroll or clipped overflow is not a horizontal scroll', async () => {
+    const dir = await library({
+      'gallery/Clip.astro': variant('  .x {\n    overflow: clip;\n    overflow-y: auto;\n  }'),
+    });
+    assert.deepEqual(await sectionFindings(dir), []);
+  });
+
+  // US-21 S3 and the contract of src/sections/README.md: motion only for visitors with no preference against it.
+  it('an animation or transition outside prefers-reduced-motion: no-preference fails naming its line', async () => {
+    const dir = await library({
+      'gallery/Moving.astro': variant(
+        [
+          '  .x {',
+          '    animation-name: slide;',
+          '  }',
+          '  @media (prefers-reduced-motion: no-preference) {',
+          '    @supports (animation-timeline: view()) {',
+          '      .x {',
+          '        animation-timeline: view();',
+          '        transition: translate 0.2s',
+          '      }',
+          '    }',
+          '  }',
+        ].join('\n'),
+      ),
+    });
+    assert.deepEqual(await sectionFindings(dir), [{ file: 'gallery/Moving.astro', line: 9, rule: 'motion' }]);
+  });
+
   it('a style= attribute fails naming its line', async () => {
     const dir = await library({
       'services/Inline.astro': variant(

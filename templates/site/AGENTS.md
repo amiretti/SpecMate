@@ -36,8 +36,9 @@ monorepo.
   Las fotos de equipo y galería siguen la misma garantía en `src/assets/photos/` (PNG, JPEG o WebP; `assetPath`):
   `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 480 px (equipo) o 1600 px (galería) como máximo
   y sin agrandar, como `/photos/photo.<hash>.<ext>` (`src/pages/photos/[file].ts`), sin EXIF ni el nombre del archivo
-  del cliente. Hasta US-24 ninguna variante las muestra, así que una foto confirmada se publica sin que la página la
-  enlace. Todo texto publicable tiene tope en caracteres visibles (`TEXT_LIMITS`, US-22): superarlo rompe el build
+  del cliente. Cada formato pesa como mucho 250 KB (ADR-0030): si no entra, se recomprime con menos calidad y, si
+  tampoco, el build falla nombrando el archivo (US-24). Las variantes de equipo y galería las muestran con
+  `photoImage`; una foto confirmada se publica aunque la composición no tenga esa sección. Todo texto publicable tiene tope en caracteres visibles (`TEXT_LIMITS`, US-22): superarlo rompe el build
   nombrando la ruta, el largo y el tope; el CLI mantiene los suyos iguales o menores.
   `exampleNotice` (el aviso de negocio inventado) es texto de la plantilla, sin procedencia (US-22 D2).
   `SITE_DATA` elige otro archivo (las variantes y los fixtures de los tests); los ejemplos son
@@ -59,7 +60,7 @@ monorepo.
   hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
   Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
-  usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23). Los ids son del tipo (`SECTION_IDS`), así que
+  usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que
   una composición lleva una variante por tipo, y un tipo repetido rompe el build. Una variante no renderiza nada si
   `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`).
   Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief. El

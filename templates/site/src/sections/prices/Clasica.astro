@@ -1,0 +1,56 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Precios Clasica (US-24): each confirmed concept with its price as written in the brief and its detail; nothing without
+// a confirmed price.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.prices;
+---
+
+{
+  hasSection('prices', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Precios</h2>
+        <dl class="prices">
+          {site.prices.map((item) => (
+            <div>
+              <dt>{item.concept}</dt>
+              <dd class="price">{item.price}</dd>
+              {item.detail && <dd class="detail">{item.detail}</dd>}
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .prices {
+    margin: 0;
+  }
+  .prices div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--space-2);
+    padding-block: var(--space-2);
+    border-block-end: var(--focus-width) solid var(--color-text-muted);
+  }
+  dt {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+  }
+  dd {
+    margin: 0;
+  }
+  .detail {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+  }
+</style>

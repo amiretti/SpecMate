@@ -9,6 +9,7 @@ import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
 import { FIXTURES, readPages, VARIANTS } from './lib/build.mjs';
 import { tags } from './lib/html.mjs';
+import { motionDeclarations } from './lib/motion.mjs';
 import { serve } from './lib/serve.mjs';
 
 const home = async (out) => (await readPages(out)).find((p) => p.rel === 'index.html').html;
@@ -124,30 +125,6 @@ describe('the header in the browser, with the real CSP (S1, S3)', { concurrency:
     await still.context.close();
   });
 });
-
-/** Each `animation`/`transition` declaration of `css` with the stack of at-rules it sits in. */
-function motionDeclarations(css) {
-  const found = [];
-  const stack = [];
-  let prelude = '';
-  for (let i = 0; i < css.length; i += 1) {
-    const char = css[i];
-    if (char === '{') {
-      stack.push(prelude.trim());
-      prelude = '';
-    } else if (char === '}') {
-      stack.pop();
-      prelude = '';
-    } else if (char === ';') {
-      const match = prelude.trim().match(/^(animation|transition)(-[a-z-]+)?\s*:\s*(.+)$/i);
-      if (match) found.push({ declaration: prelude.trim(), value: match[3].trim(), stack: [...stack] });
-      prelude = '';
-    } else {
-      prelude += char;
-    }
-  }
-  return found;
-}
 
 describe('motion only under prefers-reduced-motion: no-preference (S3)', () => {
   it('the parser sees a declaration and its at-rules (positive control)', () => {

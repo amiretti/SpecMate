@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseComposition } from '../src/lib/sections.ts';
-import { buildSite, root, writeFixture } from '../test/lib/build.mjs';
+import { buildSite, root, writeFixture, writeFixturePhotos } from '../test/lib/build.mjs';
 import { variantFindings } from '../test/lib/section-rules.mjs';
 import { removeCopy, templateCopy } from '../test/lib/template-copy.mjs';
 import { run as a11y } from './controls/a11y.mjs';
@@ -48,6 +48,7 @@ async function verify() {
   const copy = await templateCopy([key], from);
   try {
     const data = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
+    await writeFixturePhotos('section', copy);
     const out = path.join(copy, 'out-section');
     const baseline = path.join(copy, 'out-baseline');
     for (const [dir, composition] of [

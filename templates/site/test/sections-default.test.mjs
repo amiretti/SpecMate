@@ -1,14 +1,15 @@
-// Rules (US-23 S4, S5; spec 014 D1): index.astro writes no section by hand and renders only the composition; without
-// SITE_COMPOSITION it is the default one, the Clasica variant of each type. The ids belong to the type, not to the
-// variant, so a type appears once per composition. Hours and location are two sections: hours with confirmed hours,
-// location with a confirmed address or service area; the header links each section the page has, in page order.
+// Rules (US-23 S4, S5; spec 014 D1; US-24 S4, S5): index.astro writes no section by hand and renders only the
+// composition; without SITE_COMPOSITION it is the default one, the Clasica variant of each type. The ids belong to the
+// type, not to the variant, so a type appears once per composition. Hours and location are two sections: hours with
+// confirmed hours, location with a confirmed address or service area; team, gallery, prices and testimonials with at
+// least one confirmed item. The header links each section the page has, in page order.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_COMPOSITION, loadComposition, navLinks, parseComposition } from '../src/lib/sections.ts';
-import { FIXTURES, readPages, relevamientoOf, siteOf, VARIANTS } from './lib/build.mjs';
+import { FIXTURES, fixtureData, readPages, relevamientoOf, siteOf, VARIANTS } from './lib/build.mjs';
 import { srcDir } from './lib/paths.mjs';
 
 const TARGETS = { ...VARIANTS, ...FIXTURES };
@@ -23,11 +24,15 @@ const navHrefs = (html) =>
 const section = (html, id) => mainOf(html).match(new RegExp(`<section\\b[^>]*id="${id}"[\\s\\S]*?</section>`))?.[0];
 
 describe('the default composition (S4)', () => {
-  it('is the Clasica variant of the seven types with data in the brief, in page order', () => {
+  it('is the Clasica variant of every type, in page order (US-24 S5)', () => {
     assert.deepEqual(DEFAULT_COMPOSITION, [
       'hero/Clasica',
       'about/Clasica',
+      'team/Clasica',
       'services/Clasica',
+      'prices/Clasica',
+      'gallery/Clasica',
+      'testimonials/Clasica',
       'hours/Clasica',
       'location/Clasica',
       'contact/Clasica',
@@ -45,7 +50,7 @@ describe('the default composition (S4)', () => {
     });
   });
 
-  it('each of the seven types has three variants (S1)', () => {
+  it('each type has three variants (S1)', () => {
     for (const key of DEFAULT_COMPOSITION) {
       const type = key.split('/')[0];
       const variants = readdirSync(path.join(srcDir, 'sections', type)).filter((f) => f.endsWith('.astro'));
@@ -67,7 +72,11 @@ describe('sections, ids and header links follow the confirmed data (S4, S5)', ()
       const expected = [
         null,
         'nosotros',
+        ...(site.team.length > 0 ? ['equipo'] : []),
         ...site.sections.map((s) => s.id),
+        ...(site.prices.length > 0 ? ['precios'] : []),
+        ...(site.gallery.length > 0 ? ['galeria'] : []),
+        ...(site.testimonials.length > 0 ? ['testimonios'] : []),
         ...(site.hours.length > 0 ? ['horarios'] : []),
         ...(site.address || site.areaServed.length > 0 ? ['ubicacion'] : []),
         'contacto',
@@ -81,12 +90,43 @@ describe('sections, ids and header links follow the confirmed data (S4, S5)', ()
       assert.deepEqual(
         links,
         expected
-          .filter((id) => ['nosotros', 'horarios', 'ubicacion', 'contacto', 'preguntas'].includes(id))
+          .filter((id) =>
+            [
+              'nosotros',
+              'equipo',
+              'precios',
+              'galeria',
+              'testimonios',
+              'horarios',
+              'ubicacion',
+              'contacto',
+              'preguntas',
+            ].includes(id),
+          )
           .map((id) => `/#${id}`),
       );
       assert.deepEqual(navHrefs(html), links);
     });
   }
+
+  // US-24 S4 (#112): the four types of US-22 show with one confirmed item and link from the header; with none, neither.
+  it('team, prices and testimonials with a confirmed item: a header link each, labelled; no gallery without one (US-24 S4)', async () => {
+    const all = parseComposition(DEFAULT_COMPOSITION).map((e) => e.type);
+    const people = siteOf((await fixtureData('people')).data);
+    assert.deepEqual(
+      navLinks(people, all).filter((l) => ['/#equipo', '/#precios', '/#galeria', '/#testimonios'].includes(l.href)),
+      [
+        { href: '/#equipo', label: 'Equipo' },
+        { href: '/#precios', label: 'Precios' },
+        { href: '/#testimonios', label: 'Testimonios' },
+      ],
+    );
+    const small = siteOf((await fixtureData('small')).data);
+    assert.deepEqual(
+      navLinks(small, all).filter((l) => /equipo|precios|galeria|testimonios/.test(l.href)),
+      [],
+    );
+  });
 
   it('hours and address are two sections: the address and "Cómo llegar" only in the location one (S5)', async () => {
     const html = await home(VARIANTS.address.out);

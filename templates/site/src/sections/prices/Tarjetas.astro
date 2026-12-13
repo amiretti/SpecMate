@@ -1,0 +1,72 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Precios Tarjetas (US-24): each confirmed concept as a card in a grid, with the price as written in the brief on an
+// accent band and the detail below; nothing without a confirmed price.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.prices;
+---
+
+{
+  hasSection('prices', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Precios</h2>
+        <ul class="cards">
+          {site.prices.map((item) => (
+            <li class="card">
+              <h3>{item.concept}</h3>
+              <p class="price">{item.price}</p>
+              {item.detail && <p class="detail">{item.detail}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3);
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--focus-width) solid var(--color-text-muted);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .price {
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: bold;
+    font-size: var(--font-size-h2);
+    overflow-wrap: anywhere;
+  }
+  .detail {
+    margin: 0;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+</style>

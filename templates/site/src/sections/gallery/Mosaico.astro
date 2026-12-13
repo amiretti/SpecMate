@@ -1,0 +1,83 @@
+---
+// Galería Mosaico (US-24): the confirmed photos flow in balanced CSS columns, each at its own height, with its alt and
+// its caption when there is one; nothing without a confirmed photo.
+import { photoImage } from '../../lib/photos.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.gallery;
+const items = await Promise.all(
+  site.gallery.map(async (item) => ({
+    caption: item.caption,
+    image: await photoImage(item, 'gallery', __SITE_ROOT__),
+  })),
+);
+---
+
+{
+  hasSection('gallery', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Galería</h2>
+        <ul class="mosaic">
+          {items.map(({ caption, image }) => (
+            <li>
+              <figure>
+                <picture>
+                  {image.sources.map((source) => (
+                    <source type={source.type} srcset={source.srcset} />
+                  ))}
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+                {caption && <figcaption>{caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .mosaic {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 14rem;
+    column-gap: var(--space-2);
+  }
+  .mosaic li {
+    break-inside: avoid;
+    margin-block-end: var(--space-2);
+  }
+  figure {
+    margin: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: var(--focus-width) solid var(--color-text-muted);
+  }
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  figcaption {
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-text);
+    font-size: var(--font-size-small);
+    overflow-wrap: anywhere;
+  }
+</style>

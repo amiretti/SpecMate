@@ -1,0 +1,82 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Testimonios Tarjetas (US-24): each confirmed testimonial as a card on the tint band, in a responsive grid. The author
+// is shown as published ("Marta G.", src/lib/site.ts); nothing without a confirmed testimonial.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.testimonials;
+---
+
+{
+  hasSection('testimonials', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Testimonios</h2>
+        <ul class="cards">
+          {site.testimonials.map((item) => (
+            <li>
+              <figure>
+                <blockquote>
+                  <p>{item.text}</p>
+                </blockquote>
+                <figcaption>
+                  <span class="author">{item.author}</span>
+                  {item.context && <span class="context">{item.context}</span>}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-3);
+  }
+  .cards li {
+    display: flex;
+  }
+  figure {
+    margin: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    border-block-start: var(--space-1) solid var(--color-accent);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+  blockquote {
+    margin: 0;
+  }
+  blockquote p {
+    margin: 0;
+  }
+  figcaption {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .author {
+    font-weight: bold;
+  }
+  .context {
+    font-size: var(--font-size-small);
+  }
+</style>

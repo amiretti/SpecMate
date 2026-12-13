@@ -1,0 +1,77 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Precios Carta (US-24): a menu-style list; the concept and its price as written in the brief are joined by a dotted
+// leader and the detail goes below in muted text; nothing without a confirmed price.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.prices;
+---
+
+{
+  hasSection('prices', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Precios</h2>
+        <dl class="menu">
+          {site.prices.map((item) => (
+            <div class="entry">
+              <dt>{item.concept}</dt>
+              <dd class="price">{item.price}</dd>
+              {item.detail && <dd class="detail">{item.detail}</dd>}
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .menu {
+    margin: 0;
+    padding: var(--space-3);
+    border-inline-start: var(--space-1) solid var(--color-accent);
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+    border-radius: var(--radius);
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(var(--space-4), 1fr);
+    align-items: baseline;
+    column-gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+  dt {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+  }
+  dd {
+    margin: 0;
+  }
+  .price {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    justify-content: flex-end;
+    font-weight: bold;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .price::before {
+    content: '';
+    flex: 1 1 var(--space-3);
+    min-inline-size: var(--space-2);
+    border-block-end: var(--focus-width) dotted currentColor;
+  }
+  .detail {
+    grid-column: 1 / -1;
+    font-size: var(--font-size-small);
+    overflow-wrap: anywhere;
+  }
+</style>

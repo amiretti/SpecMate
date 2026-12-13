@@ -1,0 +1,68 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Testimonios Clasica (US-24): each confirmed testimonial as a quote with its author ("Marta G.", never the full
+// surname: src/lib/site.ts) and its context; nothing without a confirmed testimonial.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.testimonials;
+---
+
+{
+  hasSection('testimonials', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Testimonios</h2>
+        <ul class="quotes">
+          {site.testimonials.map((item) => (
+            <li>
+              <figure>
+                <blockquote>
+                  <p>{item.text}</p>
+                </blockquote>
+                <figcaption>
+                  {item.author}
+                  {item.context && <span class="context">{item.context}</span>}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .quotes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+  figure {
+    margin: 0;
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--space-1) solid var(--color-accent);
+  }
+  blockquote {
+    margin: 0;
+  }
+  blockquote p {
+    margin: 0;
+  }
+  figcaption {
+    margin-block-start: var(--space-1);
+    font-weight: bold;
+  }
+  .context {
+    display: block;
+    font-weight: normal;
+    color: var(--color-text-muted);
+  }
+</style>

@@ -1,0 +1,95 @@
+---
+import { photoImage } from '../../lib/photos.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Equipo Circulos (US-24): one row per confirmed member, a round photo beside name, role and bio; the photo only when confirmed.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.team;
+const members = await Promise.all(
+  site.team.map(async (member) => ({
+    ...member,
+    image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
+  })),
+);
+---
+
+
+{
+  hasSection('team', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Equipo</h2>
+        <ul class="members">
+          {members.map((member) => (
+            <li>
+              {member.image && (
+                <picture>
+                  {member.image.sources.map((source) => (
+                    <source type={source.type} srcset={source.srcset} />
+                  ))}
+                  <img
+                    src={member.image.src}
+                    alt={member.image.alt}
+                    width={member.image.width}
+                    height={member.image.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+              )}
+              <div class="text">
+                <h3>{member.name}</h3>
+                <p class="role">{member.role}</p>
+                {member.bio && <p class="bio">{member.bio}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .members {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+  .members li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .members img {
+    display: block;
+    inline-size: calc(var(--space-5) * 2);
+    block-size: calc(var(--space-5) * 2);
+    object-fit: cover;
+    border: var(--focus-width) solid var(--color-accent);
+    border-radius: calc(var(--space-5) * 2);
+  }
+  .text {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .text h3 {
+    margin: 0;
+  }
+  .role {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+  .bio {
+    margin: var(--space-1) 0 0;
+  }
+</style>
