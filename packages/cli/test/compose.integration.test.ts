@@ -1,0 +1,207 @@
+// Rules (US-25 FR-001 to FR-003, FR-010; AC-1 to AC-3; contracts/cli.md; T004): `specmate compose <slug>` run as a
+// real process over a site with the template's validator and section library. It needs the brief ready (built in
+// memory from the steps, never written here); the base is the table, the agent's proposal arrives on stdin and is
+// validated whole, Harvi confirms, sets, orders and removes, and only `confirm` writes composition.json at the root of
+// the site. An adjustment changes no other file than composition.json and relevamiento.json. Clients are invented.
+import { spawnSync } from 'node:child_process';
+import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Fixture, makeFixture, SLUG, specmate } from './lib/client-fixture.ts';
+
+const TEMPLATE = fileURLToPath(new URL('../../../templates/site/', import.meta.url));
+const BY = 'Harvi, fixture, 2026-12-13';
+const ok = (value: unknown, source = 'Harvi') => ({
+  state: 'confirmed',
+  value,
+  source,
+  confirmedBy: BY,
+  delegated: false,
+});
+const section = (type: string) => ({ type, missing: [], files: [], confirmedBy: BY, delegated: false });
+const TYPES = ['hero', 'about', 'gallery', 'hours', 'location', 'contact'];
+
+const steps = (action = 'book') => ({
+  profile: {
+    version: 1,
+    fields: {
+      'business.category': ok('restaurante', 'textos/a.txt'),
+      'business.differentiator': ok('Pastas caseras', 'textos/a.txt'),
+      'business.audience': ok('Familias del barrio', 'textos/a.txt'),
+      'goal.action': ok(action, 'table'),
+      'tone.choice': ok('close', 'table'),
+    },
+  },
+  business: {
+    version: 1,
+    fields: {
+      name: ok('Cantina Inventada'),
+      tagline: ok('Pastas de la casa'),
+      about: ok('Una cantina inventada para los tests.'),
+      whatsapp: ok({ display: '+54 351 555-0100', e164: '+543515550100' }),
+      hours: ok([{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '12:00', closes: '23:00' }]),
+      areaServed: ok('Centro'),
+      imageAlt: ok('Foto inventada del salón'),
+    },
+  },
+  logo: { version: 1, resolution: 'wordmark', text: 'Cantina Inventada', confirmedBy: BY },
+  domain: { version: 1, kind: 'workers', confirmedBy: BY },
+  sections: { version: 1, category: 'restaurante', sections: TYPES.map(section) },
+});
+
+let fx: Fixture;
+afterEach(async () => {
+  await fx?.cleanup();
+});
+
+/** A site with the template's schema, its section helpers and its variants, as `specmate new` leaves it. */
+async function setup(given: Record<string, unknown> = steps()) {
+  fx = await makeFixture({}, given);
+  await mkdir(path.join(fx.site, 'src', 'lib'), { recursive: true });
+  for (const file of ['site.ts', 'sections.ts'])
+    await copyFile(path.join(TEMPLATE, 'src', 'lib', file), path.join(fx.site, 'src', 'lib', file));
+  await cp(path.join(TEMPLATE, 'src', 'sections'), path.join(fx.site, 'src', 'sections'), { recursive: true });
+  return fx;
+}
+const compose = (args: string[] = [], input?: string) =>
+  specmate(['compose', SLUG, ...args], fx.sites, input, { SPECMATE_WORKERS_SUBDOMAIN: 'cuenta-inventada' });
+const compositionJson = async () => JSON.parse(await readFile(path.join(fx.site, 'composition.json'), 'utf8'));
+const exists = (file: string) =>
+  stat(file).then(
+    () => true,
+    () => false,
+  );
+
+describe('the composition shown: the table, with a reason per section (FR-001, AC-1)', () => {
+  it('lists the base in order with its reasons and the sections without data as missing, writing nothing', async () => {
+    await setup();
+    const before = await fx.raw();
+    const res = compose();
+    expect(res.status, res.err).toBe(0);
+    expect(res.out).toContain('hero/Centrada · objetivo: turno');
+    expect(res.out).toContain('about/Clasica · variante base');
+    expect(res.out.indexOf('hero/Centrada')).toBeLessThan(res.out.indexOf('contact/Clasica'));
+    expect(res.out).toMatch(/[Mm]issing.*gallery/);
+    expect(await fx.raw()).toBe(before);
+    expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+  });
+
+  it('with the brief not ready it fails naming what is missing, writing nothing', async () => {
+    const { logo: _, ...rest } = steps();
+    await setup(rest);
+    const before = await fx.raw();
+    const res = compose();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('logo');
+    expect(await fx.raw()).toBe(before);
+  });
+});
+
+describe('the agent proposes, Harvi confirms (FR-001 option C, FR-010, AC-1, AC-2)', () => {
+  const change = (variant: string, type = 'hours') =>
+    JSON.stringify({ changes: [{ type, variant, reason: 'horario largo: una franja se lee de un vistazo' }] });
+
+  it('a valid proposal stays found; confirm writes composition.json with the base and the change', async () => {
+    await setup();
+    const proposed = compose(['propose'], change('Franja'));
+    expect(proposed.status, proposed.err).toBe(0);
+    expect((await fx.step('composition')).changes).toEqual([
+      { type: 'hours', variant: 'Franja', reason: 'horario largo: una franja se lee de un vistazo', state: 'found' },
+    ]);
+    expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+    const confirmed = compose(['confirm', 'all']);
+    expect(confirmed.status, confirmed.err).toBe(0);
+    expect(await compositionJson()).toEqual({
+      $schemaVersion: 1,
+      sections: [
+        { key: 'hero/Centrada', reason: 'objetivo: turno' },
+        { key: 'about/Clasica', reason: 'variante base' },
+        { key: 'hours/Franja', reason: 'horario largo: una franja se lee de un vistazo' },
+        { key: 'location/Clasica', reason: 'variante base' },
+        { key: 'contact/Clasica', reason: 'variante base' },
+      ],
+    });
+  });
+
+  it('confirm with nothing proposed writes the base', async () => {
+    await setup();
+    expect(compose(['confirm']).status).toBe(0);
+    expect((await compositionJson()).sections[0]).toEqual({ key: 'hero/Centrada', reason: 'objetivo: turno' });
+  });
+
+  for (const [label, input, message] of [
+    ['a variant without a file', change('NoExiste'), 'changes[0].variant "NoExiste" has no file'],
+    [
+      'a section without confirmed data',
+      change('Cinta', 'gallery'),
+      'changes[0].type "gallery" is not in the composition',
+    ],
+    ['a type of no section', change('Clasica', 'servicios'), 'changes[0].type "servicios"'],
+    ['text that is not JSON', '{ nope', 'not valid JSON'],
+  ] as const)
+    it(`${label} is rejected naming it, and nothing is written (AC-2)`, async () => {
+      await setup();
+      const before = await fx.raw();
+      const res = compose(['propose'], input);
+      expect(res.status).toBe(1);
+      expect(res.err).toContain(message);
+      expect(await fx.raw()).toBe(before);
+      expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+    });
+
+  it('usage errors exit 2', async () => {
+    await setup();
+    expect(compose(['set', 'hours']).status).toBe(2);
+    expect(compose(['nope']).status).toBe(2);
+    expect(compose(['confirm', 'a', 'b']).status).toBe(2);
+    expect(compose(['propose', 'x']).status).toBe(2);
+  });
+});
+
+describe('an adjustment changes only the composition (ADR-0032 point 5, AC-3)', () => {
+  it('set, order and remove, then confirm: only composition.json and relevamiento.json change', async () => {
+    await setup();
+    expect(compose(['confirm']).status).toBe(0);
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: fx.site, encoding: 'utf8' });
+    git('init', '-q');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'base');
+    for (const args of [
+      ['set', 'hours', 'Tarjetas'],
+      ['remove', 'about'],
+      ['order', 'hero,contact,hours,location'],
+      ['confirm'],
+    ]) {
+      const res = compose(args);
+      expect(res.status, `${args.join(' ')}: ${res.err}`).toBe(0);
+    }
+    expect((await compositionJson()).sections.map((s: { key: string }) => s.key)).toEqual([
+      'hero/Centrada',
+      'contact/Clasica',
+      'hours/Tarjetas',
+      'location/Clasica',
+    ]);
+    const changed = git('status', '--porcelain')
+      .stdout.split('\n')
+      .filter(Boolean)
+      .map((line) => line.slice(3));
+    expect(changed.sort()).toEqual(['composition.json', 'relevamiento.json']);
+  });
+
+  it('a composition.json that is a link is not written through', async () => {
+    await setup();
+    const target = path.join(fx.work, 'outside.json');
+    await writeFile(target, '{}');
+    const { symlink } = await import('node:fs/promises');
+    try {
+      await symlink(target, path.join(fx.site, 'composition.json'), 'file');
+    } catch {
+      return; // no symlink privilege on this machine
+    }
+    const res = compose(['confirm']);
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('composition.json');
+    expect(await readFile(target, 'utf8')).toBe('{}');
+  });
+});

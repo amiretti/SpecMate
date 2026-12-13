@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T004.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T005. PR 1 (T001, T003, T004) listo en la rama.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -83,7 +83,7 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   - Si cambian las secciones de la base, se descartan el orden y los cambios de un tipo que salió.
   - **Pendiente:** el 100 % de ramas no está medido. El repo no tiene herramienta de cobertura
     (`@vitest/coverage-v8` sería una dependencia nueva) y queda para decidir con el developer.
-- [ ] T004 [US1] Comando `specmate compose <slug> [propose | set | order | remove | confirm]`, según
+- [x] T004 [US1] Comando `specmate compose <slug> [propose | set | order | remove | confirm]`, según
   `contracts/cli.md`.
   - **Estado:** sin subcomando muestra la base, los cambios propuestos y confirmados, y el motivo de cada sección.
   - **`propose`:** lee stdin (tope 64 KB), valida entero y no escribe nada si algo falla (exit 1 nombrando el campo);
@@ -105,6 +105,14 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   `packages/cli/src/cli/main.ts`, `packages/cli/test/compose.integration.test.ts`, `packages/cli/AGENTS.md` · cierra:
   AC-1, AC-2, AC-3 (FR-001 a FR-003) · nivel: estándar · est: 120k · 3 h · verifica: `npm test -w @specmate/cli` y
   `npm run lint -w @specmate/cli`
+  · **hecha**:
+  - Rojo 9/11 (los 2 que pasaban: errores de uso, y el symlink, que se saltea sin privilegio).
+  - Verde 11/11. CLI 822 pass, 2 skip (antes 788); lint limpio.
+  - `brief` 9/9, sin cambios de comportamiento: `briefInputs` se extrajo de `siteBrief` para reusarlo.
+  - **Desvío (orden de los pasos):** `compose` necesita el brief listo, porque lo arma en memoria y lo lee con el
+    `site.ts` y el `sections.ts` del sitio. Por eso va **después** de `content`; el quickstart §1 lo pone antes.
+  - Solo `confirm` escribe `composition.json`; `set`, `order` y `remove` guardan el paso (quickstart §3).
+  - AC-1 con el build real queda cubierto por T001 (plantilla) y por el e2e de T011.
 
 ## Fase 3 · US2 (P1): contenido propuesto por los agentes, con fuente (zona crítica)
 

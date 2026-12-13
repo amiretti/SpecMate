@@ -19,6 +19,7 @@ import {
   proposeProfile,
   showProfile,
 } from '../application/business-profile-step.ts';
+import { type ComposeDeps, type ComposeRequest, type ComposeResult, compose } from '../application/compose-step.ts';
 import { type CreateClientRepoDeps, createClientRepo } from '../application/create-client-repo.ts';
 import { type DomainDeps, type DomainResult, domainStep } from '../application/domain-step.ts';
 import {
@@ -72,6 +73,7 @@ export const USAGE = `Usage: specmate new <slug>
                      profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
        specmate domain <slug> [own <origin> --dns client|harvi|third-party | workers]
        specmate brief <slug> [--check]
+       specmate compose <slug> [propose | set <type> <Variant> | order <type>,<type>,... | remove <type> | confirm [<type>|all]]
 
 new        Creates ./<slug>: a git repo with the SpecMate site template and its invented example client.
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
@@ -150,6 +152,17 @@ brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only w
            written and every gap is named (exit 1).
            --check   writes nothing: exit 0 when the relevamiento is ready for the options (nothing pending and the
                      saved brief is the one the steps give), exit 1 otherwise
+compose    The composition of the site: the ordered sections and the variant of each one, saved in steps.composition
+           and written to ./<slug>/composition.json, which the build reads. The base comes from a table: the
+           confirmed sections of step 6 that have confirmed data in the brief (the others are missing), and the
+           variant the main action asks for (book: hero/Centrada, quote: contact/Banda; Clasica otherwise), each
+           with its reason. The brief must be ready (run the steps first); nothing is invented.
+           propose   reads the agent's variant changes as JSON from stdin (at most 64 KB):
+                     { "changes": [{ "type", "variant", "reason" }] }, validated whole; they stay proposed
+           set       Harvi picks a variant of src/sections/<type>/, confirmed at once
+           order     reorders the sections: the list must be exactly them
+           remove    takes a section out of the composition
+           confirm   confirms what was proposed (one type, or all) and writes composition.json
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
 export interface Io {
@@ -170,7 +183,8 @@ export type CliDeps = CreateClientRepoDeps &
   ReferencesDeps &
   DataDeps &
   DomainDeps &
-  BriefDeps;
+  BriefDeps &
+  ComposeDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -456,6 +470,81 @@ export function formatLogo({ step, resolved, candidates, file, saved }: LogoResu
   ]
     .map(printable)
     .join('\n');
+}
+
+function formatCompose(result: ComposeResult): string {
+  return [
+    `Composition (${result.entries.length} sections, in order):`,
+    ...result.entries.map((entry, i) => `  ${i + 1}. ${[entry.type, entry.variant].join('/')} · ${entry.reason}`),
+    ...(result.proposed.length > 0
+      ? [
+          'Proposed, to confirm (specmate compose <slug> confirm <type>|all):',
+          ...result.proposed.map((change) => `  ${change.type} → ${change.variant} · ${change.reason}`),
+        ]
+      : []),
+    ...(result.missing.length > 0
+      ? [`Missing (confirmed in step 6, no confirmed data in the brief): ${result.missing.join(', ')}`]
+      : []),
+    ...(result.reset
+      ? ['The sections changed since the last time: the order and the changes of a section that left were dropped.']
+      : []),
+    ...(result.saved ? [`Saved in ${result.file}`] : []),
+    ...(result.written ? [`Written: ${result.written}`] : []),
+  ]
+    .map(printable)
+    .join('\n');
+}
+
+/** `specmate compose <slug> [propose | set <type> <Variant> | order <list> | remove <type> | confirm [<type>|all]]` (US-25). */
+async function composeCommand(io: Io, deps: CliDeps, rest: readonly string[], slugArg: string): Promise<number> {
+  const [, sub, ...args] = rest;
+  const base = {
+    siteDir: path.resolve(io.cwd, slugArg),
+    slug: slugArg,
+    subdomain: io.env[WORKERS_SUBDOMAIN_ENV] || undefined,
+  };
+  let request: ComposeRequest | undefined;
+  switch (sub) {
+    case undefined:
+      if (args.length > 0) return usageError(io, `unexpected arguments: ${rest.join(' ')}`);
+      request = { ...base, action: 'show' };
+      break;
+    case 'propose':
+      if (args.length > 0)
+        return usageError(io, 'compose propose reads the proposal from stdin and takes no arguments');
+      break;
+    case 'set':
+      if (args.length !== 2) return usageError(io, 'compose set needs a type and a variant: set <type> <Variant>');
+      request = { ...base, action: 'set', type: args[0] as string, variant: args[1] as string };
+      break;
+    case 'order':
+      if (args.length !== 1) return usageError(io, 'compose order needs one list: <type>,<type>,...');
+      request = { ...base, action: 'order', types: (args[0] as string).split(',') };
+      break;
+    case 'remove':
+      if (args.length !== 1) return usageError(io, 'compose remove needs one type');
+      request = { ...base, action: 'remove', type: args[0] as string };
+      break;
+    case 'confirm':
+      if (args.length > 1) return usageError(io, 'compose confirm takes one type or all');
+      request = { ...base, action: 'confirm', target: args[0] ?? 'all' };
+      break;
+    default:
+      return usageError(
+        io,
+        `unknown compose subcommand: ${printable(sub)} (use propose, set, order, remove or confirm)`,
+      );
+  }
+  return run(
+    io,
+    'compose',
+    async () => {
+      parseSlug(slugArg);
+      const given = request ?? { ...base, action: 'propose' as const, proposalText: await io.stdin() };
+      return formatCompose(await compose(given, deps));
+    },
+    printable,
+  );
 }
 
 /** `specmate sections <slug> [confirm <type>... | remove <type> | order <list> | pick]` (US-18). */
@@ -895,7 +984,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     command === 'references' ||
     command === 'data' ||
     command === 'domain' ||
-    command === 'brief'
+    command === 'brief' ||
+    command === 'compose'
       ? rest[0]
       : rest.length === 1
         ? rest[0]
@@ -910,7 +1000,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'references' &&
       command !== 'data' &&
       command !== 'domain' &&
-      command !== 'brief') ||
+      command !== 'brief' &&
+      command !== 'compose') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -971,6 +1062,10 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       },
       printable,
     );
+  }
+  if (command === 'compose') {
+    if (clientsOption !== undefined) return usageError(io, 'compose does not take --clients');
+    return composeCommand(io, deps, rest, slugArg);
   }
   if (command === 'domain') {
     if (clientsOption !== undefined) return usageError(io, 'domain does not take --clients');

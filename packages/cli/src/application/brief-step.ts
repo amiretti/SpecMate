@@ -50,28 +50,34 @@ async function checkLogoCopies(siteDir: string, logo: LogoStep | undefined, deps
   }
 }
 
-export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise<BriefResult> {
-  const slug = parseSlug(request.slug);
-  const site = await resolveSite(request.siteDir, deps, 'brief');
-  const file = deps.relevamiento.file(site);
+/** What the brief is built from, read from the steps of `site` (also used by `specmate compose`, US-25). */
+export async function briefInputs(
+  site: string,
+  slug: string,
+  subdomain: string | undefined,
+  deps: Pick<BriefDeps, 'relevamiento'>,
+): Promise<BriefInputs> {
   const read = (name: 'profile' | 'business' | 'logo' | 'domain') => deps.relevamiento.readStep(site, name);
-  const [profile, business, logo, domain, saved] = await Promise.all([
+  const [profile, business, logo, domain] = await Promise.all([
     read('profile').then(parseProfileStep),
     read('business').then(parseBusinessStep),
     read('logo').then(parseLogoStep),
     read('domain').then(parseDomainStep),
+  ]);
+  return { profile, business, logo, domain, siteUrl: siteUrlOf(domain, parseSlug(slug), subdomain) };
+}
+
+export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise<BriefResult> {
+  parseSlug(request.slug);
+  const site = await resolveSite(request.siteDir, deps, 'brief');
+  const file = deps.relevamiento.file(site);
+  const [inputs, saved] = await Promise.all([
+    briefInputs(site, request.slug, request.subdomain, deps),
     deps.relevamiento.readBrief(site),
   ]);
-  const inputs: BriefInputs = {
-    profile,
-    business,
-    logo,
-    domain,
-    siteUrl: siteUrlOf(domain, slug, request.subdomain),
-  };
   const gaps = briefGaps(inputs);
   if (gaps.length > 0) return { ready: false, gaps, written: false, file };
-  await checkLogoCopies(site, logo, deps);
+  await checkLogoCopies(site, inputs.logo, deps);
   const brief = buildBrief(inputs);
   await deps.siteBrief.validate(site, { $schemaVersion: 1, brief });
   if (request.check) {

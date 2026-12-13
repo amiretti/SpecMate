@@ -89,7 +89,16 @@ export interface SiteBrief {
   validate(siteDir: string, relevamiento: unknown): Promise<void>;
 }
 
-export type StepName = 'inventory' | 'tokens' | 'profile' | 'sections' | 'logo' | 'references' | 'business' | 'domain';
+export type StepName =
+  | 'inventory'
+  | 'tokens'
+  | 'profile'
+  | 'sections'
+  | 'logo'
+  | 'references'
+  | 'business'
+  | 'domain'
+  | 'composition';
 
 /** The token contract of a client site, taken from the site's own `src/lib/tokens.ts` (US-16 plan decision 1). */
 export interface SiteContract {
@@ -124,4 +133,19 @@ export interface SiteBrand {
    * regular file. If anything fails the temp files already written are removed and nothing else changes.
    */
   stage(siteDir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<StagedBrand>;
+}
+
+/** The section library and composition.json of a client site (US-25 FR-001 to FR-003). */
+export interface SiteComposition {
+  /** Path of composition.json in `siteDir`, for messages. */
+  file(siteDir: string): string;
+  /** The variants in the site's src/sections/, by type: the names of its <type>/<Variant>.astro files. */
+  variants(siteDir: string): Promise<Record<string, string[]>>;
+  /**
+   * The section types with confirmed data in `relevamiento`, by the site's own parseRelevamiento and hasSection;
+   * throws a SpecmateError with the schema's message when the brief does not pass it.
+   */
+  typesWithData(siteDir: string, relevamiento: unknown): Promise<string[]>;
+  /** Replaces composition.json atomically; never writes through a link. */
+  write(siteDir: string, composition: unknown): Promise<void>;
 }
