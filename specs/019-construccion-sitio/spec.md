@@ -7,7 +7,7 @@ analisis: no requerido (mapa del estado actual en el Registro de la sesión; las
 depende_de: [US-23, US-24]
 revisa: developer (Harvi)
 zona_critica: sí — el esquema del brief y los controles de verify (project-guard §5), y archivos del cliente que entran al repo del sitio
-estimacion: ~1.2M tok · ~5 sesiones · ~2.500 líneas (código + tests + docs)
+estimacion: ~1,3M tok · ~5 sesiones · ~2.800 líneas (código + tests + docs; actualizada en el plan)
 ---
 
 # US-25 · Construcción del sitio desde el relevamiento
