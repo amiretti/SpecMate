@@ -1,5 +1,5 @@
 ---
-estado: aprobada
+estado: hecha
 ticket: https://github.com/amiretti/SpecMate/issues/104
 estimacion: ~600k tok · ~3 sesiones · ~1.800 líneas
 tests: node --test · `npm test` en templates/site (focal: `node --test test/<archivo>.test.mjs`); por variante: `npm run verify:section -- <tipo>/<Variante>`; controles: `npm run controls`
@@ -170,3 +170,4 @@ Suma el aviso de #112 ("US-24 tiene que sumar sus tipos a `hasSection`").
 - L11 — 2026-12-12 revisión de RDD (lente reliability): aprobada sin bloqueantes, acuse hecho. Avisos: el scrub de la Cinta sin test automático y la calibración del encoder en el test de S6 (`brief-photos`, de T1: queda como follow-up). Test nuevo `gallery-cinta` (Chromium, 360 y 1280 px, `reduce` y una sola foto): 4/4; con la Cinta anterior falla 3/4. Commit c8a862a. Revisión visual del developer sobre los 3 previews (literal): "mucho mejor! Avancemos!". S1 queda cumplida.
 - L12 — 2026-12-12 segunda revisión de RDD (test `gallery-cinta`): aprobada, acuse hecho. Se corrigió su aviso WARNING: con `reduce` y con una sola foto el test no scrolleaba (la página era más corta que el viewport) y "la tira nunca se mueve" era vacía. Ahora la galería va entre otras secciones y el test exige que `scrollY` cambie en cada paso: 4/4; con la guarda `no-preference` quitada de la Cinta, el caso `reduce` falla. Pendientes como sugerencias: la espera de un frame y `reduce` solo a 1280 px.
 - L13 — 2026-12-13 merge de `main` (#117) con conflicto en `brief-photos.test.mjs`: se conservaron los tests de los dos lados; suite de la plantilla 1061/1063 (0 fallos). Revisión de RDD sobre la rama contra el `main` nuevo: aprobada; aviso WARNING: con `scroll-behavior: smooth` de la plantilla, el `scrollTo` del test `gallery-cinta` podía medir a mitad del desplazamiento. No se reprodujo (Chromium headless lo resuelve antes del frame), pero el test ahora salta con `behavior: 'instant'` y exige estar a 1 px del paso antes de medir: 4/4.
+- L14 — 2026-12-13 cierre. PR #118 mergeado (`19327ef`). `npm test` sobre `main`: CLI 788 + 2 saltados (43 archivos), herramientas 83/83, plantilla 1061/1063 (0 fallos, 2 saltados de symlink, 530 s). Épica #22 tildada; #112 punto 3 resuelto; seguimiento en #119. Se destraba US-25 (#105).
