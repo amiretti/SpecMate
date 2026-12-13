@@ -56,8 +56,10 @@ monorepo.
   (`src/lib/ai-crawlers.ts`), con un ajuste por sitio para bloquearlos. Sin `llms.txt`.
 - **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
   `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
-  y se encuentra por su ruta, sin registro. La composición (lista de `"<tipo>/<Variante>"`) llega por `SITE_COMPOSITION`
-  hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
+  y se encuentra por su ruta, sin registro. La composición vive en `composition.json`, en la raíz del repo del sitio y versionada
+  (`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`; `reason` de 1 a 200 caracteres visibles; la escribe
+  `specmate compose`, US-25), y `SITE_COMPOSITION` la reemplaza en tests y variantes (también como lista de
+  `"<tipo>/<Variante>"`). Un archivo inválido rompe el build nombrando el archivo y el índice; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
   Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
   usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que

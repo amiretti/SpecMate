@@ -1,5 +1,5 @@
 // The section library's Vite plugin (US-20, ADR-0040 point 3): the virtual module `virtual:specmate/sections` imports the
-// variants of the composition in SITE_COMPOSITION, found by their path in src/sections/<type>/<Variant>.astro, with no
+// variants of the composition (composition.json or SITE_COMPOSITION, scripts/site-env.mjs), found by their path in src/sections/<type>/<Variant>.astro, with no
 // registry. A variant the composition names and that has no file fails the build naming it (src/lib/sections.ts).
 import { existsSync } from 'node:fs';
 import path from 'node:path';
