@@ -18,6 +18,7 @@ import {
   proposeChanges,
   removeFromComposition,
   requireData,
+  requireFiles,
   setVariant,
   type VariantChange,
   withBase,
@@ -121,6 +122,7 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
       );
       if (pending || request.target !== 'all') next = confirmChanges(step, request.target, by);
       requireData(effectiveComposition(next), hasData);
+      requireFiles(effectiveComposition(next), variants);
       break;
     }
   }
@@ -130,7 +132,17 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
     written = deps.siteComposition.file(site);
   }
   const saved = request.action !== 'show';
-  if (saved) await deps.relevamiento.writeStep(site, 'composition', next);
+  if (saved) {
+    try {
+      await deps.relevamiento.writeStep(site, 'composition', next);
+    } catch (error) {
+      if (written === undefined) throw error;
+      // The build already reads the new composition.json: say so, and how to bring the step in line with it.
+      throw new SpecmateError(
+        `${written} was written, but steps.composition could not be saved (${(error as Error).message}): run specmate compose confirm again`,
+      );
+    }
+  }
   return {
     entries: effectiveComposition(next),
     proposed: next.changes.filter((c) => c.state === 'found'),

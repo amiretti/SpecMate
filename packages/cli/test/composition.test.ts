@@ -17,6 +17,7 @@ import {
   proposeChanges,
   removeFromComposition,
   requireData,
+  requireFiles,
   setVariant,
   withBase,
 } from '../src/domain/composition.ts';
@@ -41,6 +42,7 @@ const AVAILABLE = {
   hours: ['Clasica', 'Franja', 'Tarjetas'],
   location: ['Clasica', 'Lateral', 'Panel'],
   contact: ['Banda', 'Clasica', 'Filas'],
+  testimonials: ['Clasica', 'Destacado', 'Tarjetas'],
 };
 const BY = 'Harvi, specmate compose confirm, 2026-12-13';
 const keys = (step: CompositionStep) => effectiveComposition(step).map((e) => `${e.type}/${e.variant}`);
@@ -239,6 +241,15 @@ describe('the composition file and its checks (FR-002, FR-003, AC-2)', () => {
         { key: 'contact/Banda', reason: 'objetivo: presupuesto' },
       ],
     });
+  });
+
+  it('every variant must have its file in the site library, base variants included', () => {
+    const entries = effectiveComposition(started());
+    expect(() => requireFiles(entries, AVAILABLE)).not.toThrow();
+    const { hero: _, ...noHero } = AVAILABLE;
+    expect(() => requireFiles(entries, noHero)).toThrow(
+      'compose: "hero/Centrada" has no file src/sections/hero/Centrada.astro: add it to the site or set another variant',
+    );
   });
 
   it('a section without confirmed data fails naming it, and a repeated type too', () => {

@@ -220,6 +220,54 @@ describe('an adjustment changes only the composition (ADR-0032 point 5, AC-3)', 
   });
 });
 
+describe('confirm, one type or all (contracts/cli.md)', () => {
+  const change = (type: string, variant: string) => JSON.stringify({ changes: [{ type, variant, reason: 'r' }] });
+
+  it('confirm <type> confirms only that type; with nothing pending for it, it fails naming it and writes nothing', async () => {
+    await setup();
+    expect(compose(['propose'], change('hours', 'Franja')).status).toBe(0);
+    const before = await fx.raw();
+    const none = compose(['confirm', 'location']);
+    expect(none.status).toBe(1);
+    expect(none.err).toContain('no proposed change for "location"');
+    expect(await fx.raw()).toBe(before);
+    expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+    const res = compose(['confirm', 'hours']);
+    expect(res.status, res.err).toBe(0);
+    expect((await compositionJson()).sections.map((s: { key: string }) => s.key)).toContain('hours/Franja');
+  });
+
+  it('a variant of the table missing from the site library fails naming it, and nothing is written', async () => {
+    await setup();
+    const { rm } = await import('node:fs/promises');
+    await rm(path.join(fx.site, 'src', 'sections', 'hero', 'Centrada.astro'));
+    const before = await fx.raw();
+    const res = compose(['confirm']);
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('"hero/Centrada" has no file src/sections/hero/Centrada.astro');
+    expect(await fx.raw()).toBe(before);
+    expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+  });
+
+  it.skipIf(process.platform !== 'win32')(
+    'when the step cannot be saved after composition.json was replaced, the message says so',
+    async () => {
+      await setup();
+      const { chmod } = await import('node:fs/promises');
+      const file = path.join(fx.site, 'relevamiento.json');
+      await chmod(file, 0o444);
+      try {
+        const res = compose(['confirm']);
+        expect(res.status).toBe(1);
+        expect(res.err).toContain('composition.json was written, but steps.composition could not be saved');
+        expect(res.err).toContain('run specmate compose confirm again');
+      } finally {
+        await chmod(file, 0o644);
+      }
+    },
+  );
+});
+
 describe('what compose says and needs', () => {
   it('a site without a section library fails naming it', async () => {
     await setup();

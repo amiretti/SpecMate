@@ -132,6 +132,20 @@ su test, visto en rojo antes del arreglo:
   imposible: exit 1.
 - **Resultado:** CLI 827 pass, 2 skip; plantilla, composición 15/15 y `sections*` 46/46; lint y `astro check` limpios.
 
+### Observaciones de la tercera revisión nativa (corregidas, 2026-12-13)
+
+El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
+
+- **Variantes de la tabla:** `confirm` verifica que todas las variantes, las de la tabla incluidas, tengan archivo en
+  la biblioteca del sitio (`requireFiles`). Sin eso, falla nombrándola y no escribe nada.
+- **Guardado del paso que falla:** si falla después de reemplazar `composition.json`, el error lo dice y pide volver a
+  correr `confirm`. Test con `relevamiento.json` de solo lectura; corre solo en Windows.
+- **`confirm <tipo>` como proceso:** confirma solo ese tipo, y sin nada pendiente falla nombrándolo.
+- **Queda para otra historia:** un sitio anterior a este cambio no lee `composition.json`, y para avisarlo hay que
+  detectar la versión de la plantilla del sitio.
+- **Resultado:** rojo 3 (el de `confirm <tipo>` ya pasaba: era cobertura). Verde: composición 43/43; CLI 831 pass,
+  2 skip; `npm run coverage` con exit 0; lint limpio.
+
 ## Fase 3 · US2 (P1): contenido propuesto por los agentes, con fuente (zona crítica)
 
 - [ ] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,

@@ -250,6 +250,18 @@ export function requireData(entries: readonly CompositionEntry[], hasData: (type
   }
 }
 
+/**
+ * Before writing: every variant, the base ones of the table included, must have its file in the site's library, or the
+ * build would fail on a composition that `confirm` reported as written.
+ */
+export function requireFiles(entries: readonly CompositionEntry[], available: AvailableVariants): void {
+  for (const entry of entries)
+    if (!(available[entry.type] ?? []).includes(entry.variant))
+      throw fail(
+        `${JSON.stringify(keyOf(entry))} has no file ${variantFile(entry.type, entry.variant)}: add it to the site or set another variant`,
+      );
+}
+
 /** The content of composition.json (data-model.md). */
 export const compositionFile = (entries: readonly CompositionEntry[]) => ({
   $schemaVersion: 1 as const,
