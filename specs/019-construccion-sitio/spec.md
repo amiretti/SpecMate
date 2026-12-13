@@ -1,7 +1,7 @@
 ---
 id: US-25
 titulo: Construir el sitio de un cliente desde su relevamiento y una composición
-estado: borrador
+estado: aprobada
 origen: https://github.com/amiretti/SpecMate/issues/105
 analisis: no requerido (mapa del estado actual en el Registro de la sesión; las reglas salen de ADR-0032, ADR-0040 y ADR-0041)
 depende_de: [US-23, US-24]
@@ -163,9 +163,9 @@ Harvi lo cambie; no se resincroniza solo).
 - **Quién elige las variantes (FR-001)** · decidido por el developer el 2026-12-13: la
   tabla por rubro y objetivo da la base y el agente solo ajusta variantes según el
   material, con motivo (opción C, sobre A "tabla fija" y B "agente").
-- **El tamaño:** son cuatro historias (composición, contenido, sección a medida y los tres
-  rubros). Se puede partir en dos: composición y sección a medida (US1 + US3), y contenido
-  con los tres rubros (US2 + US4), que cierra la épica · lo decide el developer en el gate.
+- **El tamaño:** decidido por el developer en el gate (2026-12-13): "sí, aprobala como una
+  sola historia". Se entrega en PRs encadenados por bloque: composición (US1), contenido
+  (US2), sección a medida (US3) y los tres rubros (US4).
 - **Zona crítica:** FR-006 hace entrar archivos del cliente al repo del sitio y FR-007
   cambia el brief: revisión de `security` antes del merge.
 - **#112** (la ruta de `SITE_COMPOSITION`) queda resuelto o cambia de forma si el build
