@@ -7,7 +7,7 @@
 // The ids of a section belong to its type (SECTION_IDS), so a type appears once per composition.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Site } from './site.ts';
+import { COMPONENT_NAME, type Site } from './site.ts';
 
 /** The section types: the ids of the relevamiento's section step (packages/cli/src/domain/sections.ts). */
 export const SECTION_TYPES = [
@@ -26,7 +26,7 @@ export const SECTION_TYPES = [
 export type SectionType = (typeof SECTION_TYPES)[number];
 
 /** A variant name: a component name, a capital and then letters or digits. */
-export const VARIANT_NAME = /^[A-Z][A-Za-z0-9]*$/;
+export const VARIANT_NAME = COMPONENT_NAME;
 
 export interface Entry {
   key: string;

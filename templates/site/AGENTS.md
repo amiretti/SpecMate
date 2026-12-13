@@ -26,7 +26,8 @@ monorepo.
   rubro, como una matrícula: `{label, value}`, como texto en el pie; US-19), `sections`
   (contenido libre: texto o lista), `team`, `gallery`, `prices` y `testimonials` (US-22: listas con el patrón de la
   FAQ; el autor de un testimonio se guarda `{ given, family? }` y el sitio recibe solo "Marta G."; un testimonio cuya
-  `source` nombra Google, Maps u otra plataforma de reseñas rompe el build) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
+  `source` nombra Google, Maps u otra plataforma de reseñas rompe el build), `custom` (US-25: el contenido de cada
+  sección a medida por su nombre de componente, `{ title, text | items }` con los topes de una sección libre) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
   El logo se lee de la ruta validada y se procesa con `sharp` directamente (`src/lib/logo.ts`), no con
   `astro:assets`, para que solo el archivo confirmado llegue a `dist/` (`src/pages/brand/[file].ts`): todo logo,
   SVG incluido, pasa a AVIF y WebP al doble del alto del header y el original no se publica. El SVG viene del

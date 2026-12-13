@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T002.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T003.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -45,7 +45,7 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
     `composition: must be a list…` a `composition.json: unknown key "…"`. El test de `sections.test.mjs` cubre las
     dos formas.
   - **Claves `a-medida/`:** quedan para T008; por ahora `custom` sobre una variante de la biblioteca falla.
-- [ ] T002 `brief.custom` en el esquema (**commit propio**, zona crítica: esquema del brief). La forma es
+- [x] T002 `brief.custom` en el esquema (**commit propio**, zona crítica: esquema del brief). La forma es
   "`{ [Nombre]: { title, text | items, source, confirmedBy } }`, con los topes de `TEXT_LIMITS` de una sección libre",
   y "lo sin confirmar no se publica". Sin `source`, con una clave de más o con un tope pasado, falla nombrando la ruta,
   con un caso por campo. `team`, `gallery`, `prices` y `testimonials` no cambian de forma (un test lo fija). El cruce
@@ -53,6 +53,13 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   Rutas: `templates/site/src/lib/site.ts`, `templates/site/test/brief-custom.test.mjs` · cierra: AC-7 (custom; FR-007) ·
   nivel: máximo · est: 60k · 90 min · verifica: `node --test templates/site/test/brief-custom.test.mjs` y
   `node --test templates/site/test/brief-lists.test.mjs`
+  · **hecha**:
+  - Rojo 15/15, verde 15/15.
+  - `brief-lists`, `brief-image`, `brief-limits`, `site` y `brief-photos`: 284 pass, 2 skip, 0 fail.
+  - CLI 788 pass, 2 skip; Biome limpio y `astro check` sin errores.
+  - Una clave de `custom` tiene que ser un nombre de componente (`COMPONENT_NAME`, el mismo patrón de una variante).
+  - **Hallazgo:** importar `sections.ts` desde `site.ts` rompía 5 tests del CLI, porque el CLI carga `site.ts` solo.
+    El patrón quedó definido en `site.ts` y `sections.ts` lo importa de ahí.
 
 ## Fase 2 · US1 (P1): componer el sitio desde el relevamiento
 

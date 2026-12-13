@@ -44,6 +44,15 @@ export interface Contact {
 
 export type Section = { id: string; title: string; body: string } | { id: string; title: string; items: string[] };
 
+/**
+ * A component name, a capital and then letters or digits: a section variant and the name of an a-medida section. It
+ * lives here, not in sections.ts, because the CLI loads this module alone to validate a brief (node-site-brief.ts).
+ */
+export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
+
+/** The content of an a-medida section (US-25 FR-008): a title and a text or a list, as a free section. */
+export type CustomContent = { title: string; text: string } | { title: string; items: string[] };
+
 /** A photo of the brief: a repo-relative file directly in src/assets/photos/ (src/lib/photos.ts publishes it). */
 export interface Photo {
   file: string;
@@ -107,6 +116,8 @@ export interface Site {
   gallery: GalleryItem[];
   prices: Price[];
   testimonials: Testimonial[];
+  /** The confirmed content of each a-medida section, by its component name (US-25 FR-008, brief.custom). */
+  custom: Record<string, CustomContent>;
   logo?: Logo;
   image: { alt: string };
   /** Third-party origins a page may request (ADR-0030), each with its reason; checked by `check:origins`. */
@@ -462,6 +473,40 @@ function parseSections(brief: Rec): Section[] {
   });
 }
 
+/**
+ * brief.custom (US-25 FR-007, FR-008): { [Nombre]: { title, text | items, source, confirmedBy } }, keyed by the component
+ * name of an a-medida section, with the limits of a free section. The form is checked always; only a confirmed entry is
+ * returned. That the name is a section of the composition is checked by the build.
+ */
+function parseCustom(brief: Rec): Record<string, CustomContent> {
+  const raw = field(brief, 'custom');
+  if (raw === undefined) return {};
+  const custom = record(raw, 'brief.custom');
+  const entries = Object.keys(custom).flatMap((name): [string, CustomContent][] => {
+    const at = `brief.custom.${name}`;
+    if (!COMPONENT_NAME.test(name)) fail(at, 'must be a component name: a capital, then letters or digits');
+    const item = strict(field(custom, name), at, ['title', 'text', 'items', ...SOURCED]);
+    const ok = confirmed(item, at);
+    const title = text(item, 'title', `${at}.title`, TEXT_LIMITS.sectionTitle);
+    const hasText = field(item, 'text') !== undefined;
+    if (hasText === (field(item, 'items') !== undefined))
+      fail(at, 'needs either text (a text) or items (a list), not both');
+    let content: CustomContent;
+    if (hasText) content = { title, text: text(item, 'text', `${at}.text`, TEXT_LIMITS.sectionBody) };
+    else {
+      const entries = list(item, 'items', `${at}.items`);
+      if (entries.length === 0) fail(`${at}.items`, 'must list at least one item');
+      const items = entries.map((_, j) =>
+        text(entries as unknown as Rec, String(j), `${at}.items[${j}]`, TEXT_LIMITS.sectionItem),
+      );
+      content = { title, items };
+    }
+    return ok ? [[name, content]] : [];
+  });
+  // fromEntries defines own data properties, so no name can reach a prototype.
+  return Object.fromEntries(entries);
+}
+
 /** A repo-relative image directly in `folder.dir`, in one of its formats; never outside the repo nor the folder. */
 function assetPath(item: Rec, key: string, at: string, root: string, folder: AssetFolder): string {
   const value = text(item, key, at);
@@ -530,6 +575,7 @@ const BRIEF_KEYS = [
   'gallery',
   'prices',
   'testimonials',
+  'custom',
   'logo',
   'image',
   'allowedOrigins',
@@ -692,6 +738,7 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     gallery,
     prices,
     testimonials,
+    custom: parseCustom(brief),
     image: { alt },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
