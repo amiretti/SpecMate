@@ -1,6 +1,6 @@
 # Plan de implementación: US-25, construcción del sitio desde el relevamiento
 
-**Rama**: `105-construccion-sitio` | **Fecha**: 2026-12-13 | **Spec**: [spec.md](./spec.md) (aprobada 2026-12-13) | **Plan**: borrador
+**Rama**: `105-construccion-sitio` | **Fecha**: 2026-12-13 | **Spec**: [spec.md](./spec.md) (aprobada 2026-12-13) | **Plan**: aprobado (2026-12-13, developer: "sí, aprobado")
 **Artefactos**: este plan · [data-model.md](./data-model.md) (archivo de composición, pasos nuevos, `brief.custom`) ·
 [contracts/cli.md](./contracts/cli.md) (comandos y propuestas por stdin) · [quickstart.md](./quickstart.md) (zona
 crítica y AC-11 manual). Sin `research.md`: no hay librería ni enfoque que elegir; se repiten mecanismos que ya existen.
