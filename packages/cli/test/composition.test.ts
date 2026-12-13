@@ -327,5 +327,41 @@ describe('steps.composition as saved', () => {
     expect(() => parseCompositionStep({ version: 1, base: [], changes: [], order: ['nope'] })).toThrow(
       'steps.composition.order[0]',
     );
+    const step = (extra: Record<string, unknown>) => ({ version: 1, base: [], changes: [], ...extra });
+    const change = { type: 'hero', variant: 'Banda', reason: 'r', state: 'found' };
+    for (const [given, message] of [
+      [step({ base: {} }), 'steps.composition.base must be a list'],
+      [step({ changes: {} }), 'steps.composition.changes must be a list'],
+      [step({ order: 'hero' }), 'steps.composition.order must be a list'],
+      [step({ base: ['hero/Clasica'] }), 'steps.composition.base[0] must be an object'],
+      [step({ base: [{ key: 'hero/Clasica', reason: '' }] }), 'steps.composition.base[0].reason must be text'],
+      [step({ base: [{ key: 'heroe/Clasica', reason: 'r' }] }), 'steps.composition.base[0].key'],
+      [step({ changes: ['hero'] }), 'steps.composition.changes[0] must be an object'],
+      [step({ changes: [{ ...change, at: 'x' }] }), 'steps.composition.changes[0].at is not a known key'],
+      [
+        step({ changes: [{ ...change, variant: 'banda' }] }),
+        'steps.composition.changes[0].variant must be a component name',
+      ],
+      [step({ changes: [{ ...change, type: 'heroe' }] }), 'steps.composition.changes[0].type must be one of'],
+      [step({ changes: [{ ...change, by: '' }] }), 'steps.composition.changes[0].by must be text'],
+    ] as const)
+      expect(() => parseCompositionStep(given), message).toThrow(message);
+  });
+
+  it('a saved order naming a type the base lacks is skipped, not rendered', () => {
+    const saved = parseCompositionStep({
+      version: 1,
+      base: [{ key: 'hero/Clasica', reason: 'variante base' }],
+      changes: [],
+      order: ['contact', 'hero'],
+    });
+    expect(keys(saved)).toEqual(['hero/Clasica']);
+  });
+
+  it('a type with no folder of variants has none to set', () => {
+    const { hours: _, ...withoutHours } = AVAILABLE;
+    expect(() => setVariant(started(), 'hours', 'Franja', withoutHours, BY)).toThrow(
+      'compose: variant "Franja" has no file src/sections/hours/Franja.astro',
+    );
   });
 });

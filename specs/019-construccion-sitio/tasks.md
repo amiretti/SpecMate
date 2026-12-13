@@ -81,8 +81,10 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   - Rojo: el módulo no existía. Verde 23/23, con `architecture` 30/30; lint limpio.
   - `remove` se guarda como un `order` más corto, sin un campo nuevo en `steps.composition`.
   - Si cambian las secciones de la base, se descartan el orden y los cambios de un tipo que salió.
-  - **Pendiente:** el 100 % de ramas no está medido. El repo no tiene herramienta de cobertura
-    (`@vitest/coverage-v8` sería una dependencia nueva) y queda para decidir con el developer.
+  - **Cobertura:** el developer aprobó sumar `@vitest/coverage-v8@5.1.0` (MIT; entran 12 paquetes, todos MIT;
+    `npm audit --omit=dev` sin vulnerabilidades) y el script `npm run coverage -w @specmate/cli`.
+  - La primera medición dio 90,62 % de ramas. Con 3 tests más de `parseCompositionStep`, `composition.ts` llegó al
+    100 % (126/126 ramas).
 - [x] T004 [US1] Comando `specmate compose <slug> [propose | set | order | remove | confirm]`, según
   `contracts/cli.md`.
   - **Estado:** sin subcomando muestra la base, los cambios propuestos y confirmados, y el motivo de cada sección.

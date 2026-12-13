@@ -284,7 +284,7 @@ export function parseCompositionStep(saved: unknown): CompositionStep {
     if (!isRecord(raw)) throw bad(at, 'must be an object');
     const key = text(raw.key, `${at}.key`);
     const match = KEY.exec(key);
-    if (match === null || !isSectionType(match[1] ?? '')) throw bad(`${at}.key`, 'must be "<type>/<Variant>"');
+    if (match === null || !isSectionType(String(match[1]))) throw bad(`${at}.key`, 'must be "<type>/<Variant>"');
     return { key, reason: text(raw.reason, `${at}.reason`) };
   });
   const changes = saved.changes.map((raw: unknown, i: number): VariantChange => {
