@@ -64,8 +64,14 @@ describe('gallery/Cinta pins the section and scrubs the strip with the page scro
       for (const step of STEPS) {
         const y =
           height > HEIGHT ? top + step * (height - HEIGHT) : Math.max(0, top - HEIGHT / 4) + (step * HEIGHT) / 2;
-        await page.evaluate((to) => window.scrollTo(0, to), y);
+        await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
         await page.waitForFunction(() => new Promise((resolve) => requestAnimationFrame(() => resolve(true))));
+        // The template scrolls smoothly with no preference against motion, so the jump is instant and checked.
+        const at = await page.evaluate(
+          (to) => Math.abs(window.scrollY - Math.min(to, document.documentElement.scrollHeight - window.innerHeight)),
+          y,
+        );
+        assert.ok(at <= 1, `the page reached step ${step} before measuring (${at} px away)`);
         rows.push(
           await page.evaluate(() => {
             const strip = document.querySelector('#galeria .strip');
