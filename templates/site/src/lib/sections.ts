@@ -133,6 +133,21 @@ export const REASON_MAX = 200;
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
 const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
 
+/**
+ * Control, bidi and invisible characters: the same set the CLI refuses in a reason (packages/cli/src/domain/
+ * text-safety.ts), so a hand-edited composition.json cannot carry what `specmate compose` would reject.
+ */
+const isHidden = (code: number): boolean =>
+  code < 0x20 ||
+  (code >= 0x7f && code <= 0x9f) ||
+  code === 0x061c ||
+  (code >= 0x200b && code <= 0x200f) ||
+  (code >= 0x2028 && code <= 0x202e) ||
+  code === 0x2060 ||
+  (code >= 0x2066 && code <= 0x2069) ||
+  code === 0xfeff;
+const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
+
 const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
 const FILE_KEYS = new Set(['$schemaVersion', 'sections']);
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -178,6 +193,8 @@ function parseCompositionFile(value: Record<string, unknown>, name: string): Ent
     const length = visibleLength(entry.reason);
     if (length < 1 || length > REASON_MAX)
       throw new Error(`${at}.reason has ${length} visible characters (from 1 to ${REASON_MAX})`);
+    if (!entry.reason.isWellFormed() || hasHidden(entry.reason))
+      throw new Error(`${at}.reason has a control, bidi or invisible character`);
     // custom marks an a-medida section (US-25 FR-008), whose keys arrive with T008: on a library variant it is wrong.
     if ('custom' in entry)
       throw new Error(`${at}.custom: ${JSON.stringify(parsed.key)} is a library variant, not "a-medida/<Nombre>"`);

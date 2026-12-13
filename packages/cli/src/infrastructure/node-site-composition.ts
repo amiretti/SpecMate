@@ -3,6 +3,7 @@
 // src/lib/sections.ts (as node-site-brief.ts loads the schema), and composition.json is replaced atomically, never
 // through a link. The site repo is Harvi's, reviewed by `security`.
 import { randomBytes } from 'node:crypto';
+import type { Dirent } from 'node:fs';
 import { lstat, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +27,15 @@ export const nodeSiteComposition: SiteComposition = {
   async variants(siteDir) {
     const dir = path.join(siteDir, 'src', 'sections');
     const result: Record<string, string[]> = {};
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
+    let entries: Dirent[];
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      throw new SpecmateError(
+        `the site has no section library in ${dir} (${(error as NodeJS.ErrnoException).code ?? (error as Error).message}): update it from templates/site`,
+      );
+    }
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       result[entry.name] = (await readdir(path.join(dir, entry.name), { withFileTypes: true }))
         .filter((file) => file.isFile())

@@ -189,6 +189,20 @@ describe('an adjustment changes only the composition (ADR-0032 point 5, AC-3)', 
     expect(changed.sort()).toEqual(['composition.json', 'relevamiento.json']);
   });
 
+  it('confirm is all or nothing: when composition.json cannot be written, the step is not saved either', async () => {
+    await setup();
+    expect(
+      compose(['propose'], JSON.stringify({ changes: [{ type: 'hours', variant: 'Franja', reason: 'r' }] })).status,
+    ).toBe(0);
+    await mkdir(path.join(fx.site, 'composition.json'));
+    const before = await fx.raw();
+    const res = compose(['confirm']);
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('composition.json is not a regular file');
+    expect(await fx.raw()).toBe(before);
+    expect((await fx.step('composition')).changes[0].state).toBe('found');
+  });
+
   it('a composition.json that is a link is not written through', async () => {
     await setup();
     const target = path.join(fx.work, 'outside.json');
@@ -203,5 +217,38 @@ describe('an adjustment changes only the composition (ADR-0032 point 5, AC-3)', 
     expect(res.status).toBe(1);
     expect(res.err).toContain('composition.json');
     expect(await readFile(target, 'utf8')).toBe('{}');
+  });
+});
+
+describe('what compose says and needs', () => {
+  it('a site without a section library fails naming it', async () => {
+    await setup();
+    const { rm } = await import('node:fs/promises');
+    await rm(path.join(fx.site, 'src', 'sections'), { recursive: true });
+    const res = compose();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('has no section library');
+    expect(res.err).toContain(path.join('src', 'sections'));
+  });
+
+  it('when the sections changed, showing announces what the next change drops, and the next change does it', async () => {
+    await setup();
+    expect(compose(['remove', 'about']).status).toBe(0);
+    const json = await fx.json();
+    (json.steps.sections as { sections: { type: string }[] }).sections = TYPES.filter((t) => t !== 'location').map(
+      section,
+    );
+    await writeFile(path.join(fx.site, 'relevamiento.json'), `${JSON.stringify(json, null, 2)}\n`);
+    const before = await fx.raw();
+    const shown = compose();
+    expect(shown.status, shown.err).toBe(0);
+    expect(shown.out).toContain('the next change drops the saved order');
+    expect(shown.out).not.toContain('were dropped');
+    expect(await fx.raw()).toBe(before);
+    const changed = compose(['set', 'hours', 'Franja']);
+    expect(changed.status, changed.err).toBe(0);
+    expect(changed.out).toContain('were dropped');
+    expect((await fx.step('composition')).order).toBeUndefined();
+    expect(compose().out).not.toContain('the next change drops');
   });
 });

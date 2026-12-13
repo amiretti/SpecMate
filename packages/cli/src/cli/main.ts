@@ -486,7 +486,11 @@ function formatCompose(result: ComposeResult): string {
       ? [`Missing (confirmed in step 6, no confirmed data in the brief): ${result.missing.join(', ')}`]
       : []),
     ...(result.reset
-      ? ['The sections changed since the last time: the order and the changes of a section that left were dropped.']
+      ? [
+          result.saved
+            ? 'The sections changed since the last time: the order and the changes of a section that left were dropped.'
+            : 'The sections changed since the last time: the next change drops the saved order and the changes of a section that left.',
+        ]
       : []),
     ...(result.saved ? [`Saved in ${result.file}`] : []),
     ...(result.written ? [`Written: ${result.written}`] : []),

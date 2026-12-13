@@ -83,6 +83,19 @@ describe('the composition file form (data-model.md)', () => {
     assert.equal(parseComposition(file([{ key: 'hero/Clasica', reason: ` ${'a'.repeat(200)} ` }])).length, 1);
   });
 
+  it('a reason with a control, bidi or invisible character fails, as the CLI refuses it', () => {
+    for (const code of [0x0a, 0x7f, 0x061c, 0x200b, 0x200e, 0x202e, 0x2028, 0x2060, 0x2066, 0xfeff])
+      reject(
+        file([{ key: 'hero/Clasica', reason: `a${String.fromCharCode(code)}b` }]),
+        'composition.json: sections[0].reason has a control, bidi or invisible character',
+      );
+    reject(
+      file([{ key: 'hero/Clasica', reason: `a${String.fromCharCode(0xd800)}b` }]),
+      'composition.json: sections[0].reason has a control, bidi or invisible character',
+    );
+    assert.equal(parseComposition(file([{ key: 'hero/Clasica', reason: 'ñandú, café y 👍' }])).length, 1);
+  });
+
   it('custom is only for an a-medida section: on a library type it fails naming it', () => {
     reject(
       file([{ key: 'hero/Clasica', reason: 'r', custom: true }]),
@@ -125,12 +138,8 @@ describe('the build reads composition.json at the site root (FR-002, AC-1, AC-3)
     const built = build('file');
     assert.equal(built.status, 0, built.output);
     const ids = mainIds(await readFile(path.join(copy, 'out-file', 'index.html'), 'utf8'));
-    assert.deepEqual(
-      ids,
-      ['contacto', 'nosotros'].filter((id) => ids.includes(id)),
-    );
-    assert.ok(ids.indexOf('contacto') < ids.indexOf('nosotros'), ids.join(', '));
-    assert.ok(!ids.includes('horarios'), 'a section left out of the file is not rendered');
+    // The hero is the h1, not a <section id>: the page holds exactly these two, in the file's order.
+    assert.deepEqual(ids, ['contacto', 'nosotros']);
   });
 
   it('changing only the file changes the page (AC-3)', async () => {
@@ -143,8 +152,10 @@ describe('the build reads composition.json at the site root (FR-002, AC-1, AC-3)
     );
     const built = build('reordered');
     assert.equal(built.status, 0, built.output);
-    const ids = mainIds(await readFile(path.join(copy, 'out-reordered', 'index.html'), 'utf8'));
-    assert.ok(ids.indexOf('nosotros') < ids.indexOf('contacto'), ids.join(', '));
+    assert.deepEqual(mainIds(await readFile(path.join(copy, 'out-reordered', 'index.html'), 'utf8')), [
+      'nosotros',
+      'contacto',
+    ]);
   });
 
   it('an invalid file fails the build naming composition.json and the index', async () => {
@@ -158,7 +169,6 @@ describe('the build reads composition.json at the site root (FR-002, AC-1, AC-3)
     await write(file([{ key: 'hero/Clasica', reason: '' }]));
     const built = build('override', ['hero/Clasica', 'contact/Clasica']);
     assert.equal(built.status, 0, built.output);
-    const ids = mainIds(await readFile(path.join(copy, 'out-override', 'index.html'), 'utf8'));
-    assert.ok(ids.includes('contacto') && !ids.includes('nosotros'), ids.join(', '));
+    assert.deepEqual(mainIds(await readFile(path.join(copy, 'out-override', 'index.html'), 'utf8')), ['contacto']);
   });
 });

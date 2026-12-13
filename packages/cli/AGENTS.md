@@ -104,4 +104,4 @@ publicación. Comandos previstos:
 `npm test -w @specmate/cli` (unit, arquitectura e integración; segundos) ·
 `npm run test:e2e -w @specmate/cli` (crea un repo y corre `npm ci`, build y los tests de la
 plantilla dentro; ~8 min, necesita red y los navegadores de Playwright) ·
-`npm run lint -w @specmate/cli` · `npm run coverage -w @specmate/cli` (la suite con cobertura v8, en texto; mide el 100 % de ramas que piden las zonas críticas).
+`npm run lint -w @specmate/cli` · `npm run coverage -w @specmate/cli` (la suite con cobertura v8; falla si un módulo de zona crítica de `vitest.config.ts` baja del 100 % de ramas).

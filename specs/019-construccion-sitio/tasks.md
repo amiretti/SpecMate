@@ -116,6 +116,22 @@ PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
   - Solo `confirm` escribe `composition.json`; `set`, `order` y `remove` guardan el paso (quickstart §3).
   - AC-1 con el build real queda cubierto por T001 (plantilla) y por el e2e de T011.
 
+### Observaciones de las revisiones nativas del PR 1 (corregidas, 2026-12-13)
+
+El developer pidió corregirlas y sumarlas al PR ("corregí esas observaciones y agregalas al pr tmb"). Cada una lleva
+su test, visto en rojo antes del arreglo:
+
+- **`confirm` todo o nada:** escribe `composition.json` antes de guardar el paso. Si no puede escribirlo,
+  `relevamiento.json` no cambia (test con `composition.json` como carpeta).
+- **Sin `src/sections/`:** `SpecmateError` que nombra la carpeta, en vez del ENOENT crudo.
+- **Mostrar tras un cambio de secciones:** sin subcomando, `compose` anuncia lo que la próxima escritura descarta,
+  sin decir que ya se descartó.
+- **Test de orden de T001:** compara contra la lista exacta de ids.
+- **Caracteres ocultos en el motivo:** la plantilla rechaza control, bidi e invisibles en `reason`, como el CLI.
+- **Umbral de cobertura:** `npm run coverage` falla si `composition.ts` baja del 100 %. Se probó con un umbral
+  imposible: exit 1.
+- **Resultado:** CLI 827 pass, 2 skip; plantilla, composición 15/15 y `sections*` 46/46; lint y `astro check` limpios.
+
 ## Fase 3 · US2 (P1): contenido propuesto por los agentes, con fuente (zona crítica)
 
 - [ ] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,

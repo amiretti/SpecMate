@@ -58,7 +58,7 @@ monorepo.
 - **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
   `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
   y se encuentra por su ruta, sin registro. La composición vive en `composition.json`, en la raíz del repo del sitio y versionada
-  (`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`; `reason` de 1 a 200 caracteres visibles; la escribe
+  (`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`; `reason` de 1 a 200 caracteres visibles, sin caracteres de control, bidi ni invisibles, como pide el CLI; la escribe
   `specmate compose`, US-25), y `SITE_COMPOSITION` la reemplaza en tests y variantes (también como lista de
   `"<tipo>/<Variante>"`). Un archivo inválido rompe el build nombrando el archivo y el índice; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.

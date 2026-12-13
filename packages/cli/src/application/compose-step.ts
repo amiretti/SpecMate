@@ -40,7 +40,10 @@ export interface ComposeResult {
   proposed: VariantChange[];
   /** Confirmed sections left out for lack of confirmed data. */
   missing: SectionType[];
-  /** The sections of the base changed: the order and the changes of a section that left were dropped. */
+  /**
+   * The sections of the base changed: the order and the changes of a section that left are dropped. When `saved` is
+   * false (show) nothing was dropped yet: the next command that saves does it.
+   */
   reset: boolean;
   /** relevamiento.json, and composition.json when it was written. */
   file: string;
@@ -121,12 +124,13 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
       break;
     }
   }
-  const saved = request.action !== 'show';
-  if (saved) await deps.relevamiento.writeStep(site, 'composition', next);
+  // composition.json first: when it cannot be written, the step is not saved either, so confirm is all or nothing.
   if (request.action === 'confirm') {
     await deps.siteComposition.write(site, compositionFile(effectiveComposition(next)));
     written = deps.siteComposition.file(site);
   }
+  const saved = request.action !== 'show';
+  if (saved) await deps.relevamiento.writeStep(site, 'composition', next);
   return {
     entries: effectiveComposition(next),
     proposed: next.changes.filter((c) => c.state === 'found'),
