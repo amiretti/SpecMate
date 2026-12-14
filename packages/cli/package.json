@@ -13,11 +13,13 @@
     "build": "tsc -p . && esbuild src/cli/index.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/index.js --banner:js=\"#!/usr/bin/env node\"",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "lint": "biome check . && tsc -p ."
+    "lint": "biome check . && tsc -p .",
+    "coverage": "vitest run --coverage.enabled --coverage.reporter=text"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@types/node": "24.19.2",
+    "@vitest/coverage-v8": "5.1.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "5.1.0"

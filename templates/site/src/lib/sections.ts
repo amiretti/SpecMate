@@ -1,10 +1,13 @@
 // The section library (US-20, ADR-0040 point 3): a variant is src/sections/<type>/<Variant>.astro and is found by its
-// path, with no registry. A composition is the ordered list of variants a page renders, as "<type>/<Variant>"; until
-// the option files of E3 exist it comes from the JSON file named by SITE_COMPOSITION (scripts/site-env.mjs); without
-// one it is DEFAULT_COMPOSITION (US-23 S4). A composition that names a variant without a file fails the build naming it.
+// path, with no registry. A composition is the ordered list of variants a page renders, as "<type>/<Variant>". It
+// comes from composition.json at the root of the site repo (US-25 FR-002), written by `specmate compose` as
+// { "$schemaVersion": 1, "sections": [{ key, reason, custom? }] }; SITE_COMPOSITION overrides it with another file,
+// which may also be a bare list of keys (tests and variants; scripts/site-env.mjs). Without either it is
+// DEFAULT_COMPOSITION (US-23 S4). A composition that names a variant without a file fails the build naming it.
 // The ids of a section belong to its type (SECTION_IDS), so a type appears once per composition.
 import { readFileSync } from 'node:fs';
-import type { Site } from './site.ts';
+import path from 'node:path';
+import { COMPONENT_NAME, type Site } from './site.ts';
 
 /** The section types: the ids of the relevamiento's section step (packages/cli/src/domain/sections.ts). */
 export const SECTION_TYPES = [
@@ -23,7 +26,7 @@ export const SECTION_TYPES = [
 export type SectionType = (typeof SECTION_TYPES)[number];
 
 /** A variant name: a component name, a capital and then letters or digits. */
-export const VARIANT_NAME = /^[A-Z][A-Za-z0-9]*$/;
+export const VARIANT_NAME = COMPONENT_NAME;
 
 export interface Entry {
   key: string;
@@ -125,20 +128,77 @@ export function navLinks(site: Site, types: readonly SectionType[]): { href: str
   });
 }
 
-/** Reads a composition: a list of "<type>/<Variant>", one per type. Fails naming the entry that is not one. */
-export function parseComposition(value: unknown): Entry[] {
+/** The reason of a composition entry: from 1 to 200 visible characters (graphemes of the trimmed text). */
+export const REASON_MAX = 200;
+const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
+const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
+
+/**
+ * Control, bidi and invisible characters: the same set the CLI refuses in a reason (packages/cli/src/domain/
+ * text-safety.ts), so a hand-edited composition.json cannot carry what `specmate compose` would reject.
+ */
+const isHidden = (code: number): boolean =>
+  code < 0x20 ||
+  (code >= 0x7f && code <= 0x9f) ||
+  code === 0x061c ||
+  (code >= 0x200b && code <= 0x200f) ||
+  (code >= 0x2028 && code <= 0x202e) ||
+  code === 0x2060 ||
+  (code >= 0x2066 && code <= 0x2069) ||
+  code === 0xfeff;
+const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
+
+const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
+const FILE_KEYS = new Set(['$schemaVersion', 'sections']);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Reads a composition, one variant per type: a list of "<type>/<Variant>" (SITE_COMPOSITION of tests and variants),
+ * or the file form of composition.json (US-25 data-model.md). Fails naming the entry that is not valid; errors of the
+ * file form start with `name`, the file that holds it.
+ */
+export function parseComposition(value: unknown, name = 'composition.json'): Entry[] {
+  if (isObject(value)) return parseCompositionFile(value, name);
   if (!Array.isArray(value)) throw new Error('composition: must be a list of "<type>/<Variant>"');
   const seen = new Set<string>();
-  return value.map((entry, i) => {
-    const [type, variant, ...rest] = typeof entry === 'string' ? entry.split('/') : [];
-    if (type === undefined || variant === undefined || rest.length > 0 || !isType(type) || !VARIANT_NAME.test(variant))
-      throw new Error(
-        `composition[${i}]: ${JSON.stringify(entry)} is not "<type>/<Variant>" with a type of ${SECTION_TYPES.join(', ')}`,
-      );
-    if (seen.has(type))
-      throw new Error(`composition[${i}]: ${JSON.stringify(entry)} repeats the type "${type}" (one variant per type)`);
-    seen.add(type);
-    return { key: `${type}/${variant}`, type, variant };
+  return value.map((entry, i) => parseKey(entry, `composition[${i}]`, seen));
+}
+
+function parseKey(key: unknown, at: string, seen: Set<string>): Entry {
+  const [type, variant, ...rest] = typeof key === 'string' ? key.split('/') : [];
+  if (type === undefined || variant === undefined || rest.length > 0 || !isType(type) || !VARIANT_NAME.test(variant))
+    throw new Error(
+      `${at}: ${JSON.stringify(key)} is not "<type>/<Variant>" with a type of ${SECTION_TYPES.join(', ')}`,
+    );
+  if (seen.has(type))
+    throw new Error(`${at}: ${JSON.stringify(key)} repeats the type "${type}" (one variant per type)`);
+  seen.add(type);
+  return { key: `${type}/${variant}`, type, variant };
+}
+
+function parseCompositionFile(value: Record<string, unknown>, name: string): Entry[] {
+  const unknownKey = Object.keys(value).find((k) => !FILE_KEYS.has(k));
+  if (unknownKey !== undefined) throw new Error(`${name}: unknown key ${JSON.stringify(unknownKey)}`);
+  if (value.$schemaVersion !== 1) throw new Error(`${name}: $schemaVersion must be 1`);
+  if (!Array.isArray(value.sections)) throw new Error(`${name}: sections must be a list`);
+  const seen = new Set<string>();
+  return value.sections.map((entry, i) => {
+    const at = `${name}: sections[${i}]`;
+    if (!isObject(entry)) throw new Error(`${at} must be an object`);
+    const extra = Object.keys(entry).find((k) => !ENTRY_KEYS.has(k));
+    if (extra !== undefined) throw new Error(`${at}: unknown key ${JSON.stringify(extra)}`);
+    const parsed = parseKey(entry.key, `${at}.key`, seen);
+    if (typeof entry.reason !== 'string') throw new Error(`${at}.reason must be a text`);
+    const length = visibleLength(entry.reason);
+    if (length < 1 || length > REASON_MAX)
+      throw new Error(`${at}.reason has ${length} visible characters (from 1 to ${REASON_MAX})`);
+    if (!entry.reason.isWellFormed() || hasHidden(entry.reason))
+      throw new Error(`${at}.reason has a control, bidi or invisible character`);
+    // custom marks an a-medida section (US-25 FR-008), whose keys arrive with T008: on a library variant it is wrong.
+    if ('custom' in entry)
+      throw new Error(`${at}.custom: ${JSON.stringify(parsed.key)} is a library variant, not "a-medida/<Nombre>"`);
+    return parsed;
   });
 }
 
@@ -157,7 +217,7 @@ export function loadComposition(file: string): Entry[] {
   } catch (error) {
     throw new Error(`composition: ${file} is not JSON: ${(error as Error).message}`);
   }
-  return parseComposition(value);
+  return parseComposition(value, path.basename(file));
 }
 
 /** Where a variant lives, relative to the site root. */

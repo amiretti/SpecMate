@@ -26,7 +26,8 @@ monorepo.
   rubro, como una matrícula: `{label, value}`, como texto en el pie; US-19), `sections`
   (contenido libre: texto o lista), `team`, `gallery`, `prices` y `testimonials` (US-22: listas con el patrón de la
   FAQ; el autor de un testimonio se guarda `{ given, family? }` y el sitio recibe solo "Marta G."; un testimonio cuya
-  `source` nombra Google, Maps u otra plataforma de reseñas rompe el build) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
+  `source` nombra Google, Maps u otra plataforma de reseñas rompe el build), `custom` (US-25: el contenido de cada
+  sección a medida por su nombre de componente, `{ title, text | items }` con los topes de una sección libre) y `logo` (claro y oscuro, SVG, PNG, JPEG o WebP directamente en `src/assets/brand/`, nunca fuera del repo).
   El logo se lee de la ruta validada y se procesa con `sharp` directamente (`src/lib/logo.ts`), no con
   `astro:assets`, para que solo el archivo confirmado llegue a `dist/` (`src/pages/brand/[file].ts`): todo logo,
   SVG incluido, pasa a AVIF y WebP al doble del alto del header y el original no se publica. El SVG viene del
@@ -56,8 +57,10 @@ monorepo.
   (`src/lib/ai-crawlers.ts`), con un ajuste por sitio para bloquearlos. Sin `llms.txt`.
 - **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
   `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
-  y se encuentra por su ruta, sin registro. La composición (lista de `"<tipo>/<Variante>"`) llega por `SITE_COMPOSITION`
-  hasta que existan las opciones de E3; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
+  y se encuentra por su ruta, sin registro. La composición vive en `composition.json`, en la raíz del repo del sitio y versionada
+  (`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`; `reason` de 1 a 200 caracteres visibles, sin caracteres de control, bidi ni invisibles, como pide el CLI; la escribe
+  `specmate compose`, US-25), y `SITE_COMPOSITION` la reemplaza en tests y variantes (también como lista de
+  `"<tipo>/<Variante>"`). Un archivo inválido rompe el build nombrando el archivo y el índice; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
   Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
   usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que

@@ -35,9 +35,12 @@ describe('parseComposition', () => {
     assert.deepEqual(parseComposition([]), []);
   });
 
-  it('refuses something that is not a list', () => {
-    assert.throws(() => parseComposition({ services: 'Good' }), {
+  it('refuses something that is not a list (an object is the file form of composition.json, US-25)', () => {
+    assert.throws(() => parseComposition('services/Good'), {
       message: 'composition: must be a list of "<type>/<Variant>"',
+    });
+    assert.throws(() => parseComposition({ services: 'Good' }), {
+      message: 'composition.json: unknown key "services"',
     });
   });
 

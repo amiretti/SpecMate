@@ -1,8 +1,10 @@
 # Section variants
 
 `<type>/<Variant>.astro`: one folder per type of `SECTION_TYPES` (`src/lib/sections.ts`), found by its path, with no
-registry (US-20, ADR-0040 point 3). A page is its composition; without `SITE_COMPOSITION` it is
-`DEFAULT_COMPOSITION`, the `Clasica` variant of each type (US-23, US-24).
+registry (US-20, ADR-0040 point 3). A page is its composition: `composition.json` at the root of the site repo
+(`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`, written by `specmate compose`; US-25), or the file named by
+`SITE_COMPOSITION` (tests and variants, which may be a bare list of keys); without either it is `DEFAULT_COMPOSITION`,
+the `Clasica` variant of each type (US-23, US-24).
 
 ## The contract of a variant
 
