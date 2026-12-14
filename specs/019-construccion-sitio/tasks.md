@@ -193,7 +193,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 4 · US3 (P2): sección a medida
 
-- [ ] T008 [P] [US3] Sección a medida en la plantilla. **Ruta: `frontend`**, en paralelo con T005 a T007; no toca
+- [x] T008 [P] [US3] Sección a medida en la plantilla. **Ruta: `frontend`**, en paralelo con T005 a T007; no toca
   `site.ts` ni nada del CLI.
   - **Resolución:** `sections-plugin` resuelve `a-medida/<Nombre>` en `src/sections/a-medida/<Nombre>.astro` del
     sitio.
@@ -214,6 +214,19 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   `templates/site/AGENTS.md` · cierra: AC-8, AC-9 (FR-008, FR-009) · nivel: máximo (controles de verify, §5) ·
   est: 150k · 3 h · verifica: `node --test templates/site/test/sections-a-medida.test.mjs`,
   `node --test templates/site/test/sections-rules.test.mjs` y `npx biome check .` en la plantilla
+  · **hecha** por `frontend` (máximo). El lead volvió a correr su verificación:
+  - Rojo 26/33 en `sections-a-medida`.
+  - Verde: los 7 archivos de `verifica` más `chrome-rules` dan 126/126, 0 skip, 77 s. Biome limpio y
+    `astro check` sin errores.
+  - **Marca en la forma de lista:** `{ "key": "a-medida/<N>", "custom": true }`. Un `"a-medida/X"` suelto falla.
+  - **Cruce con el brief:** `checkCustomContent` en `sections.ts`, llamado desde `Base.astro`. Una clave sin confirmar
+    no rompe el build, porque `site.custom` trae solo lo confirmado.
+  - **Desvío 1:** `verify-section` falla con "renders nothing" si una a medida no pinta nada. Es un control que no
+    puede pasar sin medir (VI).
+  - **Desvío 2:** `literal text` mira el texto visible, no los atributos (`alt`, `aria-label`). Queda para `security`
+    (T010).
+  - **Nota:** un script truncó `section-rules.mjs` y el agente lo reescribió. El lead revisó el diff (131+/9-,
+    todo aditivo) y no se perdió nada.
 - [ ] T009 [US3] La sección a medida en el CLI.
   - **`compose`:** `compose propose` y `set` aceptan `"type": "a-medida"` y escriben `custom: true`; el estado imprime
     "a medida · se cotiza".

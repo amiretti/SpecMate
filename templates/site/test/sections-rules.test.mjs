@@ -36,8 +36,11 @@ describe('the section library control', () => {
     assert.deepEqual(await sectionFindings(path.join(srcDir, 'sections')), []);
   });
 
-  it('the test variants have no findings', async () => {
-    assert.deepEqual(await sectionFindings(fixtureSections), []);
+  it('the test variants have no findings but the two a-medida sections that break a rule on purpose (US-25 AC-9)', async () => {
+    assert.deepEqual(await sectionFindings(fixtureSections), [
+      { file: 'a-medida/CartaColor.astro', line: 25, rule: 'literal color' },
+      { file: 'a-medida/CartaTexto.astro', line: 19, rule: 'literal text' },
+    ]);
   });
 
   it('a folder that is not a section type fails naming it (AC-3)', async () => {

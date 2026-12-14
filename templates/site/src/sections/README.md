@@ -2,7 +2,7 @@
 
 `<type>/<Variant>.astro`: one folder per type of `SECTION_TYPES` (`src/lib/sections.ts`), found by its path, with no
 registry (US-20, ADR-0040 point 3). A page is its composition: `composition.json` at the root of the site repo
-(`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`, written by `specmate compose`; US-25), or the file named by
+(`{ "$schemaVersion": 1, "sections": [{ key, reason, custom? }] }`, written by `specmate compose`; US-25), or the file named by
 `SITE_COMPOSITION` (tests and variants, which may be a bare list of keys); without either it is `DEFAULT_COMPOSITION`,
 the `Clasica` variant of each type (US-23, US-24).
 
@@ -37,3 +37,23 @@ the `Clasica` variant of each type (US-23, US-24).
 - **Verify alone:** `npm run verify:section -- <type>/<Variant>` (rules, then `a11y`, `behavior`, `html` and `weight`
   ≤ 30 KB on the invented brief `test/fixtures/sites/section.mjs`, which confirms data for every type; its photos are drawn
   into the copy by `writeFixturePhotos`).
+
+## An a-medida section (US-25 FR-008, FR-009; ADR-0032 point 5)
+
+What the library does not have is written for one site, lives in its repo and is quoted apart.
+
+- **Where:** `src/sections/a-medida/<Nombre>.astro` of the site, `<Nombre>` a component name. The template's library
+  never holds one; the test ones are in `test/fixtures/sections/a-medida/` (`Carta`, invented).
+- **Marked in the composition:** `{ "key": "a-medida/<Nombre>", "reason": "…", "custom": true }` in `composition.json`.
+  In the list form of `SITE_COMPOSITION` (tests) it is the same object without `reason`: `{ "key": "a-medida/<Nombre>",
+  "custom": true }`; a bare `"a-medida/<Nombre>"` is unmarked. Without the mark, or with `custom` on a library type, the
+  build fails naming it. Several a-medida sections may share a page, one per name.
+- **Content:** only `site.custom.<Nombre>` (`brief.custom`, confirmed): `{ title, text }` or `{ title, items }`; render
+  both forms, and nothing when it is missing. A key of `brief.custom` that names no a-medida section of the composition
+  breaks the build (`checkCustomContent`, run by `Base.astro`).
+- **Rules:** the same as a variant, plus `literal text`: a visible text outside `{}` fails, with file and line, also in
+  markup written within an expression (attributes, code and comments are not visible text). Its `id` is its own, never
+  one of `SECTION_IDS`, and it has no header link.
+- **Verify alone:** `npm run verify:section -- a-medida/<Nombre> --from <carpeta>`, on the invented brief plus the
+  invented content `CUSTOM_CONTENT` (`test/fixtures/sites/a-medida.mjs`, the list form) as `brief.custom.<Nombre>`. One
+  that renders nothing on it cannot be measured, and fails.

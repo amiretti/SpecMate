@@ -1,0 +1,27 @@
+---
+// FICTITIOUS a-medida section that breaks a library rule on purpose (US-25 AC-9; T008): a loose color, line 25.
+type Content = { title: string; text: string } | { title: string; items: string[] };
+
+interface Props {
+  site: { custom: Record<string, Content> };
+}
+
+const { site } = Astro.props;
+const content: Content | undefined = site.custom.CartaColor;
+---
+
+{
+  content && (
+    <section id="carta-color" aria-labelledby="titulo-carta-color">
+      <div class="container">
+        <h2 id="titulo-carta-color">{content.title}</h2>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  h2 {
+    color: #7a3e0c;
+  }
+</style>

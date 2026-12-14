@@ -5,11 +5,12 @@
 // unscoped). A README.md at the top of the library is allowed. The chrome (US-21 S5: src/chrome/<part>/<Variant>.astro,
 // <part> one of CHROME_PARTS) is held to the same rules. US-24 (L9): no horizontal scroll container (a strip that moves
 // sideways is driven by the page scroll instead), and every animation or transition sits in
-// @media (prefers-reduced-motion: no-preference).
+// @media (prefers-reduced-motion: no-preference). US-25 (FR-009): an a-medida section of the site
+// (src/sections/a-medida/<Nombre>.astro) is held to the same rules plus `literal text`.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CHROME_PARTS } from '../../src/lib/chrome.ts';
-import { SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
+import { CUSTOM_TYPE, SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
 import { findLiterals } from './css-literals.mjs';
 import { motionDeclarations, NO_PREFERENCE } from './motion.mjs';
 
@@ -65,19 +66,139 @@ export function variantFindings(file, source) {
   return findings.sort((a, b) => a.line - b.line);
 }
 
+/** Elements with no content and no closing tag: `<br>` closes itself. */
+const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+
+/**
+ * A walker over the markup of an .astro file (frontmatter, <style>, <script> and comments already blanked) that returns
+ * the offset where every run of visible text starts: text between tags, at the top or inside an element, also when the
+ * element is written within a {} expression. Text inside an expression (code, strings, comments) and in a tag
+ * (attributes) is not visible text.
+ */
+function textRuns(markup) {
+  const texts = [];
+  let i = 0;
+
+  /** Skips a quoted string or a template literal starting at `i` (its quote). */
+  function skipString() {
+    const quote = markup[i++];
+    while (i < markup.length && markup[i] !== quote) {
+      if (markup[i] === '\\') i += 2;
+      else if (quote === '`' && markup.startsWith('${', i)) {
+        i++;
+        skipExpression();
+      } else i++;
+    }
+    i++;
+  }
+
+  /** `<` at `i` starts markup inside an expression (not a comparison): after an operator, a bracket or `return`. */
+  function startsMarkup() {
+    if (!/[A-Za-z>]/.test(markup[i + 1] ?? '')) return false;
+    const before = markup.slice(0, i).trimEnd();
+    return /[([{,;?:=&|!>]$/.test(before) || /\breturn$/.test(before);
+  }
+
+  /** Skips a {} expression starting at `i` (its `{`), walking the markup written inside it. */
+  function skipExpression() {
+    let depth = 0;
+    while (i < markup.length) {
+      const ch = markup[i];
+      if (ch === '"' || ch === "'" || ch === '`') skipString();
+      else if (markup.startsWith('//', i)) i = endOf('\n', i, 0);
+      else if (markup.startsWith('/*', i)) i = endOf('*/', i, 2);
+      else if (ch === '<' && startsMarkup()) content(true);
+      else {
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+        i++;
+        if (depth === 0) return;
+      }
+    }
+  }
+
+  /** The offset after `end` found from `from` (`size` of it skipped), or the end of the markup. */
+  function endOf(end, from, size) {
+    const at = markup.indexOf(end, from);
+    return at === -1 ? markup.length : at + size;
+  }
+
+  /** Skips a tag starting at `i` (its `<`): { closing, selfClosing }. Attribute values and {} are not text. */
+  function tag() {
+    i++;
+    const closing = markup[i] === '/';
+    if (closing) i++;
+    const name = /^[A-Za-z][\w:.-]*/.exec(markup.slice(i))?.[0] ?? '';
+    i += name.length;
+    let selfClosing = false;
+    while (i < markup.length && markup[i] !== '>') {
+      if (markup[i] === '"' || markup[i] === "'") skipString();
+      else if (markup[i] === '{') skipExpression();
+      else {
+        selfClosing = markup.startsWith('/>', i);
+        i++;
+      }
+    }
+    i++;
+    return { closing, selfClosing: selfClosing || VOID.has(name.toLowerCase()) };
+  }
+
+  /** Walks content from `i`: the whole markup, or (`nested`) one element written within an expression. */
+  function content(nested) {
+    let depth = 0;
+    while (i < markup.length) {
+      const ch = markup[i];
+      if (ch === '{') skipExpression();
+      else if (ch === '<' && /[A-Za-z/>]/.test(markup[i + 1] ?? '')) {
+        const { closing, selfClosing } = tag();
+        if (closing) depth--;
+        else if (!selfClosing) depth++;
+        if (nested && depth <= 0) return;
+      } else if (/\s/.test(ch)) i++;
+      else {
+        texts.push(i++);
+        while (i < markup.length && markup[i] !== '<' && markup[i] !== '{') i++;
+      }
+    }
+  }
+
+  content(false);
+  return texts;
+}
+
+/**
+ * The `literal text` rule of an a-medida section (US-25 FR-009; plan decision 6): a visible text outside {} fails, so
+ * no copy reaches the page without a source in the brief (brief.custom.<Nombre>). One finding per line.
+ */
+export function literalTextFindings(file, source) {
+  const frontmatter = source.match(/^---\r?\n[\s\S]*?\r?\n---/);
+  const markup = (frontmatter ? blank(frontmatter[0]) + source.slice(frontmatter[0].length) : source)
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, blank);
+  const lines = [...new Set(textRuns(markup).map((index) => lineOf(markup, index)))];
+  return lines.map((line) => ({ file, line, rule: 'literal text' }));
+}
+
+/** The findings of a variant, plus `literal text` when it is an a-medida section (`custom`), by line. */
+export function customFindings(file, source, custom) {
+  const findings = variantFindings(file, source);
+  if (!custom) return findings;
+  return [...findings, ...literalTextFindings(file, source)].sort((a, b) => a.line - b.line);
+}
+
 /**
  * Checks a folder of `<folder>/<Variant>.astro`, `<folder>` one of `folders` (a finding `unknownRule` otherwise).
- * Returns `{file, line, rule}` per finding, `file` relative to `dir` with forward slashes; `line` is 0 for a finding
- * about a folder or a file name.
+ * Files in `customFolder` (an a-medida section) are also held to `literal text`. Returns `{file, line, rule}` per
+ * finding, `file` relative to `dir` with forward slashes; `line` is 0 for a finding about a folder or a file name.
  */
-async function libraryFindings(dir, folders, unknownRule) {
+async function libraryFindings(dir, folders, unknownRule, customFolder) {
   const findings = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
       if (entry.name !== 'README.md') findings.push({ file: entry.name, line: 0, rule: 'not a type folder' });
       continue;
     }
-    if (!folders.includes(entry.name)) {
+    if (!folders.includes(entry.name) && entry.name !== customFolder) {
       findings.push({ file: entry.name, line: 0, rule: unknownRule });
       continue;
     }
@@ -88,14 +209,15 @@ async function libraryFindings(dir, folders, unknownRule) {
         findings.push({ file, line: 0, rule: 'variant name' });
         continue;
       }
-      findings.push(...variantFindings(file, await readFile(path.join(dir, entry.name, variant.name), 'utf8')));
+      const source = await readFile(path.join(dir, entry.name, variant.name), 'utf8');
+      findings.push(...customFindings(file, source, entry.name === customFolder));
     }
   }
   return findings;
 }
 
-/** Checks a section library folder (src/sections/ or a fixture of it). */
-export const sectionFindings = (dir) => libraryFindings(dir, SECTION_TYPES, 'unknown section type');
+/** Checks a section library folder (src/sections/ or a fixture of it), its a-medida sections included (US-25). */
+export const sectionFindings = (dir) => libraryFindings(dir, SECTION_TYPES, 'unknown section type', CUSTOM_TYPE);
 
 /** Checks a chrome folder (src/chrome/ or a fixture of it): header and footer variants. */
 export const chromeFindings = (dir) => libraryFindings(dir, CHROME_PARTS, 'unknown chrome part');

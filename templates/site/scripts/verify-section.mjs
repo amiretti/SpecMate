@@ -4,13 +4,18 @@
 // without it, and runs check:a11y (axe, contrast included), check:behavior (the real CSP at 360, 768 and 1280 px),
 // check:html and check:weight (what the variant adds, at most 30 KB) on the build with it. No client site is built.
 // Every line names the variant; the exit code is 0 only when the 4 controls pass.
+// An a-medida section of the site (US-25 FR-009; a-medida/<Nombre>) is verified the same way, marked custom: true, with
+// the `literal text` rule too and with the invented content CUSTOM_CONTENT (test/fixtures/sites/a-medida.mjs) as
+// brief.custom.<Nombre>; the build without it uses the brief without that content. One that renders nothing on it
+// cannot be measured, and fails.
 // Usage: node scripts/verify-section.mjs <type>/<Variant> [--from <libraryDir>]   (default: src/sections)
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseComposition } from '../src/lib/sections.ts';
+import { CUSTOM_TYPE, listEntry, parseComposition } from '../src/lib/sections.ts';
+import { CUSTOM_CONTENT } from '../test/fixtures/sites/a-medida.mjs';
 import { buildSite, root, writeFixture, writeFixturePhotos } from '../test/lib/build.mjs';
-import { variantFindings } from '../test/lib/section-rules.mjs';
+import { customFindings } from '../test/lib/section-rules.mjs';
 import { removeCopy, templateCopy } from '../test/lib/template-copy.mjs';
 import { run as a11y } from './controls/a11y.mjs';
 import { run as behavior } from './controls/behavior.mjs';
@@ -23,6 +28,10 @@ const fromValue = at === -1 ? path.join(root, 'src', 'sections') : args[at + 1];
 const from = fromValue && !fromValue.startsWith('--') ? path.resolve(fromValue) : undefined;
 const entry = (at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)])[0] ?? '';
 
+/** The <main> of the home page of a build, which a section changes when it renders something. */
+const mainOf = async (dir) =>
+  (await readFile(path.join(dir, 'index.html'), 'utf8')).match(/<main\b[\s\S]*<\/main>/)?.[0] ?? '';
+
 /** Prints `message` for the variant and ends with exit code 1. */
 function fail(name, message) {
   console.error(`verify-section ${name}: ${message}`);
@@ -31,36 +40,46 @@ function fail(name, message) {
 
 async function verify() {
   if (!from) return fail(entry, '--from needs a library folder');
-  let key;
-  let type;
-  let variant;
+  let parsed;
   try {
-    [{ key, type, variant }] = parseComposition([entry]);
+    [parsed] = parseComposition([listEntry(entry)]);
   } catch (error) {
     return fail(entry, error.message);
   }
+  const { key, type, variant } = parsed;
+  const custom = type === CUSTOM_TYPE;
   const file = path.join(from, type, `${variant}.astro`);
   if (!existsSync(file)) return fail(key, `${type}/${variant}.astro does not exist in ${from}`);
   // The library rules first: a variant that styles outside itself fails before anything is built.
-  const findings = variantFindings(`${type}/${variant}.astro`, await readFile(file, 'utf8'));
+  const findings = customFindings(`${type}/${variant}.astro`, await readFile(file, 'utf8'), custom);
   for (const { file: name, line, rule } of findings) console.error(`verify-section ${key}: ${name}:${line} ${rule}`);
   if (findings.length) return fail(key, `FAILED the library rules (${findings.length})`);
   const copy = await templateCopy([key], from);
   try {
-    const data = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
+    const plain = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
     await writeFixturePhotos('section', copy);
+    let data = plain;
+    if (custom) {
+      // Its content goes only to the build with it: without the section, brief.custom.<Nombre> breaks the build.
+      const relevamiento = JSON.parse(await readFile(plain, 'utf8'));
+      relevamiento.brief.custom = { [variant]: CUSTOM_CONTENT };
+      data = path.join(copy, 'custom.relevamiento.json');
+      await writeFile(data, `${JSON.stringify(relevamiento, null, 2)}\n`);
+    }
     const out = path.join(copy, 'out-section');
     const baseline = path.join(copy, 'out-baseline');
-    for (const [dir, composition] of [
-      [out, [key]],
-      [baseline, []],
+    for (const [dir, composition, brief] of [
+      [out, [listEntry(key)], data],
+      [baseline, [], plain],
     ]) {
-      const built = buildSite({ data, out: dir, site: copy, composition });
+      const built = buildSite({ data: brief, out: dir, site: copy, composition });
       if (built.status !== 0) {
         console.error(built.output);
         return fail(key, `the build ${composition.length ? 'with' : 'without'} the variant failed`);
       }
     }
+    if (custom && (await mainOf(out)) === (await mainOf(baseline)))
+      return fail(key, 'renders nothing on the invented brief: there is nothing to measure');
     const controls = {
       a11y: () => a11y(out),
       behavior: () => behavior(out),

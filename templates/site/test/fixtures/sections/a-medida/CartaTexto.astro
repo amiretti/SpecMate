@@ -1,0 +1,23 @@
+---
+// FICTITIOUS a-medida section that breaks the a-medida rule on purpose (US-25 AC-9; T008): a visible text outside
+// {}, line 19, copy with no source in the brief.
+type Content = { title: string; text: string } | { title: string; items: string[] };
+
+interface Props {
+  site: { custom: Record<string, Content> };
+}
+
+const { site } = Astro.props;
+const content: Content | undefined = site.custom.CartaTexto;
+---
+
+{
+  content && (
+    <section id="carta-texto" aria-labelledby="titulo-carta-texto">
+      <div class="container">
+        <h2 id="titulo-carta-texto">{content.title}</h2>
+        <p>Consultá por otras maderas.</p>
+      </div>
+    </section>
+  )
+}
