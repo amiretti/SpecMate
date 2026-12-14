@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T005. PR 1 (T001, T003, T004) listo en la rama.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). En curso: PR 2, T005 a T007 (`developer`, máximo) en paralelo con T008 (`frontend`, máximo).
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
