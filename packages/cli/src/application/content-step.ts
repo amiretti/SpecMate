@@ -4,6 +4,7 @@
 // logo: every file is read and checked first, the copies are staged, the step is saved, and only then they are put in
 // place; if that last part fails the old step is put back, so the same confirm can be run again. The client folder is
 // only read, only when a quote or a photo needs it, and no model is called.
+import { customSections, parseCompositionStep } from '../domain/composition.ts';
 import {
   type ContentStep,
   confirmContent,
@@ -19,6 +20,7 @@ import {
   pendingTargets,
   photoFileProblem,
   removeContent,
+  requireCustomSections,
   verifyQuotes,
 } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
@@ -127,6 +129,11 @@ export async function content(request: ContentRequest, deps: ContentDeps): Promi
       const dir = await clientDir();
       needInventory();
       const proposal = parseContentProposal(parseJson(request.proposalText), contentSources(inventory), photos);
+      if (proposal.custom)
+        requireCustomSections(
+          proposal,
+          customSections(parseCompositionStep(await deps.relevamiento.readStep(site, 'composition'))),
+        );
       const texts = await readSources(
         proposal.checks.map((check) => check.source),
         dir,

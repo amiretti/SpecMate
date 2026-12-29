@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; falta T010 (`security`) antes del merge del PR 2. Sigue T009.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; falta T010 (`security`) antes del merge del PR 2. T009 hecha. Sigue T010.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -237,7 +237,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
     (T010).
   - **Nota:** un script truncó `section-rules.mjs` y el agente lo reescribió. El lead revisó el diff (131+/9-,
     todo aditivo) y no se perdió nada.
-- [ ] T009 [US3] La sección a medida en el CLI.
+- [x] T009 [US3] La sección a medida en el CLI.
   - **`compose`:** `compose propose` y `set` aceptan `"type": "a-medida"` y escriben `custom: true`; el estado imprime
     "a medida · se cotiza".
   - **`content`:** `content` acepta `custom.<Nombre>` solo si ese nombre está en la composición.
@@ -247,6 +247,14 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/domain/{composition,content,brief}.ts`, `packages/cli/src/application/compose-step.ts`,
   sus tests · cierra: AC-8 (marca en composición e informe; FR-008) · nivel: estándar · est: 60k · 90 min ·
   verifica: `npm test -w @specmate/cli`
+  · **hecha**:
+  - Rojo 14, verde: CLI 1010 pass, 2 skip, 0 fail (22 s); Biome y tipos limpios.
+  - **Orden de los pasos:** alcanza con proponer la sección en `compose` para que `content` tome su contenido;
+    `compose confirm` exige ese contenido confirmado. Así ninguno de los dos pasos espera al otro.
+  - Puede haber varias; se nombran `a-medida/<Nombre>` en `order`, `confirm` y `remove`, y entran al final.
+  - Un `custom.<Nombre>` confirmado sin su sección en la composición es un faltante de `brief`: rompería el build.
+  - El build real con una a medida cargada por el CLI queda para el e2e de T011; acá la aceptan `parseComposition` y
+    `checkCustomContent` de la plantilla.
 - [ ] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al
   repo del sitio (links, nombres, sha), las citas como dato, el escape de `brief.custom` y la guarda de plataformas. Un
   Crítico o Alto frena el merge del PR 2. Tope de 2 vueltas. Ruta: `security` · cierra: AC-4 a AC-7 (verificación de

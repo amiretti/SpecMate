@@ -3,7 +3,7 @@
 // adjustments, saved in steps.composition. Only `confirm` writes composition.json, from the base and what is confirmed.
 // Which sections have data comes from the brief the steps give now, built in memory and read with the site's own
 // schema (plan decision 4); no model is called (ADR-0041).
-import { briefGaps, buildBrief } from '../domain/brief.ts';
+import { briefGaps, buildBrief, customWithContent } from '../domain/brief.ts';
 import { parseProfileStep } from '../domain/business-profile.ts';
 import {
   type BaseComposition,
@@ -19,6 +19,7 @@ import {
   removeFromComposition,
   requireData,
   requireFiles,
+  sectionName,
   setVariant,
   type VariantChange,
   withBase,
@@ -84,7 +85,15 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     hasData,
   );
   const { step, reset } = withBase(saved, base);
-  return { step, reset, missing: base.missing, variants, hasData };
+  const withContent = customWithContent(inputs.content);
+  return {
+    step,
+    reset,
+    missing: base.missing,
+    variants,
+    hasData,
+    hasContent: (name: string) => withContent.includes(name),
+  };
 }
 
 function parseProposal(text: string): unknown {
@@ -97,7 +106,7 @@ function parseProposal(text: string): unknown {
 
 export async function compose(request: ComposeRequest, deps: ComposeDeps): Promise<ComposeResult> {
   const site = await resolveSite(request.siteDir, deps, 'compose');
-  const { step, reset, missing, variants, hasData } = await load(site, request, deps);
+  const { step, reset, missing, variants, hasData, hasContent } = await load(site, request, deps);
   const by = `Harvi, specmate compose ${request.action}, ${deps.now().toISOString().slice(0, 10)}`;
   let next: CompositionStep = step;
   let written: string | undefined;
@@ -118,10 +127,10 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
       break;
     case 'confirm': {
       const pending = step.changes.some(
-        (c) => c.state === 'found' && (request.target === 'all' || c.type === request.target),
+        (c) => c.state === 'found' && (request.target === 'all' || sectionName(c) === request.target),
       );
       if (pending || request.target !== 'all') next = confirmChanges(step, request.target, by);
-      requireData(effectiveComposition(next), hasData);
+      requireData(effectiveComposition(next), hasData, hasContent);
       requireFiles(effectiveComposition(next), variants);
       break;
     }

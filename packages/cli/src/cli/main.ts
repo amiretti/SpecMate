@@ -52,6 +52,7 @@ import {
 } from '../application/sections-step.ts';
 import { DATA_FIELDS, type DataField, type DataValue, type HoursEntry, isDataField } from '../domain/business-data.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
+import { CUSTOM_TYPE } from '../domain/composition.ts';
 import { type ContentItem, DESTINATIONS, lowResolutionFor, type PhotoEntry } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
@@ -149,7 +150,7 @@ domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/
            workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
                      <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
 content    The texts and photos of the sections, saved in steps.content: sections, team, prices, testimonials, gallery
-           and custom (a-medida sections). Without a subcommand it shows each item with its state, its source and its
+           and custom (a-medida sections, once compose has them proposed or confirmed). Without a subcommand it shows each item with its state, its source and its
            quote, and the photos of the inventory, numbered, with a low-resolution notice.
            propose   reads the agent's proposal as JSON from stdin (at most 64 KB) and validates it whole: every
                      text needs its source file and a quote that is literally in it, and a photo is chosen by its
@@ -176,6 +177,9 @@ compose    The composition of the site: the ordered sections and the variant of 
            set       Harvi picks a variant of src/sections/<type>/, confirmed at once
            order     reorders the sections: the list must be exactly them
            remove    takes a section out of the composition
+           An a-medida section, what the library does not have, is src/sections/a-medida/<Name>.astro of the site:
+           propose it with "type": "a-medida" or set a-medida <Name>, then name it a-medida/<Name> to order, confirm
+           or remove it. It is quoted apart, and confirm needs its content confirmed (custom.<Name> of content).
            confirm   confirms what was proposed (one type, or all) and writes composition.json
 <slug>: lowercase letters, digits and hyphens, not starting or ending with a hyphen, at most 63 characters.`;
 
@@ -488,13 +492,24 @@ export function formatLogo({ step, resolved, candidates, file, saved }: LogoResu
 }
 
 function formatCompose(result: ComposeResult): string {
+  // The report of the site (plan decision 6): what the library does not have is quoted apart (FR-008).
+  const describe = (entry: { type: string; variant: string; reason: string }) =>
+    [
+      [entry.type, entry.variant].join('/'),
+      entry.reason,
+      ...(entry.type === CUSTOM_TYPE ? ['a medida', 'se cotiza'] : []),
+    ].join(' · ');
   return [
     `Composition (${result.entries.length} sections, in order):`,
-    ...result.entries.map((entry, i) => `  ${i + 1}. ${[entry.type, entry.variant].join('/')} · ${entry.reason}`),
+    ...result.entries.map((entry, i) => `  ${i + 1}. ${describe(entry)}`),
     ...(result.proposed.length > 0
       ? [
-          'Proposed, to confirm (specmate compose <slug> confirm <type>|all):',
-          ...result.proposed.map((change) => `  ${change.type} → ${change.variant} · ${change.reason}`),
+          'Proposed, to confirm (specmate compose <slug> confirm <type>|a-medida/<Name>|all):',
+          ...result.proposed.map((change) =>
+            change.type === CUSTOM_TYPE
+              ? `  ${describe(change)}`
+              : `  ${change.type} → ${change.variant} · ${change.reason}`,
+          ),
         ]
       : []),
     ...(result.missing.length > 0

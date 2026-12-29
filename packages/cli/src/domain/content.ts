@@ -355,6 +355,15 @@ export function parseContentProposal(
   return { lists, ...(custom ? { custom } : {}), checks, notices };
 }
 
+/** Content is only taken for an a-medida section of the composition, `names`: any other would break the build (T009). */
+export function requireCustomSections(proposal: ContentProposal, names: readonly string[]): void {
+  const stray = Object.keys(proposal.custom ?? {}).find((name) => !names.includes(name));
+  if (stray !== undefined)
+    throw new InvalidContentProposalError(
+      `proposal.custom.${stray}: the composition has no a-medida section "${stray}": add it first with specmate compose`,
+    );
+}
+
 /**
  * Checks every quote against the text of its file, read by the caller (`texts`: the text, or why it could not be read).
  * A quote that is not there rejects its item, and so the whole proposal: every such item is named at once (AC-4).

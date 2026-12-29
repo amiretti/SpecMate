@@ -33,6 +33,7 @@ import {
   photoFileProblem,
   REVIEW_PLATFORM,
   removeContent,
+  requireCustomSections,
   verifyQuotes,
 } from '../src/domain/content.ts';
 import { SpecmateError } from '../src/domain/errors.ts';
@@ -845,5 +846,21 @@ describe('the brief takes only what Harvi confirmed, with its provenance (AC-7, 
     const [section] = contentForBrief(step({ sections: [confirmed({ title: `${'a'.repeat(39)} b`, text: 'x' })] }))
       .sections as { id: string }[];
     expect(section?.id).toBe('a'.repeat(39));
+  });
+});
+
+describe('custom content only for an a-medida section of the composition (US-25 T009)', () => {
+  const proposal = parseContentProposal({ custom: { Carta: freeText, Mapa: freeText } }, SOURCES, PHOTOS);
+
+  it('passes when every name is there, and when the proposal brings no custom', () => {
+    expect(() => requireCustomSections(proposal, ['Mapa', 'Carta'])).not.toThrow();
+    expect(() => requireCustomSections(parseContentProposal({}, SOURCES, PHOTOS), [])).not.toThrow();
+  });
+
+  it('fails naming the one that is not', () => {
+    expect(() => requireCustomSections(proposal, ['Carta'])).toThrow(InvalidContentProposalError);
+    expect(() => requireCustomSections(proposal, ['Carta'])).toThrow(
+      'proposal.custom.Mapa: the composition has no a-medida section "Mapa"',
+    );
   });
 });

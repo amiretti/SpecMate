@@ -3,6 +3,9 @@
 // a table, without a model (ADR-0041): the confirmed sections of step 6 in their order, without the ones that have no
 // confirmed data (missing, never invented), and the variant of each type from the table by goal.action. An agent only
 // proposes variant changes, with a reason, validated whole; Harvi confirms them, or sets, orders and removes herself.
+// What the library does not have is an a-medida section (FR-008): a change of type "a-medida" whose variant is its name,
+// so several may enter. It is not in the table: it enters last once confirmed, is written `custom: true` and is quoted
+// apart. Its content is `custom.<Nombre>` of steps.content.
 import type { Action } from './business-profile.ts';
 import { SpecmateError } from './errors.ts';
 import { isSectionType, SECTION_TYPES, type SectionType } from './sections.ts';
@@ -33,8 +36,12 @@ const SET_REASON = 'elegida por Harvi';
 /** A component name, as the template's COMPONENT_NAME: a capital, then letters or digits. */
 const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
+/** The type of an a-medida section, as the template's CUSTOM_TYPE: src/sections/a-medida/<Nombre>.astro. */
+export const CUSTOM_TYPE = 'a-medida';
+type EntryType = SectionType | typeof CUSTOM_TYPE;
+
 export interface CompositionEntry {
-  type: SectionType;
+  type: EntryType;
   variant: string;
   reason: string;
 }
@@ -46,7 +53,7 @@ export interface BaseComposition {
 }
 
 export interface VariantChange {
-  type: SectionType;
+  type: EntryType;
   variant: string;
   reason: string;
   state: 'found' | 'confirmed';
@@ -59,10 +66,10 @@ export interface CompositionStep {
   version: 1;
   /** The composition of the table, as `{ key, reason }`, recomputed when the relevamiento changes. */
   base: { key: string; reason: string }[];
-  /** At most one found and one confirmed change per type. */
+  /** At most one found and one confirmed change per section (a library type, or an a-medida name). */
   changes: VariantChange[];
-  /** The order Harvi confirmed, when she changed or shortened it. */
-  order?: SectionType[];
+  /** The order Harvi confirmed, when she changed or shortened it: types, and "a-medida/<Nombre>". */
+  order?: string[];
 }
 
 /** Which variants exist per type in the site's src/sections/ (read by the infrastructure). */
@@ -77,6 +84,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const fail = (problem: string) => new InvalidCompositionError(`compose: ${problem}`);
 /** A composition key, "<type>/<Variant>": a name, not a path (joined, as the architecture rule asks). */
 const keyOf = (entry: { type: string; variant: string }) => [entry.type, entry.variant].join('/');
+/** What a section is called to order, confirm or remove it: its type, or "a-medida/<Nombre>". */
+export const sectionName = (entry: { type: string; variant: string }) =>
+  entry.type === CUSTOM_TYPE ? keyOf(entry) : entry.type;
 const variantFile = (type: string, variant: string) => ['src', 'sections', type, `${variant}.astro`].join('/');
 
 /** The base composition: the table, never a model (FR-001, decision 1). */
@@ -105,7 +115,20 @@ const baseEntries = (step: CompositionStep): CompositionEntry[] =>
     return { type, variant, reason };
   });
 
-const currentTypes = (step: CompositionStep): SectionType[] => step.order ?? baseEntries(step).map((e) => e.type);
+const confirmedCustom = (step: CompositionStep) =>
+  step.changes.filter((change) => change.type === CUSTOM_TYPE && change.state === 'confirmed');
+
+/** The sections of the composition, by name: the saved order or the base, then the a-medida ones added since. */
+const currentSections = (step: CompositionStep): string[] => {
+  const ordered = step.order ?? baseEntries(step).map((e) => e.type);
+  const added = confirmedCustom(step).map(sectionName);
+  return [...ordered, ...added.filter((name) => !ordered.includes(name))];
+};
+
+/** The names of the a-medida sections, proposed or confirmed: the ones `specmate content` takes content for. */
+export const customSections = (step: CompositionStep): string[] => [
+  ...new Set(step.changes.flatMap((change) => (change.type === CUSTOM_TYPE ? [change.variant] : []))),
+];
 
 /**
  * Puts a new base in the step. When its sections differ from the saved ones, the order is dropped and so are the
@@ -114,10 +137,10 @@ const currentTypes = (step: CompositionStep): SectionType[] => step.order ?? bas
 export function withBase(step: CompositionStep, base: BaseComposition): { step: CompositionStep; reset: boolean } {
   const next = base.entries.map((entry) => ({ key: keyOf(entry), reason: entry.reason }));
   if (JSON.stringify(next) === JSON.stringify(step.base)) return { step, reset: false };
-  const types = base.entries.map((entry) => entry.type);
+  const types: EntryType[] = base.entries.map((entry) => entry.type);
   const sameTypes = types.length === step.base.length && baseEntries(step).every((entry) => types.includes(entry.type));
   if (sameTypes) return { step: { ...step, base: next }, reset: false };
-  const changes = step.changes.filter((change) => types.includes(change.type));
+  const changes = step.changes.filter((change) => change.type === CUSTOM_TYPE || types.includes(change.type));
   const reset = step.order !== undefined || changes.length !== step.changes.length;
   const { order: _, ...rest } = step;
   return { step: { ...rest, base: next, changes }, reset };
@@ -125,16 +148,17 @@ export function withBase(step: CompositionStep, base: BaseComposition): { step: 
 
 /** The composition as it is written: the base, in the confirmed order, with the confirmed changes. */
 export function effectiveComposition(step: CompositionStep): CompositionEntry[] {
-  const base = new Map(baseEntries(step).map((entry) => [entry.type, entry]));
-  return currentTypes(step).flatMap((type) => {
-    const entry = base.get(type);
+  const entries = new Map([...baseEntries(step), ...confirmedCustom(step)].map((entry) => [sectionName(entry), entry]));
+  return currentSections(step).flatMap((name) => {
+    const entry = entries.get(name);
     if (entry === undefined) return [];
-    const change = step.changes.find((c) => c.type === type && c.state === 'confirmed');
-    return [change ? { type, variant: change.variant, reason: change.reason } : entry];
+    const { type, variant, reason } =
+      step.changes.find((c) => sectionName(c) === name && c.state === 'confirmed') ?? entry;
+    return [{ type, variant, reason }];
   });
 }
 
-function checkVariant(type: SectionType, variant: unknown, available: AvailableVariants, at: string): string {
+function checkVariant(type: EntryType, variant: unknown, available: AvailableVariants, at: string): string {
   if (typeof variant !== 'string' || !COMPONENT_NAME.test(variant))
     throw fail(`${at} ${JSON.stringify(variant)} is not a component name`);
   if (!(available[type] ?? []).includes(variant))
@@ -142,8 +166,10 @@ function checkVariant(type: SectionType, variant: unknown, available: AvailableV
   return variant;
 }
 
-function checkType(step: CompositionStep, type: unknown, at: string): SectionType {
-  const types = currentTypes(step);
+/** A library type of the composition, or `a-medida`, which adds a section to it. */
+function checkType(step: CompositionStep, type: unknown, at: string): EntryType {
+  if (type === CUSTOM_TYPE) return CUSTOM_TYPE;
+  const types = currentSections(step);
   if (typeof type !== 'string' || !isSectionType(type) || !types.includes(type))
     throw fail(`${at} ${JSON.stringify(type)} is not in the composition (${types.join(', ')})`);
   return type;
@@ -159,12 +185,13 @@ function checkReason(reason: unknown, at: string): string {
   return reason.trim();
 }
 
-/** Replaces the found change of each type, keeping the confirmed one until this is confirmed. */
+/** Replaces the found change of each section, keeping the confirmed one until this is confirmed. */
 const withChanges = (step: CompositionStep, added: VariantChange[]): CompositionStep => {
-  const replaced = new Set(added.map((change) => `${change.type}:${change.state}`));
+  const id = (change: VariantChange) => `${sectionName(change)}:${change.state}`;
+  const replaced = new Set(added.map(id));
   return {
     ...step,
-    changes: [...step.changes.filter((change) => !replaced.has(`${change.type}:${change.state}`)), ...added],
+    changes: [...step.changes.filter((change) => !replaced.has(id(change))), ...added],
   };
 };
 
@@ -178,26 +205,31 @@ export function proposeChanges(step: CompositionStep, payload: unknown, availabl
     if (key !== 'changes') throw fail(`${JSON.stringify(key)} is not a known key`);
   const list = payload.changes;
   if (!Array.isArray(list) || list.length === 0) throw fail('changes must list at least one change');
-  const seen = new Set<SectionType>();
+  const seen = new Set<string>();
   const added = list.map((raw: unknown, i: number): VariantChange => {
     const at = `changes[${i}]`;
     if (!isRecord(raw)) throw fail(`${at} must be an object`);
     for (const key of Object.keys(raw))
       if (!['type', 'variant', 'reason'].includes(key)) throw fail(`${at}.${key} is not a known key`);
     const type = checkType(step, raw.type, `${at}.type`);
-    if (seen.has(type)) throw fail(`${at}.type ${JSON.stringify(type)} appears twice`);
-    seen.add(type);
+    // A repeated type fails before its variant is looked at; an a-medida section is told apart by its name.
+    const repeated = (name: string) => {
+      if (seen.has(name)) throw fail(`${at}.type ${JSON.stringify(name)} appears twice`);
+      seen.add(name);
+    };
+    if (type !== CUSTOM_TYPE) repeated(type);
     const variant = checkVariant(type, raw.variant, available, `${at}.variant`);
+    if (type === CUSTOM_TYPE) repeated(sectionName({ type, variant }));
     const reason = checkReason(raw.reason, `${at}.reason`);
     return { type, variant, reason, state: 'found' };
   });
   return withChanges(step, added);
 }
 
-/** Harvi confirms the found change of a type, or all of them. */
+/** Harvi confirms the found change of a section, or all of them. */
 export function confirmChanges(step: CompositionStep, target: string, by: string): CompositionStep {
   const found = step.changes.filter(
-    (change) => change.state === 'found' && (target === 'all' || change.type === target),
+    (change) => change.state === 'found' && (target === 'all' || sectionName(change) === target),
   );
   if (found.length === 0)
     throw fail(target === 'all' ? 'no proposed change to confirm' : `no proposed change for ${JSON.stringify(target)}`);
@@ -206,7 +238,7 @@ export function confirmChanges(step: CompositionStep, target: string, by: string
   return withChanges({ ...step, changes: rest }, confirmed);
 }
 
-/** Harvi sets a variant herself: confirmed at once, and a found change of that type is dropped. */
+/** Harvi sets a variant herself: confirmed at once, and a found change of that section is dropped. */
 export function setVariant(
   step: CompositionStep,
   type: string,
@@ -217,35 +249,58 @@ export function setVariant(
   const checked = checkType(step, type, 'type');
   const name = checkVariant(checked, variant, available, 'variant');
   const change: VariantChange = { type: checked, variant: name, reason: SET_REASON, state: 'confirmed', by };
-  return withChanges({ ...step, changes: step.changes.filter((c) => c.type !== checked) }, [change]);
+  return withChanges({ ...step, changes: step.changes.filter((c) => sectionName(c) !== sectionName(change)) }, [
+    change,
+  ]);
 }
 
 /** The order must list exactly the sections of the composition, each once. */
 export function orderComposition(step: CompositionStep, types: readonly string[]): CompositionStep {
-  const current = currentTypes(step);
+  const current = currentSections(step);
   const exact =
     types.length === current.length &&
     new Set(types).size === types.length &&
-    types.every((type) => (current as string[]).includes(type));
+    types.every((type) => current.includes(type));
   if (!exact)
     throw fail(`the order must list exactly the sections of the composition (${current.join(', ')}), each once`);
-  return { ...step, order: types as SectionType[] };
+  return { ...step, order: [...types] };
 }
 
 export function removeFromComposition(step: CompositionStep, type: string): CompositionStep {
-  const current = currentTypes(step);
-  if (!(current as string[]).includes(type)) throw fail(`${JSON.stringify(type)} is not in the composition`);
-  if (current.length === 1) throw fail('a composition keeps at least one section');
-  return { ...step, order: current.filter((t) => t !== type) };
+  const current = currentSections(step);
+  const custom = customSections(step).some((variant) => sectionName({ type: CUSTOM_TYPE, variant }) === type);
+  if (!custom && !current.includes(type)) throw fail(`${JSON.stringify(type)} is not in the composition`);
+  if (current.length === 1 && current.includes(type)) throw fail('a composition keeps at least one section');
+  if (!custom) return { ...step, order: current.filter((t) => t !== type) };
+  // An a-medida section lives in its changes: it leaves with them, proposed or confirmed.
+  return {
+    ...step,
+    changes: step.changes.filter((change) => sectionName(change) !== type),
+    ...(step.order ? { order: step.order.filter((t) => t !== type) } : {}),
+  };
 }
 
-/** Before writing (FR-003): a type twice or a section whose data is not confirmed in the brief fails naming it. */
-export function requireData(entries: readonly CompositionEntry[], hasData: (type: SectionType) => boolean): void {
-  const seen = new Set<SectionType>();
-  for (const { type } of entries) {
-    if (seen.has(type)) throw fail(`${JSON.stringify(type)} appears twice in the composition`);
-    seen.add(type);
-    if (!hasData(type))
+/**
+ * Before writing (FR-003): a section twice or without confirmed data in the brief fails naming it. An a-medida section
+ * needs its own content, `custom.<Nombre>` confirmed (`hasContent`).
+ */
+export function requireData(
+  entries: readonly CompositionEntry[],
+  hasData: (type: SectionType) => boolean,
+  hasContent: (name: string) => boolean = () => false,
+): void {
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const name = sectionName(entry);
+    if (seen.has(name)) throw fail(`${JSON.stringify(name)} appears twice in the composition`);
+    seen.add(name);
+    const { type, variant } = entry;
+    if (type === CUSTOM_TYPE) {
+      if (!hasContent(variant))
+        throw fail(
+          `${JSON.stringify(name)} has no confirmed content: propose custom.${variant} with specmate content and confirm it, or remove the section`,
+        );
+    } else if (!hasData(type))
       throw fail(`${JSON.stringify(type)} has no confirmed data in the brief: confirm it or remove the section`);
   }
 }
@@ -265,12 +320,17 @@ export function requireFiles(entries: readonly CompositionEntry[], available: Av
 /** The content of composition.json (data-model.md). */
 export const compositionFile = (entries: readonly CompositionEntry[]) => ({
   $schemaVersion: 1 as const,
-  sections: entries.map((entry) => ({ key: keyOf(entry), reason: entry.reason })),
+  sections: entries.map((entry) => ({
+    key: keyOf(entry),
+    reason: entry.reason,
+    ...(entry.type === CUSTOM_TYPE ? { custom: true as const } : {}),
+  })),
 });
 
 // ---- as saved ----
 
 const KEY = /^([a-z]+)\/([A-Z][A-Za-z0-9]*)$/;
+const CUSTOM_KEY = /^a-medida\/[A-Z][A-Za-z0-9]*$/;
 
 /** Reads `steps.composition` as saved; an absent step is empty. Fails naming the field that has another shape. */
 export function parseCompositionStep(saved: unknown): CompositionStep {
@@ -308,7 +368,7 @@ export function parseCompositionStep(saved: unknown): CompositionStep {
     const variant = text(raw.variant, `${at}.variant`);
     if (!COMPONENT_NAME.test(variant)) throw bad(`${at}.variant`, 'must be a component name');
     const change: VariantChange = {
-      type: type(raw.type, `${at}.type`),
+      type: raw.type === CUSTOM_TYPE ? CUSTOM_TYPE : type(raw.type, `${at}.type`),
       variant,
       reason: text(raw.reason, `${at}.reason`),
       state: raw.state,
@@ -319,7 +379,9 @@ export function parseCompositionStep(saved: unknown): CompositionStep {
   const step: CompositionStep = { version: 1, base, changes };
   if (saved.order !== undefined) {
     if (!Array.isArray(saved.order)) throw bad('.order', 'must be a list');
-    step.order = saved.order.map((value: unknown, i: number) => type(value, `.order[${i}]`));
+    step.order = saved.order.map((value: unknown, i: number) =>
+      typeof value === 'string' && CUSTOM_KEY.test(value) ? value : type(value, `.order[${i}]`),
+    );
   }
   return step;
 }
