@@ -20,6 +20,7 @@ import {
   showProfile,
 } from '../application/business-profile-step.ts';
 import { type ComposeDeps, type ComposeRequest, type ComposeResult, compose } from '../application/compose-step.ts';
+import { type ContentDeps, type ContentRequest, type ContentResult, content } from '../application/content-step.ts';
 import { type CreateClientRepoDeps, createClientRepo } from '../application/create-client-repo.ts';
 import { type DomainDeps, type DomainResult, domainStep } from '../application/domain-step.ts';
 import {
@@ -51,6 +52,7 @@ import {
 } from '../application/sections-step.ts';
 import { DATA_FIELDS, type DataField, type DataValue, type HoursEntry, isDataField } from '../domain/business-data.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
+import { type ContentItem, DESTINATIONS, lowResolutionFor, type PhotoEntry } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
 import { SECTION_TYPES } from '../domain/sections.ts';
@@ -72,6 +74,7 @@ export const USAGE = `Usage: specmate new <slug>
                      [--region <r>] [--postal <code>] | hours add <label> <days> [<opens>-<closes>] | hours clear |
                      profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
        specmate domain <slug> [own <origin> --dns client|harvi|third-party | workers]
+       specmate content <slug> [propose | confirm <destination>[<n>]|all | remove <destination><n>] [--clients <dir>]
        specmate brief <slug> [--check]
        specmate compose <slug> [propose | set <type> <Variant> | order <type>,<type>,... | remove <type> | confirm [<type>|all]]
 
@@ -145,9 +148,20 @@ domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/
            own <origin> --dns client|harvi|third-party   an own domain: https, the origin only; who runs its DNS
            workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
                      <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
+content    The texts and photos of the sections, saved in steps.content: sections, team, prices, testimonials, gallery
+           and custom (a-medida sections). Without a subcommand it shows each item with its state, its source and its
+           quote, and the photos of the inventory, numbered, with a low-resolution notice.
+           propose   reads the agent's proposal as JSON from stdin (at most 64 KB) and validates it whole: every
+                     text needs its source file and a quote that is literally in it, and a photo is chosen by its
+                     number. One bad item rejects the proposal and nothing is written; the rest stays found
+           confirm   confirms one item (team2), a destination (team) or all; a confirmed photo is copied to
+                     src/assets/photos/ under a name of its own, only if it is still the file of the inventory
+           remove    takes one item out (team2) and deletes its photo copy when nothing else uses it
+           --clients <dir>  needed by propose and to confirm a photo (default: $${CLIENTS_ENV})
 brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only when everything is confirmed: steps 2
-           to 4, the logo, the business data and the domain. The category, the action, the tone, the sections and the
-           references stay in the steps and are not published. The logo copies must still be the files steps.logo
+           to 4, the logo, the business data and the domain. The confirmed items of content are published with their
+           source; the ones only found are left out. The category, the action, the tone, the section types of step 6
+           and the references stay in the steps and are not published. The logo copies must still be the files steps.logo
            recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
            written and every gap is named (exit 1).
            --check   writes nothing: exit 0 when the relevamiento is ready for the options (nothing pending and the
@@ -184,7 +198,8 @@ export type CliDeps = CreateClientRepoDeps &
   DataDeps &
   DomainDeps &
   BriefDeps &
-  ComposeDeps;
+  ComposeDeps &
+  ContentDeps;
 
 const usageError = (io: Io, problem: string) => {
   io.err(`specmate: ${problem}\n${USAGE}`);
@@ -546,6 +561,136 @@ async function composeCommand(io: Io, deps: CliDeps, rest: readonly string[], sl
       parseSlug(slugArg);
       const given = request ?? { ...base, action: 'propose' as const, proposalText: await io.stdin() };
       return formatCompose(await compose(given, deps));
+    },
+    printable,
+  );
+}
+
+/** Everything of an item that the site would publish, in one line: Harvi confirms what this shows. */
+function describeContent({ value, photo }: ContentItem): string {
+  const author = value.author as { given: string; family?: string } | undefined;
+  const parts = [
+    value.name,
+    value.role,
+    value.bio,
+    value.concept,
+    value.price,
+    value.detail,
+    value.title,
+    value.text,
+    ...((value.items as string[] | undefined) ?? []),
+    author && [author.given, author.family].filter(Boolean).join(' '),
+    value.context,
+    photo && `photo ${photo.copiedTo ? `${photo.file} -> ${photo.copiedTo}` : photo.file} (alt "${photo.alt}")`,
+    value.caption,
+  ];
+  return parts.filter((part) => part !== undefined).join(' · ');
+}
+
+function describePhoto(photo: PhotoEntry): string {
+  const low = lowResolutionFor(photo);
+  const notices = [
+    photo.width === undefined ? 'unknown size' : `${photo.width} px`,
+    ...(low.length > 0 && photo.width !== undefined ? [`low resolution for: ${low.join(', ')}`] : []),
+    ...photo.notices,
+  ];
+  return `${photo.file} (${notices.join('; ')})`;
+}
+
+export function formatContent(result: ContentResult): string {
+  const { step, photos, pending, notices, file, saved, copied, removed } = result;
+  const lists = DESTINATIONS.map((destination) => {
+    // By name, as the domain numbers them for confirm and remove.
+    const items: [string, ContentItem][] =
+      destination === 'custom'
+        ? Object.keys(step.custom)
+            .sort()
+            .map((name) => [`${name}: `, step.custom[name] as ContentItem])
+        : step[destination].map((item) => ['', item]);
+    return { destination, items };
+  }).filter(({ items }) => items.length > 0);
+  return [
+    `Content in ${file}`,
+    ...(lists.length === 0 ? ['No content proposed yet'] : []),
+    ...lists.flatMap(({ destination, items }) => [
+      `${destination}:`,
+      ...items.flatMap(([name, item], i) => [
+        `  [${i + 1}] ${item.state}: ${name}${describeContent(item)}`,
+        `      from ${item.source}${item.quote === undefined ? '' : `: "${item.quote}"`}${item.confirmedBy ? ` (${item.confirmedBy})` : ''}`,
+      ]),
+    ]),
+    ...(photos.length > 0
+      ? ['Photos in the inventory:', ...photos.map((photo, i) => `  [${i + 1}] ${describePhoto(photo)}`)]
+      : ['No photo in the inventory']),
+    ...notices.map((notice) => `Notice: ${notice}`),
+    ...(lists.length > 0 ? [`To confirm: ${pending.length > 0 ? pending.join(', ') : 'nothing'}`] : []),
+    ...copied.map((copy) => `Copied: ${copy}`),
+    ...(removed === undefined ? [] : [`Removed: ${removed}`]),
+    ...(saved ? [`Saved in ${file}`] : []),
+  ]
+    .map(printable)
+    .join('\n');
+}
+
+/** `specmate content <slug> [propose | confirm <destination>[<n>]|all | remove <destination><n>]` (US-25). */
+async function contentCommand(
+  io: Io,
+  deps: CliDeps,
+  rest: readonly string[],
+  slugArg: string,
+  clientsOption: string | undefined,
+): Promise<number> {
+  const [, sub, ...args] = rest;
+  const clients = clientsOption || io.env[CLIENTS_ENV];
+  switch (sub) {
+    case undefined:
+      break;
+    case 'propose':
+      if (args.length > 0)
+        return usageError(io, 'content propose reads the proposal from stdin and takes no arguments');
+      if (!clients)
+        return usageError(
+          io,
+          `content propose needs the root of the client folders: pass --clients <dir> or set ${CLIENTS_ENV}`,
+        );
+      break;
+    case 'confirm':
+      if (args.length !== 1)
+        return usageError(io, 'content confirm needs one target: all, a destination (team) or one item (team2)');
+      break;
+    case 'remove':
+      if (args.length !== 1) return usageError(io, 'content remove needs one target: one item (team2)');
+      break;
+    default:
+      return usageError(io, `unknown content subcommand: ${printable(sub)} (use propose, confirm or remove)`);
+  }
+  if (clientsOption !== undefined && sub !== 'propose' && sub !== 'confirm')
+    return usageError(
+      io,
+      sub === undefined ? 'content does not take --clients' : `content ${sub} does not take --clients`,
+    );
+  return run(
+    io,
+    'content',
+    async () => {
+      const slug = parseSlug(slugArg);
+      const siteDir = path.resolve(io.cwd, slug);
+      const target = args[0] as string;
+      let request: ContentRequest;
+      if (sub === undefined) request = { siteDir, action: 'show' };
+      else if (sub === 'remove') request = { siteDir, action: 'remove', target };
+      else {
+        const clientsRoot = clients && path.resolve(io.cwd, clients);
+        const base = {
+          siteDir,
+          ...(clientsRoot ? { client: { clientsRoot, clientDir: path.join(clientsRoot, slug) } } : {}),
+        };
+        request =
+          sub === 'propose'
+            ? { ...base, action: 'propose', proposalText: await io.stdin() }
+            : { ...base, action: 'confirm', target };
+      }
+      return formatContent(await content(request, deps));
     },
     printable,
   );
@@ -989,7 +1134,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     command === 'data' ||
     command === 'domain' ||
     command === 'brief' ||
-    command === 'compose'
+    command === 'compose' ||
+    command === 'content'
       ? rest[0]
       : rest.length === 1
         ? rest[0]
@@ -1005,7 +1151,8 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'data' &&
       command !== 'domain' &&
       command !== 'brief' &&
-      command !== 'compose') ||
+      command !== 'compose' &&
+      command !== 'content') ||
     slugArg === undefined
   ) {
     return usageError(
@@ -1067,6 +1214,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       printable,
     );
   }
+  if (command === 'content') return contentCommand(io, deps, rest, slugArg, clientsOption);
   if (command === 'compose') {
     if (clientsOption !== undefined) return usageError(io, 'compose does not take --clients');
     return composeCommand(io, deps, rest, slugArg);

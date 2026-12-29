@@ -8,13 +8,14 @@ import { nodeRelevamientoStore } from '../infrastructure/node-relevamiento-store
 import { nodeSiteBrand } from '../infrastructure/node-site-brand.ts';
 import { nodeSiteBrief } from '../infrastructure/node-site-brief.ts';
 import { nodeSiteComposition } from '../infrastructure/node-site-composition.ts';
+import { nodeSitePhotos } from '../infrastructure/node-site-photos.ts';
 import { nodeSiteTokens } from '../infrastructure/node-site-tokens.ts';
 import { templateSourceFrom } from '../infrastructure/template-source.ts';
 import { main } from './main.ts';
 
 const template = templateSourceFrom(import.meta.url);
 
-// A proposal for `specmate profile propose` (US-17) or `compose propose` (US-25): up to 64 KB, so a runaway agent cannot fill the memory.
+// A proposal for `specmate profile propose` (US-17) or `compose propose` and `content propose` (US-25): up to 64 KB, so a runaway agent cannot fill the memory.
 const STDIN_LIMIT = 64 * 1024;
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -46,6 +47,7 @@ process.exitCode = await main(
     siteBrief: nodeSiteBrief,
     siteComposition: nodeSiteComposition,
     brand: nodeSiteBrand,
+    photos: nodeSitePhotos,
     now: () => new Date(),
     // templates/site lives two levels below the SpecMate repo root.
     specmateRoot: async () => path.resolve(await template.locate(), '..', '..'),
