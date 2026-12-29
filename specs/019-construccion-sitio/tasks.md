@@ -197,7 +197,9 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   · **hecha**:
   - Rojo 9 de comportamiento nuevo; CLI 989 pass, 2 skip, 0 fail (19 s); Biome y tipos limpios.
   - Lo solo propuesto no frena el brief ni aparece en `--check`: lo muestra `specmate content`.
-  - **Para T010:** `brief` exige que la copia de una foto exista, pero no recalcula su sha256 como hace con el logo.
+  - **Revisión nativa de T006 y T007 (aprobada, 2026-12-29), cuatro observaciones corregidas:** `brief` recalcula el
+    sha256 de cada foto copiada; si falla el renombre de una foto, vuelve el paso anterior y `confirm` se puede
+    repetir; confirmar un texto no abre la carpeta del cliente; `content-step.test.ts` prueba esos fallos.
 
 ## Fase 4 · US3 (P2): sección a medida
 

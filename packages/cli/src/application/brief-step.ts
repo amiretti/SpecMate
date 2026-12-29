@@ -1,11 +1,11 @@
-// Use case of `specmate brief` (US-19 FR-008 to FR-011): build the brief from the steps, check that the logo copies are
-// still the files recorded in steps.logo, validate the whole relevamiento with the site's own schema, and only then
+// Use case of `specmate brief` (US-19 FR-008 to FR-011): build the brief from the steps, check that the logo and photo
+// copies are still the files recorded in steps.logo and steps.content, validate the whole relevamiento with the site's own schema, and only then
 // write it. `check` writes nothing: it tells whether the relevamiento is ready for the options, that is, nothing is
 // pending and the saved brief is exactly the one the steps give now (AC-1, AC-9).
 import { type BriefInputs, briefGaps, buildBrief } from '../domain/brief.ts';
 import { parseBusinessStep } from '../domain/business-data.ts';
 import { parseProfileStep } from '../domain/business-profile.ts';
-import { parseContentStep } from '../domain/content.ts';
+import { type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
 import { parseDomainStep, siteUrlOf } from '../domain/site-domain.ts';
@@ -34,21 +34,32 @@ export interface BriefResult {
   file: string;
 }
 
+/** Whether the copy in the site still hashes as its step recorded it; a missing or unreadable one does not. */
+async function isRecorded(siteDir: string, file: string, sha256: string, maxBytes: number, deps: BriefDeps) {
+  try {
+    return (await deps.folder.sha256(siteDir, file, maxBytes)) === sha256;
+  } catch {
+    return false;
+  }
+}
+
 /** Each logo copy must hash as steps.logo recorded it: a changed or missing copy stops the brief (FR-009, AC-7). */
 async function checkLogoCopies(siteDir: string, logo: LogoStep | undefined, deps: BriefDeps): Promise<void> {
   if (logo?.resolution !== 'file') return;
-  for (const copy of [logo.light, ...(logo.dark ? [logo.dark] : [])]) {
-    let hash: string | undefined;
-    try {
-      hash = await deps.folder.sha256(siteDir, copy.copiedTo, LOGO_MAX_BYTES);
-    } catch {
-      hash = undefined;
-    }
-    if (hash !== copy.sha256)
+  for (const copy of [logo.light, ...(logo.dark ? [logo.dark] : [])])
+    if (!(await isRecorded(siteDir, copy.copiedTo, copy.sha256, LOGO_MAX_BYTES, deps)))
       throw new SpecmateError(
         `${copy.copiedTo} is not the logo recorded in steps.logo (changed or missing): run specmate logo again`,
       );
-  }
+}
+
+/** The same for each confirmed photo: what is published is the file Harvi confirmed (US-25 FR-006, FR-007). */
+async function checkPhotoCopies(siteDir: string, content: ContentStep, deps: BriefDeps): Promise<void> {
+  for (const { photo } of [...content.team, ...content.gallery])
+    if (photo?.copiedTo && !(await isRecorded(siteDir, photo.copiedTo, photo.sha256, PHOTO_MAX_BYTES, deps)))
+      throw new SpecmateError(
+        `${photo.copiedTo} is not the photo recorded in steps.content (changed or missing): remove the item with specmate content, propose it and confirm it again`,
+      );
 }
 
 /** What the brief is built from, read from the steps of `site` (also used by `specmate compose`, US-25). */
@@ -80,6 +91,7 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
   const gaps = briefGaps(inputs);
   if (gaps.length > 0) return { ready: false, gaps, written: false, file };
   await checkLogoCopies(site, inputs.logo, deps);
+  await checkPhotoCopies(site, inputs.content, deps);
   const brief = buildBrief(inputs);
   await deps.siteBrief.validate(site, { $schemaVersion: 1, brief });
   if (request.check) {

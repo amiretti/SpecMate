@@ -2,7 +2,8 @@
 // photos of the inventory, take the proposal an agent made (stdin, validated whole, every quote checked against its file
 // before anything is saved), and record what Harvi confirms or removes. A confirmed photo is copied to the site like the
 // logo: every file is read and checked first, the copies are staged, the step is saved, and only then they are put in
-// place. The client folder is only read and no model is called.
+// place; if that last part fails the old step is put back, so the same confirm can be run again. The client folder is
+// only read, only when a quote or a photo needs it, and no model is called.
 import {
   type ContentStep,
   confirmContent,
@@ -91,20 +92,17 @@ function parseJson(text: string): unknown {
 }
 
 export async function content(request: ContentRequest, deps: ContentDeps): Promise<ContentResult> {
-  const resolved = request.client
-    ? await resolveClientAndSite({ ...request.client, siteDir: request.siteDir }, deps, 'content')
-    : { siteDir: await resolveSite(request.siteDir, deps, 'content'), clientDir: undefined };
-  const site = resolved.siteDir;
+  const site = await resolveSite(request.siteDir, deps, 'content');
   const file = deps.relevamiento.file(site);
   const [inventory, saved] = await Promise.all([
     deps.relevamiento.readStep(site, 'inventory'),
     deps.relevamiento.readStep(site, 'content').then(parseContentStep),
   ]);
   const photos = inventoryPhotos(inventory);
-  const clientDir = () => {
-    if (resolved.clientDir === undefined)
+  const clientDir = async () => {
+    if (request.client === undefined)
       throw new SpecmateError(`content ${request.action} reads the client folder: pass --clients <dir>`);
-    return resolved.clientDir;
+    return (await resolveClientAndSite({ ...request.client, siteDir: request.siteDir }, deps, 'content')).clientDir;
   };
   const needInventory = () => {
     if (inventory === undefined) throw new SpecmateError(`no inventory in ${file}: run specmate inventory first`);
@@ -126,7 +124,7 @@ export async function content(request: ContentRequest, deps: ContentDeps): Promi
       return result(saved, { saved: false });
 
     case 'propose': {
-      const dir = clientDir();
+      const dir = await clientDir();
       needInventory();
       const proposal = parseContentProposal(parseJson(request.proposalText), contentSources(inventory), photos);
       const texts = await readSources(
@@ -144,9 +142,9 @@ export async function content(request: ContentRequest, deps: ContentDeps): Promi
       const { step, copies } = confirmContent(saved, parseTarget(request.target, saved, false), by);
       // Every photo is read and checked before the first copy is written (as the logo, US-18).
       const files: { name: string; bytes: Uint8Array }[] = [];
+      const dir = copies.length > 0 ? await clientDir() : '';
+      if (copies.length > 0) needInventory();
       for (const copy of copies) {
-        const dir = clientDir();
-        needInventory();
         const fail = (problem: string) => new SpecmateError(`${copy.at}: ${copy.file} ${problem}`);
         if (!fileEntry(inventory, 'photo', copy.file))
           throw fail('is no longer a photo of the inventory: run specmate content propose again');
@@ -170,7 +168,20 @@ export async function content(request: ContentRequest, deps: ContentDeps): Promi
         await staged?.discard();
         throw error;
       }
-      await staged?.commit();
+      try {
+        await staged?.commit();
+      } catch (error) {
+        // A copy already renamed stays: its name is its content, so the next confirm writes the same file again.
+        const problem = `the photos could not be put in place (${(error as Error).message})`;
+        await staged?.discard().catch(() => undefined);
+        try {
+          await deps.relevamiento.writeStep(site, 'content', saved);
+        } catch {
+          const items = copies.map(({ at }) => at).join(', ');
+          throw new SpecmateError(`${problem} and ${file} could not be restored: remove ${items} and propose it again`);
+        }
+        throw new SpecmateError(`${problem}: nothing was confirmed; free the file and run the same confirm again`);
+      }
       return result(step, { copied: [...new Set(files.map(({ name }) => [PHOTOS_DIR, name].join('/')))] });
     }
 

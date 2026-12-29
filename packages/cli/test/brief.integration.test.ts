@@ -309,6 +309,25 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
     expect(await fx.raw()).toBe(before);
   });
 
+  it.each(['team', 'gallery'] as const)(
+    'a %s photo copy replaced after it was confirmed stops the brief',
+    async (use) => {
+      await withContent({
+        team: [{ ...item({ name: 'Ana', role: 'Estilista' }), photo: photoOf('team') }],
+        gallery: [galleryItem()],
+      });
+      expect(brief().status).toBe(0);
+      await writeFile(path.join(fx.site, copyOf(use)), Uint8Array.from([...JPG, 9]));
+      const before = await fx.raw();
+      for (const args of [['--check'], []]) {
+        const res = brief(args);
+        expect(res.status).toBe(1);
+        expect(res.err).toContain(`${copyOf(use)} is not the photo recorded in steps.content`);
+      }
+      expect(await fx.raw()).toBe(before);
+    },
+  );
+
   it('a photo copy that is gone stops the brief, naming it', async () => {
     await setup({ ...ALL, content: { version: 1, gallery: [galleryItem()] } });
     const before = await fx.raw();

@@ -161,8 +161,8 @@ content    The texts and photos of the sections, saved in steps.content: section
 brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only when everything is confirmed: steps 2
            to 4, the logo, the business data and the domain. The confirmed items of content are published with their
            source; the ones only found are left out. The category, the action, the tone, the section types of step 6
-           and the references stay in the steps and are not published. The logo copies must still be the files steps.logo
-           recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
+           and the references stay in the steps and are not published. The logo and photo copies must still be the files the
+           steps recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
            written and every gap is named (exit 1).
            --check   writes nothing: exit 0 when the relevamiento is ready for the options (nothing pending and the
                      saved brief is the one the steps give), exit 1 otherwise
