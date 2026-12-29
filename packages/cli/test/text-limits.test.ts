@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEXT_LIMITS } from '../../../templates/site/src/lib/site.ts';
 import { BUSINESS_TEXT_MAX, emptyBusiness, setData } from '../src/domain/business-data.ts';
+import { CONTENT_TEXT_MAX } from '../src/domain/content.ts';
 
 /** Each CLI cap and the template limit of the brief text it becomes. */
 const PAIRS = {
@@ -23,6 +24,40 @@ const PAIRS = {
   country: 'country',
   phoneDisplay: 'phoneDisplay',
 } as const satisfies Record<keyof typeof BUSINESS_TEXT_MAX, keyof typeof TEXT_LIMITS>;
+
+/** Each cap of `content propose` (US-25) and the template limit of the brief text it becomes. */
+const CONTENT_PAIRS = {
+  sectionTitle: 'sectionTitle',
+  sectionText: 'sectionBody',
+  sectionItem: 'sectionItem',
+  teamName: 'teamName',
+  teamRole: 'teamRole',
+  teamBio: 'teamBio',
+  priceConcept: 'priceConcept',
+  price: 'price',
+  priceDetail: 'priceDetail',
+  testimonialText: 'testimonialText',
+  authorGiven: 'authorGiven',
+  authorFamily: 'authorFamily',
+  testimonialContext: 'testimonialContext',
+  photoAlt: 'photoAlt',
+  galleryCaption: 'galleryCaption',
+} as const satisfies Record<keyof typeof CONTENT_TEXT_MAX, keyof typeof TEXT_LIMITS>;
+
+describe('text limits of content propose and the brief schema (US-25)', () => {
+  it('every content cap is at or under the template limit of its brief text', () => {
+    for (const [cli, template] of Object.entries(CONTENT_PAIRS) as [
+      keyof typeof CONTENT_PAIRS,
+      keyof typeof TEXT_LIMITS,
+    ][]) {
+      expect(CONTENT_TEXT_MAX[cli], `${cli} vs TEXT_LIMITS.${template}`).toBeLessThanOrEqual(TEXT_LIMITS[template]);
+    }
+  });
+
+  it('every content cap has its pair', () => {
+    expect(Object.keys(CONTENT_TEXT_MAX).sort()).toEqual(Object.keys(CONTENT_PAIRS).sort());
+  });
+});
 
 describe('text limits of the CLI and the brief schema', () => {
   it('every CLI cap is at or under the template limit of its brief text', () => {
