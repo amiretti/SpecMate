@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). En curso: PR 2, T005 a T007 (`developer`, máximo) en paralelo con T008 (`frontend`, máximo).
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; falta T010 (`security`) antes del merge del PR 2. Sigue T009.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -148,7 +148,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 3 · US2 (P1): contenido propuesto por los agentes, con fuente (zona crítica)
 
-- [ ] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,
+- [x] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,
   `prices`, `testimonials`, `gallery`, `custom.<Nombre>`), cada ítem con `value`, `source`, `quote` y `state`.
   - **Fuente y cita:** "Todo `source` es un archivo del inventario". "La `quote` tiene que estar literal en un
     `.txt`/`.md`; si no, **se rechaza el ítem nombrándolo**" (por ejemplo `team[0].quote`); a diferencia de `profile`,
@@ -165,7 +165,8 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/domain/content.ts`, `packages/cli/test/content.test.ts` · cierra: AC-4, AC-5 (FR-004,
   FR-005) · nivel: máximo · est: 120k · 3 h · verifica: `npx vitest run packages/cli/test/content.test.ts` (desde
   `packages/cli`)
-- [ ] T006 [US2] Comando `specmate content <slug> [propose | confirm <destino>[<n>]|all | remove <destino><n>]` y copia
+  · **hecha**: `content.ts` al 100 % de ramas, con umbral en `vitest.config.ts`.
+- [x] T006 [US2] Comando `specmate content <slug> [propose | confirm <destino>[<n>]|all | remove <destino><n>]` y copia
   de fotos.
   - **Estado:** sin subcomando muestra cada ítem con su estado, su fuente y su cita, y las fotos del inventario
     numeradas con el aviso de baja resolución.
@@ -180,7 +181,10 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/application/content-step.ts`, `packages/cli/src/infrastructure/node-site-photos.ts`,
   `packages/cli/src/cli/main.ts`, `packages/cli/test/content.integration.test.ts`, `packages/cli/AGENTS.md` · cierra:
   AC-4, AC-6 (FR-004, FR-006, FR-010) · nivel: máximo · est: 130k · 3 h · verifica: `npm test -w @specmate/cli`
-- [ ] T007 [US2] `specmate brief` publica el contenido.
+  · **hecha**:
+  - Los tests de links usan una carpeta enlazada (junction): un link a un archivo pide un privilegio que Windows no da,
+    y el test salía en verde sin probar nada.
+- [x] T007 [US2] `specmate brief` publica el contenido.
   - **Qué escribe:** `buildBrief` escribe `team`, `gallery`, `prices`, `testimonials`, `sections` y `custom` desde
     `steps.content` confirmado, con `source` y `confirmedBy`; la `photo` del brief es la ruta copiada.
   - **Qué no:** lo no confirmado no se escribe.
@@ -190,6 +194,10 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/src/domain/brief.ts`, `packages/cli/test/brief.integration.test.ts` · cierra: AC-7 (FR-007) ·
   nivel: máximo · est: 90k · 2 h · verifica: `npm test -w @specmate/cli` y `npm run lint -w @specmate/cli`
+  · **hecha**:
+  - Rojo 9 de comportamiento nuevo; CLI 989 pass, 2 skip, 0 fail (19 s); Biome y tipos limpios.
+  - Lo solo propuesto no frena el brief ni aparece en `--check`: lo muestra `specmate content`.
+  - **Para T010:** `brief` exige que la copia de una foto exista, pero no recalcula su sha256 como hace con el logo.
 
 ## Fase 4 · US3 (P2): sección a medida
 
