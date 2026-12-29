@@ -66,6 +66,27 @@ async function setup(given: Record<string, unknown> = steps()) {
 }
 const compose = (args: string[] = [], input?: string) =>
   specmate(['compose', SLUG, ...args], fx.sites, input, { SPECMATE_WORKERS_SUBDOMAIN: 'cuenta-inventada' });
+
+it('a section with content confirmed enters the composition; only found, it stays missing (US-25 FR-007)', async () => {
+  const item = {
+    value: { concept: 'Ravioles', price: '$ 100' },
+    source: 'textos/a.txt',
+    quote: 'ravioles de la casa',
+    state: 'found',
+  };
+  const given = {
+    ...steps(),
+    sections: { version: 1, category: 'restaurante', sections: ['hero', 'prices'].map(section) },
+  };
+  await setup({ ...given, content: { version: 1, prices: [item] } });
+  expect(compose().out).toMatch(/Missing .*: prices/);
+  await fx.cleanup();
+  await setup({ ...given, content: { version: 1, prices: [{ ...item, state: 'confirmed', confirmedBy: BY }] } });
+  const res = compose();
+  expect(res.out).toContain('prices/Clasica');
+  expect(res.out).not.toContain('Missing');
+});
+
 const compositionJson = async () => JSON.parse(await readFile(path.join(fx.site, 'composition.json'), 'utf8'));
 const exists = (file: string) =>
   stat(file).then(

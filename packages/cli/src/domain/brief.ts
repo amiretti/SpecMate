@@ -5,6 +5,7 @@
 // not even the image alt, which step 5 confirms like any other published text (security review M1).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
+import { type ContentStep, contentForBrief } from './content.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
 import type { DomainStep } from './site-domain.ts';
 
@@ -13,6 +14,8 @@ export interface BriefInputs {
   business: Business;
   logo: LogoStep | undefined;
   domain: DomainStep | undefined;
+  /** The texts and photos of the sections (US-25): only what is confirmed is published; the rest is not a gap. */
+  content: ContentStep;
   /** The site URL step 12 gives, or what is missing to know it. */
   siteUrl: { url: string } | { gap: string };
 }
@@ -95,5 +98,6 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   const alt = confirmed('imageAlt') as DataValue;
   brief.image = { alt: alt.value, ...provenance(alt) };
   brief.allowedOrigins = [];
-  return brief;
+  // Team, gallery, prices, testimonials, free and a-medida sections: only the confirmed ones (US-25 FR-007).
+  return { ...brief, ...contentForBrief(inputs.content) };
 }

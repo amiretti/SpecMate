@@ -5,6 +5,7 @@
 import { type BriefInputs, briefGaps, buildBrief } from '../domain/brief.ts';
 import { parseBusinessStep } from '../domain/business-data.ts';
 import { parseProfileStep } from '../domain/business-profile.ts';
+import { parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
 import { parseDomainStep, siteUrlOf } from '../domain/site-domain.ts';
@@ -57,14 +58,15 @@ export async function briefInputs(
   subdomain: string | undefined,
   deps: Pick<BriefDeps, 'relevamiento'>,
 ): Promise<BriefInputs> {
-  const read = (name: 'profile' | 'business' | 'logo' | 'domain') => deps.relevamiento.readStep(site, name);
-  const [profile, business, logo, domain] = await Promise.all([
+  const read = (name: 'profile' | 'business' | 'logo' | 'domain' | 'content') => deps.relevamiento.readStep(site, name);
+  const [profile, business, logo, domain, content] = await Promise.all([
     read('profile').then(parseProfileStep),
     read('business').then(parseBusinessStep),
     read('logo').then(parseLogoStep),
     read('domain').then(parseDomainStep),
+    read('content').then(parseContentStep),
   ]);
-  return { profile, business, logo, domain, siteUrl: siteUrlOf(domain, parseSlug(slug), subdomain) };
+  return { profile, business, logo, domain, content, siteUrl: siteUrlOf(domain, parseSlug(slug), subdomain) };
 }
 
 export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise<BriefResult> {
