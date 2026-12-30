@@ -13,3 +13,9 @@ node_modules/
 
 # Registro de skills de gentle-ai: generado por máquina, con rutas personales
 .atl/
+
+# Lo que escriben las skills de terceros mientras trabajan (ADR-0042)
+.impeccable/
+.taste-skill/
+/shots/
+/prototypes/

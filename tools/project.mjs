@@ -180,6 +180,16 @@ const settings = {
 const preToolUse = [...guarded].flatMap(([c, names]) =>
   rt.capabilities[c].map((tool) => ({ matcher: tool, hooks: [{ type: "command", command: `${rt.guards[c]} ${names.join(" ")} || exit 2` }] })));
 if (preToolUse.length) settings.hooks.PreToolUse = preToolUse;
+// Skills de terceros (ADR-0042): su entorno, lo que tienen prohibido y el aviso de versiones al
+// abrir la sesión. El contenido lo instala tools/external-skills.mjs, no este proyector.
+const externalPath = path.join(src, "external-skills.json");
+if (fs.existsSync(externalPath)) {
+  const external = JSON.parse(fs.readFileSync(externalPath, "utf8"));
+  settings.env = external.env ?? {};
+  const rules = (list = []) => list.flatMap((p) => [`Bash(${p})`, `PowerShell(${p})`]);
+  settings.permissions = { deny: rules(external.deny), ask: rules(external.ask) };
+  settings.hooks.SessionStart[0].hooks.push({ type: "command", command: "node tools/external-skills.mjs session" });
+}
 emit(".claude/settings.json", JSON.stringify(settings, null, 2) + "\n");
 
 // 2. Skills -> .claude/skills/  (metadata del estándar -> campos propios de Claude)
