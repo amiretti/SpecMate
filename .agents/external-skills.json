@@ -1,0 +1,319 @@
+{
+  "$comment": "Skills de terceros (ADR-0042). Lo lee tools/external-skills.mjs; `env`, `deny` y `ask` los proyecta tools/project.mjs. commit, content, tree y los hashes de los parches los escribe el comando `pin`, solo con el OK de Andy: no se editan a mano. El contenido nunca se versiona.",
+  "env": {
+    "IMPECCABLE_NO_UPDATE_CHECK": "1",
+    "DO_NOT_TRACK": "1",
+    "IMPECCABLE_PRO": "off"
+  },
+  "deny": [
+    "*npx*impeccable*",
+    "*bunx*impeccable*",
+    "*dlx*impeccable*",
+    "*scripts*impeccable* login*",
+    "impeccable login*",
+    "*scripts*impeccable* hooks on*",
+    "impeccable hooks on*",
+    "*scripts*impeccable* install*",
+    "impeccable install*",
+    "*scripts*impeccable* update*",
+    "impeccable update*",
+    "*publish.mjs*",
+    "*setup.mjs*--voice*"
+  ],
+  "ask": [
+    "*external-skills.mjs* pin *"
+  ],
+  "sources": [
+    {
+      "id": "antialgorithm",
+      "repo": "https://github.com/mankidev/antialgorithm",
+      "commit": "71e13cd50228f9191d941e969ed5cb4b3f952224",
+      "license": "MIT",
+      "skills": [
+        {
+          "from": ".",
+          "name": "antialgorithm"
+        }
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos."
+      },
+      "content": "2817e8b57e4f7619e114121b9b36eb137b8742320a681399ac1e5a115d007722",
+      "tree": "1b2800556a8ed6621572bd5d7d7cf14d6f3696b25a827fd9542e0fc8be97e49a"
+    },
+    {
+      "id": "ai-studio-skill",
+      "repo": "https://github.com/scrolltide/ai-studio-skill",
+      "commit": "c8c10b236cb6be5ad3bb30e31b51bfe521ad23a8",
+      "license": "MIT; library/*.md es propietario y no se redistribuye",
+      "skills": [
+        {
+          "from": "skills/scrolltide-ai-studio",
+          "name": "scrolltide-ai-studio"
+        }
+      ],
+      "with": [
+        "LICENSE"
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos. Los 12 sitios son referencia: ni su código ni sus medios entran en templates/site. No se leyó el cuerpo de toda la biblioteca."
+      },
+      "firstUse": [
+        {
+          "what": "imágenes y videos de los sitios de muestra",
+          "from": "r2.dev",
+          "verify": "ninguna: no bajarlos"
+        }
+      ],
+      "content": "49b4987d99ab4695e13198c34245516556a9b2e58b11b46f242600e47d624f1a",
+      "tree": "d7a8d81c60325b5e94bf0dce2e6764ca2136f481ada697fd523eb8f25143f81a"
+    },
+    {
+      "id": "visualize",
+      "repo": "https://github.com/Aaryan1524/Visualize",
+      "commit": "7acb74bc8aa800a1290f4f4fcf1f7b352c13e29b",
+      "license": "MIT",
+      "skills": [
+        {
+          "from": ".",
+          "name": "visualize"
+        }
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos, con condiciones: publish.mjs y setup.mjs --voice prohibidos. No se leyó la mayor parte de src/."
+      },
+      "firstUse": [
+        {
+          "what": "dependencias de npm (npm ci)",
+          "from": "registry.npmjs.org",
+          "verify": "package-lock.json; lleva OK de Andy"
+        },
+        {
+          "what": "modelo de voz",
+          "from": "setup.mjs --voice",
+          "verify": "prohibido"
+        }
+      ],
+      "content": "31daaefc61e3d2b6cb9f89a89b561e82eec6dc95013b3c0f0bb74c0709de62e2",
+      "tree": "a1f23bdcd241be7021cf4397a68fbff82a5126aff7ce9b810146c58ef4c0390a"
+    },
+    {
+      "id": "taste-skill",
+      "repo": "https://github.com/Leonxlnx/taste-skill",
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "license": "MIT; las fotos de muestra tienen licencias propias",
+      "skills": [
+        {
+          "from": "skills/taste-skill",
+          "name": "design-taste-frontend"
+        },
+        {
+          "from": "skills/taste-copywriting",
+          "name": "taste-copywriting"
+        }
+      ],
+      "with": [
+        "LICENSE"
+      ],
+      "patches": [
+        {
+          "file": "skills/taste-skill/SKILL.md",
+          "frontmatter": {
+            "hooks": null
+          },
+          "why": "El hook Stop puede impedir el cierre de un turno durante varias rondas (ADR-0033). El mismo control, scripts/gate.mjs, se corre a mano.",
+          "before": "eb02bf1f1b24813f44bcf548d7036327dd0860379e2fc8699a2b1bbfb8c71e78",
+          "after": "2cb456935a57f7a0aed72e473be4c3965dbc5e9ca31910803d541b9dc47a4823"
+        }
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos, sin el hook Stop. Las fotos de la skill no se publican como si fueran del negocio. fx-map/bake.mjs consulta Overpass."
+      },
+      "content": "9bc1b4fa955a80d62b04c4108c8a2feb2a1db539a82364907bd8d071e38faee6",
+      "tree": "ac73c8feaf6596bd8984e453c83a38cec933f77b223d11590a4e50e3be916bef"
+    },
+    {
+      "id": "emil-skills",
+      "repo": "https://github.com/emilkowalski/skills",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "license": "MIT",
+      "skills": [
+        {
+          "from": "skills/animate-expo",
+          "name": "animate-expo"
+        },
+        {
+          "from": "skills/animation-vocabulary",
+          "name": "animation-vocabulary"
+        },
+        {
+          "from": "skills/apple-design",
+          "name": "apple-design"
+        },
+        {
+          "from": "skills/ask-emil",
+          "name": "ask-emil"
+        },
+        {
+          "from": "skills/ask-sonner",
+          "name": "ask-sonner"
+        },
+        {
+          "from": "skills/break-ui",
+          "name": "break-ui"
+        },
+        {
+          "from": "skills/choreograph",
+          "name": "choreograph"
+        },
+        {
+          "from": "skills/emil-design-eng",
+          "name": "emil-design-eng"
+        },
+        {
+          "from": "skills/fix-layout-shift",
+          "name": "fix-layout-shift"
+        },
+        {
+          "from": "skills/gestures",
+          "name": "gestures"
+        },
+        {
+          "from": "skills/improve-animations",
+          "name": "improve-animations"
+        },
+        {
+          "from": "skills/learn-taste",
+          "name": "learn-taste"
+        },
+        {
+          "from": "skills/mobile-native",
+          "name": "mobile-native"
+        },
+        {
+          "from": "skills/pick-ui-library",
+          "name": "pick-ui-library"
+        },
+        {
+          "from": "skills/prototype",
+          "name": "prototype"
+        },
+        {
+          "from": "skills/ui-research",
+          "name": "ui-research"
+        },
+        {
+          "from": "skills/write-swift",
+          "name": "write-swift"
+        }
+      ],
+      "with": [
+        "LICENSE"
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos. Varias skills no se leyeron enteras."
+      },
+      "content": "e0418ab0cfa8d242f4de7f82eef58cb3d86c56dd1a55c07dc342e9ce3d2c9cde",
+      "tree": "5d2b4e42dacffd466da207f8b75922b6a709e06efacf7a8117b019be8b108db9"
+    },
+    {
+      "id": "impeccable",
+      "repo": "https://github.com/pbakaus/impeccable",
+      "commit": "98b3a9d307d5e2477bac5fba66b557c8728bf3ad",
+      "license": "Apache-2.0",
+      "skills": [
+        {
+          "from": ".claude/skills/impeccable",
+          "name": "impeccable"
+        }
+      ],
+      "with": [
+        "LICENSE",
+        "NOTICE.md"
+      ],
+      "agents": [
+        ".claude/agents/impeccable-asset-producer.md",
+        ".claude/agents/impeccable-documenter.md",
+        ".claude/agents/impeccable-finish-reviewer.md",
+        ".claude/agents/impeccable-manual-edit-applier.md",
+        ".claude/agents/impeccable-motion-reviewer.md"
+      ],
+      "patches": [
+        {
+          "file": ".claude/agents/impeccable-asset-producer.md",
+          "frontmatter": {
+            "tools": "Read, Write, Bash, Glob, Grep",
+            "model": "sonnet"
+          },
+          "why": "Herramientas y modelo explícitos (ADR-0042 §7)",
+          "before": "381ce24761836e932444fa2d9642c5c7d343c8540ddbb9cb80ef6a6af279b3bc",
+          "after": "0c2032d638eb890b96143ab55ca36e2cfce2d2cfa7a4faa72ec5ff904df58274"
+        },
+        {
+          "file": ".claude/agents/impeccable-documenter.md",
+          "frontmatter": {
+            "tools": "Read, Write, Edit, Glob, Grep",
+            "model": "sonnet"
+          },
+          "why": "Herramientas y modelo explícitos (ADR-0042 §7)",
+          "before": "7ee1d7ca89bff39beca45de80ec388dbaebe904a836f7f2c62de70d4ca707009",
+          "after": "4b15a3ea284122b96c2d4e7f0c6d6a5b5cc448be8eb9670b6ed03ca755593f1e"
+        },
+        {
+          "file": ".claude/agents/impeccable-finish-reviewer.md",
+          "frontmatter": {
+            "tools": "Read, Glob, Grep",
+            "model": "sonnet"
+          },
+          "why": "Herramientas y modelo explícitos (ADR-0042 §7)",
+          "before": "2ac34bc0806f167f7b0103a93b21b322e3e20ac7c0764a1473628d2cac61c426",
+          "after": "7e54b9783957542aceea6f8dc6ebd8434fe4414eb6246bb00b7b9b5dbbf75201"
+        },
+        {
+          "file": ".claude/agents/impeccable-manual-edit-applier.md",
+          "frontmatter": {
+            "tools": "Read, Edit, Glob, Grep",
+            "model": "sonnet"
+          },
+          "why": "Herramientas y modelo explícitos (ADR-0042 §7)",
+          "before": "735e07db00ce1df5a23260b26b43980e1d452c6bf123afdbb37411a2da756a35",
+          "after": "bda4aaa577858fae2381cbf779c208aeb4e5447654292d52ae02c1d1fc9214dc"
+        },
+        {
+          "file": ".claude/agents/impeccable-motion-reviewer.md",
+          "frontmatter": {
+            "tools": "Read, Bash, Glob, Grep",
+            "model": "sonnet"
+          },
+          "why": "Herramientas y modelo explícitos (ADR-0042 §7)",
+          "before": "4f64705713e7fcde30f18ada24eece89a424df25e3f7d29b2231a31bb958d50c",
+          "after": "49e4b0940df305e267b5f737087b614a034fc3a8ab96ef3e1de2b20244fb870e"
+        }
+      ],
+      "review": {
+        "date": "2026-12-30",
+        "by": "security",
+        "verdict": "Sin bloqueos, con condiciones: sin búsqueda propia de versiones, sin login, hooks apagados hasta probarlos en Windows. No se leyó el binario ni la mayor parte de crates/."
+      },
+      "firstUse": [
+        {
+          "what": "binario impeccable",
+          "from": "GitHub Releases de pbakaus/impeccable",
+          "verify": "SHA-256 que trae la skill. No usar IMPECCABLE_BIN ni un impeccable del PATH: los acepta sin checksum"
+        }
+      ],
+      "content": "b4260e76b8f868dbaaa3690b7ba91a9e26b9f5df412bdb0cd6583d14deeed0a1",
+      "tree": "a399c849c4b05e6b13e46ff0ca47e3f04a8a7c1a086c697ca0d45e5f3b013b0b"
+    }
+  ]
+}
