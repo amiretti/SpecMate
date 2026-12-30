@@ -319,6 +319,26 @@ describe('usage (exit 2)', () => {
   });
 });
 
+describe('the author of a testimonial is shown as it is published (security review of US-25, M2)', () => {
+  const propose = (author: object) => {
+    const [testimonial] = PROPOSAL.testimonials;
+    const value = { ...testimonial?.value, author };
+    return content(['propose', ...fx.clients()], JSON.stringify({ testimonials: [{ ...testimonial, value }] }));
+  };
+
+  it('with the family name apart, only its initial; all in given, whole and with a notice', async () => {
+    await setup();
+    const apart = propose({ given: 'Marta', family: 'Gómez' });
+    expect(apart.out).toContain('Marta Gómez (published as "Marta G.")');
+    expect(apart.out).not.toContain('Notice: testimonials');
+    const whole = propose({ given: 'Marta Gómez' });
+    expect(whole.status).toBe(0);
+    expect(whole.out).toContain('Marta Gómez (published as "Marta Gómez")');
+    expect(whole.out).toContain('Notice: testimonials[0].value.author.given: "Marta Gómez" is published whole');
+    expect(content([]).out).toContain('(published as "Marta Gómez")');
+  });
+});
+
 describe('logo stays as it was (US-18)', () => {
   it('logo file still copies to src/assets/brand/; content confirm does not touch it', async () => {
     await setup();

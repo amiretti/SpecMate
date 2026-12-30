@@ -53,7 +53,14 @@ import {
 import { DATA_FIELDS, type DataField, type DataValue, type HoursEntry, isDataField } from '../domain/business-data.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
 import { CUSTOM_TYPE } from '../domain/composition.ts';
-import { type ContentItem, DESTINATIONS, lowResolutionFor, type PhotoEntry } from '../domain/content.ts';
+import {
+  type Author,
+  type ContentItem,
+  DESTINATIONS,
+  lowResolutionFor,
+  type PhotoEntry,
+  publishedAuthor,
+} from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
 import { SECTION_TYPES } from '../domain/sections.ts';
@@ -583,7 +590,7 @@ async function composeCommand(io: Io, deps: CliDeps, rest: readonly string[], sl
 
 /** Everything of an item that the site would publish, in one line: Harvi confirms what this shows. */
 function describeContent({ value, photo }: ContentItem): string {
-  const author = value.author as { given: string; family?: string } | undefined;
+  const author = value.author as Author | undefined;
   const parts = [
     value.name,
     value.role,
@@ -594,7 +601,7 @@ function describeContent({ value, photo }: ContentItem): string {
     value.title,
     value.text,
     ...((value.items as string[] | undefined) ?? []),
-    author && [author.given, author.family].filter(Boolean).join(' '),
+    author && `${[author.given, author.family].filter(Boolean).join(' ')} (published as "${publishedAuthor(author)}")`,
     value.context,
     photo && `photo ${photo.copiedTo ? `${photo.file} -> ${photo.copiedTo}` : photo.file} (alt "${photo.alt}")`,
     value.caption,

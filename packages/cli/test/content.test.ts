@@ -5,8 +5,9 @@
 // the inventory list. A testimonial never comes from a review platform and its author has a given name. Nothing proposed
 // is confirmed without Harvi, and only what Harvi confirmed reaches the brief, with its source and confirmedBy.
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { COMPONENT_NAME as TEMPLATE_COMPONENT_NAME } from '../../../templates/site/src/lib/site.ts';
+import { parseRelevamiento, COMPONENT_NAME as TEMPLATE_COMPONENT_NAME } from '../../../templates/site/src/lib/site.ts';
 import { InvalidChoiceError } from '../src/domain/choice.ts';
 import {
   COMPONENT_NAME,
@@ -31,6 +32,7 @@ import {
   pendingTargets,
   photoCopy,
   photoFileProblem,
+  publishedAuthor,
   REVIEW_PLATFORM,
   removeContent,
   requireCustomSections,
@@ -38,6 +40,9 @@ import {
 } from '../src/domain/content.ts';
 import { SpecmateError } from '../src/domain/errors.ts';
 
+const TEMPLATE_ROOT = fileURLToPath(new URL('../../../templates/site/', import.meta.url));
+/** The invented brief of the template, to read with its own schema what the CLI builds. */
+const TEMPLATE_BRIEF = JSON.parse(await readFile(`${TEMPLATE_ROOT}relevamiento.json`, 'utf8')).brief;
 const SHA = (c: string) => c.repeat(64);
 const entry = (path: string, kind: string, extra: Record<string, unknown> = {}) => ({
   path,
@@ -403,9 +408,52 @@ describe('testimonials (AC-5, FR-005; #113, #114)', () => {
     const template = await readFile(new URL('../../../templates/site/src/lib/site.ts', import.meta.url), 'utf8');
     const literal = template.match(/const REVIEW_PLATFORM = (\/.+\/[a-z]*);/)?.[1];
     expect(literal).toBe(String(REVIEW_PLATFORM));
-    for (const source of ['google.txt', 'Maps/opiniones.md', 'TripAdvisor.txt', 'facebook.com/x/reviews.txt'])
+    for (const source of [
+      'google.txt',
+      'Maps/opiniones.md',
+      'TripAdvisor.txt',
+      'facebook.com/x/reviews.txt',
+      // An underscore is a letter for \b, and a joined name has no boundary (security review of US-25, M3).
+      'opiniones_google.txt',
+      'google_reviews.txt',
+      'googlemaps.txt',
+      'maps_opiniones.txt',
+      'tripadvisor_2026.md',
+    ])
       expect(REVIEW_PLATFORM.test(source), source).toBe(true);
-    expect(REVIEW_PLATFORM.test('opiniones-clientes.txt')).toBe(false);
+    for (const source of ['opiniones-clientes.txt', 'mapsa.txt', 'bitmaps.txt'])
+      expect(REVIEW_PLATFORM.test(source), source).toBe(false);
+  });
+
+  it('a given name of several words without a family name is noticed, not rejected: it is published whole (#114)', () => {
+    const notices = (author: Record<string, string>) =>
+      parseContentProposal(
+        { testimonials: [{ ...testimonial, value: { ...testimonial.value, author } }] },
+        SOURCES,
+        PHOTOS,
+      ).notices;
+    expect(notices({ given: 'Marta Gómez' })).toEqual([
+      'testimonials[0].value.author.given: "Marta Gómez" is published whole: if it holds the family name, propose it apart in family',
+    ]);
+    expect(notices({ given: 'Ana María', family: 'Gómez' })).toEqual([]);
+    expect(notices({ given: 'Marta' })).toEqual([]);
+  });
+
+  it('the author shown to confirm is the one the template publishes', () => {
+    const publish = (author: object) =>
+      parseRelevamiento(
+        {
+          $schemaVersion: 1,
+          brief: { ...TEMPLATE_BRIEF, testimonials: [{ text: 't', author, source: 'a.txt', confirmedBy: BY }] },
+        },
+        { root: TEMPLATE_ROOT },
+      ).testimonials[0]?.author;
+    for (const author of [
+      { given: 'Marta', family: 'gómez' },
+      { given: 'Marta Gómez' },
+      { given: 'Ana María', family: 'Ñandú' },
+    ])
+      expect(publishedAuthor(author)).toBe(publish(author));
   });
 
   it('the component name of a custom section is the one of the template', () => {
@@ -840,6 +888,22 @@ describe('the brief takes only what Harvi confirmed, with its provenance (AC-7, 
   it('a destination with nothing confirmed leaves no key, and an empty step adds nothing', () => {
     expect(contentForBrief(step({ team: [found({ name: 'A', role: 'R' })] }))).toEqual({});
     expect(contentForBrief(emptyContent())).toEqual({});
+  });
+
+  it('a title that starts with "título" gets an anchor the template accepts (security review of US-25, M1)', () => {
+    const titles = ['Título', 'Título', 'Títulos y escrituras', 'Titulo de propiedad'];
+    const { sections } = contentForBrief(step({ sections: titles.map((title) => confirmed({ title, text: 'x' })) }));
+    expect((sections as { id: string }[]).map(({ id }) => id)).toEqual([
+      'seccion-titulo',
+      'seccion-titulo-2',
+      'titulos-y-escrituras',
+      'seccion-titulo-de-propiedad',
+    ]);
+    const site = parseRelevamiento(
+      { $schemaVersion: 1, brief: { ...TEMPLATE_BRIEF, sections } },
+      { root: TEMPLATE_ROOT },
+    );
+    expect(site.sections).toHaveLength(4);
   });
 
   it('a long title gives an anchor of at most 40 characters, without a trailing hyphen', () => {

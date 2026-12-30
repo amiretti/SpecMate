@@ -627,8 +627,9 @@ function parsePrice(raw: unknown, at: string): Price | undefined {
 }
 
 // A testimonial comes from the client (US-22 FR-006): one copied from a review platform is not theirs to publish.
-// A cheap net on the source; the agents of US-25 are what keep the provenance true.
-const REVIEW_PLATFORM = /\b(google|maps|tripadvisor)\b|facebook\.com\/\S*reviews/i;
+// A cheap net on the source; the agents of US-25 are what keep the provenance true. No \b: an underscore is a letter for
+// it, so "opiniones_google.txt" would pass.
+const REVIEW_PLATFORM = /google|tripadvisor|(?<![a-z0-9])maps(?![a-z0-9])|facebook\.com\/\S*reviews/i;
 
 function parseTestimonial(raw: unknown, at: string): Testimonial | undefined {
   const item = strict(raw, at, ['text', 'author', 'context', ...SOURCED]);

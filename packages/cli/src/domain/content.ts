@@ -48,7 +48,7 @@ export const CONTENT_TEXT_MAX = Object.freeze({
  * A testimonial comes from the client, never from a review platform (US-22 FR-006, #113). The same expression as the
  * template's `parseTestimonial`, which the build applies again; test/content.test.ts keeps both equal.
  */
-export const REVIEW_PLATFORM = /\b(google|maps|tripadvisor)\b|facebook\.com\/\S*reviews/i;
+export const REVIEW_PLATFORM = /google|tripadvisor|(?<![a-z0-9])maps(?![a-z0-9])|facebook\.com\/\S*reviews/i;
 
 /** The name of an a-medida section: the template's COMPONENT_NAME (site.ts), kept equal by test/content.test.ts. */
 export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
@@ -75,6 +75,20 @@ const UNPUBLISHABLE = ['unreadable', 'too-many-pixels'];
 /** Files a text may come from (FR-004): the same kinds as `profile propose`. A quote is read only in .txt and .md. */
 const SOURCE_KINDS = ['text', 'brand-manual', 'prices'] as const;
 const READABLE_AS_TEXT = new Set(['txt', 'md']);
+
+/** The author of a testimonial, as the brief keeps it: the site publishes only the initial of the family name. */
+export interface Author {
+  given: string;
+  family?: string;
+}
+const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
+
+/** The author as the site shows it, the rule of the template's `parseTestimonial` (test/content.test.ts compares both). */
+export function publishedAuthor({ given, family }: Author): string {
+  if (family === undefined) return given;
+  const [initial] = [...graphemes.segment(family)].map(({ segment }) => segment);
+  return `${given} ${(initial as string).toUpperCase()}.`;
+}
 
 export interface ContentPhoto {
   /** The file of the inventory, as the list numbered it. */
@@ -258,7 +272,7 @@ export interface ContentProposal {
   lists: Partial<Record<ContentList, ContentItem[]>>;
   custom?: Record<string, ContentItem>;
   checks: QuoteCheck[];
-  /** Low resolution and unknown sizes: notices, never rejections. */
+  /** Low resolution, unknown sizes and an author that may hold a family name: notices, never rejections. */
   notices: string[];
 }
 
@@ -317,6 +331,14 @@ export function parseContentProposal(
         `${at}.source`,
         'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
       );
+    if (destination === 'testimonials') {
+      const author = value.author as Author;
+      // "Ana María" is a valid given name, so this only warns (#114): Harvi sees how it is published and decides.
+      if (author.family === undefined && /\s/.test(author.given))
+        notices.push(
+          `${at}.value.author.given: "${author.given}" is published whole: if it holds the family name, propose it apart in family`,
+        );
+    }
     const quote = text(item, 'quote', at, MAX_QUOTE, fail) as string;
     if (length(normalizeQuote(quote)) < MIN_QUOTE)
       fail(`${at}.quote`, `is shorter than ${MIN_QUOTE} characters: it proves nothing`);
@@ -635,7 +657,6 @@ export function photoFileProblem(file: string, bytes: Uint8Array): string | unde
  */
 const TAKEN_IDS = new Set([
   'contenido',
-  'titulo',
   'nosotros',
   'horarios',
   'ubicacion',
@@ -657,9 +678,10 @@ function sectionId(title: string, used: Set<string>): string {
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, ID_MAX)
     .replace(/^-+|-+$/g, '');
-  const base = words === '' ? 'seccion' : words;
+  // "titulo" and "titulo-..." are the ids of the headings: a suffix would not leave that prefix, so another word goes first.
+  const base = words === '' ? 'seccion' : /^titulo(-|$)/.test(words) ? `seccion-${words}` : words;
   let id = base;
-  for (let n = 2; TAKEN_IDS.has(id) || id.startsWith('titulo') || used.has(id); n += 1) id = `${base}-${n}`;
+  for (let n = 2; TAKEN_IDS.has(id) || used.has(id); n += 1) id = `${base}-${n}`;
   used.add(id);
   return id;
 }

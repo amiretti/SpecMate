@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; falta T010 (`security`) antes del merge del PR 2. T009 hecha. Sigue T010.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; T010 (`security`) aprobada. T009 y T010 hechas. Sigue el PR 2.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -255,10 +255,22 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   - Un `custom.<Nombre>` confirmado sin su sección en la composición es un faltante de `brief`: rompería el build.
   - El build real con una a medida cargada por el CLI queda para el e2e de T011; acá la aceptan `parseComposition` y
     `checkCustomContent` de la plantilla.
-- [ ] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al
+- [x] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al
   repo del sitio (links, nombres, sha), las citas como dato, el escape de `brief.custom` y la guarda de plataformas. Un
   Crítico o Alto frena el merge del PR 2. Tope de 2 vueltas. Ruta: `security` · cierra: AC-4 a AC-7 (verificación de
   zona crítica) · nivel: máximo · est: 100k · 1 h · verifica: `Veredicto: aprobado` en el reporte
+  · **hecha** por `security` (máximo, 2026-12-29), sobre `335e540`. **Veredicto: aprobado**, sin Críticos ni Altos:
+  - **M1, corregido:** `brief` y `compose` se colgaban con una sección libre cuyo título empieza con "título".
+  - **M2, corregido:** `content` muestra el autor de un testimonio como se publica y avisa si el nombre tiene varias
+    palabras y falta el apellido (#114).
+  - **M3, corregido en el CLI y en `site.ts`:** `opiniones_google.txt` y `googlemaps.txt` pasaban la guarda. El resto
+    de #113 (otras plataformas, `context`) sigue abierto.
+  - **M4, pendiente, antes del merge del PR 3 (T008):** `literal text` no ve el texto fijo en atributos (`alt`,
+    `aria-label`, `title`), en `{'texto'}`, en constantes ni en `content:` de CSS.
+  - **B1:** la cita prueba que la frase existe, no que respalde el valor; lo controla Harvi, que ve los dos juntos.
+  - **B2:** la guarda de plataformas mira solo `testimonials`, no `sections`, `team` ni `custom`.
+  - **B3:** `verifyQuotes` normaliza el archivo entero por cada cita (costo acotado por los topes).
+  - **B4:** la foto se copia con sus metadatos, que pueden traer la ubicación, al repo del sitio; no a `dist/`.
 
 ## Fase 5 · US4 (P2): tres rubros construidos con la biblioteca
 
