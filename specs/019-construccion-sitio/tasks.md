@@ -280,7 +280,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 5 · US4 (P2): tres rubros construidos con la biblioteca
 
-- [ ] T011 [US4] Tres rubros inventados de punta a punta.
+- [x] T011 [US4] Tres rubros inventados de punta a punta.
   - **Rubros:** `restaurante` (`book`), `taller-mecanico` (`quote`) y `ferreteria` (`visit`), con acciones distintas
     (plan, decisión 7).
   - **Fixtures:** una carpeta de cliente inventada por rubro, con textos y fotos chicas, y las propuestas fijas del
@@ -292,6 +292,11 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/test/fixtures/rubros/`, `packages/cli/test/e2e/rubros.e2e.test.ts` · cierra: AC-10 (FR-011,
   SC-001, SC-002) · nivel: estándar · est: 150k · 3 h · verifica: `npm run test:e2e -w @specmate/cli`
+  · **hecha** (2026-12-30): `rubros` 5/5 (338 s) y `new` 1/1 (871 s), en dos corridas. Desvíos:
+  - Cada sitio corre `npm run check:<control>`: `npm run controls` mide los ejemplos de la plantilla, no el sitio.
+  - Al mirar los sitios a 360 px, el botón de WhatsApp desbordaba y los teléfonos y precios se cortaban: corregido, con
+    `narrow-screen.test.mjs` sobre todas las variantes.
+  - Los tres mostraban la foto de portada de la plantilla: T015.
 - [x] T015 [US4] Foto de portada del cliente (plan, decisión 9; pedida por el developer el 2026-12-30). `cover` en
   `content`, `brief.image` con archivo y opcional en la plantilla, y las 3 variantes de `hero` con y sin foto. Toca el
   esquema del brief (zona crítica): lleva revisión `security` propia. Rutas: `packages/cli/src/domain/{content,brief,
