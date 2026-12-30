@@ -1,7 +1,7 @@
 // Rules (US-25 T011, found by looking at the three invented sites on a phone; WCAG 2.2 SC 1.4.10): on a phone no
 // section variant makes the page scroll sideways (320 and 360 px), and a phone number or a price is read whole, on one
-// line, never cut between digits. The brief is the invented one of verify:section with only a WhatsApp, the longest
-// contact label, and prices with thousands. The k-th variant of each type is built together, in a copy of the template.
+// line, never cut between digits. The brief is the invented one of verify:section with its three
+// channels, and prices with thousands. The k-th variant of each type is built together, in a copy of the template.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -30,7 +30,7 @@ const CONCEPTS = ['Vacío a la leña con papas', 'Provoleta con tomates asados',
 describe('every section variant on a phone (Chromium)', { concurrency: false }, () => {
   let copy;
   let browser;
-  let whatsapp;
+  let numbers;
   const servers = [];
   before(async () => {
     copy = await templateCopy();
@@ -38,8 +38,7 @@ describe('every section variant on a phone (Chromium)', { concurrency: false }, 
     await writeFixturePhotos('section', copy);
     const relevamiento = JSON.parse(await readFile(data, 'utf8'));
     const { brief } = relevamiento;
-    whatsapp = brief.contact.whatsapp.display;
-    brief.contact = { whatsapp: brief.contact.whatsapp };
+    numbers = [brief.contact.phone.display, brief.contact.whatsapp.display];
     brief.prices = PRICES.map((price, i) => ({ ...brief.prices[0], concept: CONCEPTS[i], price }));
     await writeFile(data, JSON.stringify(relevamiento));
     for (const [k, composition] of ROUNDS.entries()) {
@@ -93,11 +92,11 @@ describe('every section variant on a phone (Chromium)', { concurrency: false }, 
         const { sideways } = await measure(k, width, []);
         assert.equal(sideways, 0, `the page is ${sideways} px wider than the screen`);
       });
-    it(`${composition.join(', ')} at 360 px: the phone number and the prices are whole`, async () => {
-      const wholes = [whatsapp, ...PRICES];
+    it(`${composition.join(', ')} at 360 px: the phone numbers and the prices are whole`, async () => {
+      const wholes = [...numbers, ...PRICES];
       const { seen, cut } = await measure(k, 360, wholes);
       const expected = [
-        ...(composition.some((key) => key.startsWith('contact/')) ? [whatsapp] : []),
+        ...(composition.some((key) => key.startsWith('contact/')) ? numbers : []),
         ...(composition.some((key) => key.startsWith('prices/')) ? PRICES : []),
       ];
       for (const text of expected) assert.ok(seen.includes(text), `${text} is on the page`);

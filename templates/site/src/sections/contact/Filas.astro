@@ -41,7 +41,7 @@ const id = SECTION_IDS.contact;
           <li>
             <a class="fila" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
               <span class="canal">{CHANNEL_NAMES[link.channel]}</span>
-              <span class="accion">{contactLabel(site, link)}</span>
+              <span class="accion">{contactLabel(site, link).words}<wbr />{contactLabel(site, link).value}</span>
             </a>
           </li>
         ))

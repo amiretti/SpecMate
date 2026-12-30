@@ -39,14 +39,18 @@ export const CHANNEL_NAMES = { phone: 'Teléfono', whatsapp: 'WhatsApp', email: 
 /**
  * The text of a contact button (US-14 FR-005): "Llamar al <número>", "Escribir por WhatsApp" and "Enviar un correo a
  * <dirección>". Phone and WhatsApp are separate channels: the WhatsApp button shows its number only when there is no
- * phone number to read it from. The number never wraps (noBreak), but the words before it do: on a phone the
- * whole label is wider than the screen.
+ * phone number to read it from. The number never wraps (noBreak); the words go apart, so a variant writes a <wbr>
+ * between both and, on a phone, the number goes whole to the next line (US-25 T011). The words of a tel: link do not
+ * wrap either, as check:html asks (tel-non-breaking).
  */
-export function contactLabel(site: Site, { channel, display }: Pick<ContactLink, 'channel' | 'display'>): string {
+export function contactLabel(
+  site: Site,
+  { channel, display }: Pick<ContactLink, 'channel' | 'display'>,
+): { words: string; value: string } {
   const { phone, whatsapp } = site.contact;
-  if (channel === 'phone') return `Llamar al ${display}`;
-  if (channel === 'email') return `Enviar un correo a ${display}`;
+  if (channel === 'phone') return { words: noBreak('Llamar al '), value: display };
+  if (channel === 'email') return { words: 'Enviar un correo a ', value: display };
   return whatsapp && (!phone || phone.e164 !== whatsapp.e164)
-    ? `Escribir por WhatsApp al ${display}`
-    : 'Escribir por WhatsApp';
+    ? { words: 'Escribir por WhatsApp al ', value: display }
+    : { words: 'Escribir por WhatsApp', value: '' };
 }
