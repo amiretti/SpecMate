@@ -328,6 +328,14 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   consumo de tokens de la sesión por sitio (tope de 450k; un ajuste, como mucho 60k). Ruta: developer · cierra: AC-11
   (SC-003) · nivel: — · est: 30 min de Harvi · verifica: manual. Tres sitios que se ven distintos, con el conteo pegado
   en el registro
+  · **en curso** (2026-12-30). Los tres clientes, ya relevados, están en `%TEMP%\specmate-t013` (`iniciar.ps1` abre Claude
+  Code con `specmate` en el PATH; es una carpeta temporal).
+  - `restaurante-demo`: **hecho** por `/construccion`, con los 8 controles en verde a la primera. Sin conteo de tokens de
+    la sesión (venía cargada); el `client-reader` usó 53k. Falta el visto bueno visual del developer.
+  - Corregido a partir de esa prueba (`a1e45a4`): las skills no recibían el slug (`$1` es el segundo argumento),
+    descripciones de fotos vagas y una línea doble en `testimonials/Destacado`.
+  - Faltan `taller-demo` y `ferreteria-demo`, cada uno en una sesión limpia y con su conteo.
+  - Después: T014 (`qa`), ofrecer la revisión nativa y pedir luz verde para el push y el PR 4 (`Closes #105`).
 
 ## Fase 6 · Cierre
 
