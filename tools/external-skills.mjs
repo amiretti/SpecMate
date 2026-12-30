@@ -298,7 +298,7 @@ export function install(root, { into = root, only, protocol = "https", log = con
     const { files, content } = withRepo((dir) => prepare(dir, s, s.commit, protocol));
     if (content !== s.content) throw new Error(`${s.id}: el contenido no coincide con el hash del manifiesto`);
     swap(claude, targets, files, state, s.id, rename);
-    for (const t of targets) state.installed[t] = { source: s.id, commit: s.commit, content };
+    for (const t of targets) state.installed[t] = { source: s.id, commit: s.commit, content, patches: patchesHash(s) };
     writeState(into, state);
     log(`${s.id}: instalada (${files.length} archivos)`);
   }
@@ -331,12 +331,14 @@ function swap(claude, targets, files, state, id, rename) {
   discard(tmp);
 }
 
+// `content` es de los blobs originales: un parche que cambia con el mismo commit se ve solo acá.
+const patchesHash = (s) => sha256(JSON.stringify((s.patches ?? []).map((p) => [p.file, p.before, p.after])));
 function pending(into, state, s) {
   const out = new Set();
   for (const t of targetsOf(s)) {
     const got = state.installed[t];
     if (!got || !fs.existsSync(path.join(into, ".claude", t))) out.add(`${s.id}: falta instalar`);
-    else if (got.commit !== s.commit || got.content !== s.content) out.add(`${s.id}: instalada otra versión`);
+    else if (got.commit !== s.commit || got.content !== s.content || got.patches !== patchesHash(s)) out.add(`${s.id}: instalada otra versión`);
   }
   return [...out];
 }

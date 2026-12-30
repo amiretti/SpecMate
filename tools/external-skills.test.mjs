@@ -253,6 +253,21 @@ test("the old version is kept on disk when going back also fails", () => {
   assert.equal(fs.readFileSync(path.join(p.root, ".claude", tmp, "old", "skills", "demo", "SKILL.md"), "utf8"), SKILL);
 });
 
+test("a patch changed at the same commit is pending until it is installed", () => {
+  const file = "agents/helper.md";
+  const patches = (tools) => [{ file, frontmatter: { tools, model: "sonnet" }, why: "x" }];
+  const p = pinned({ "skills/demo/SKILL.md": SKILL, [file]: AGENT }, { agents: [file], patches: patches("Read, Bash") });
+  install(p.root, local);
+  const m = p.load();
+  m.sources[0].patches = patches("Read");
+  p.save(m);
+  pin(p.root, "demo", p.sha, { ...local, verdict: "ok" });
+  assert.deepEqual(status(p.root), ["demo: instalada otra versión"]);
+  install(p.root, local);
+  assert.match(fs.readFileSync(path.join(p.root, ".claude/agents/helper.md"), "utf8"), /^tools: Read$/m);
+  assert.deepEqual(status(p.root), []);
+});
+
 test("the licence files of the source travel with the skill", () => {
   const p = pinned({ "skills/demo/SKILL.md": SKILL, LICENSE: "lic", "NOTICE.md": "not" }, { with: ["LICENSE", "NOTICE.md"] });
   install(p.root, local);
