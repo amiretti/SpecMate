@@ -292,13 +292,21 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/test/fixtures/rubros/`, `packages/cli/test/e2e/rubros.e2e.test.ts` · cierra: AC-10 (FR-011,
   SC-001, SC-002) · nivel: estándar · est: 150k · 3 h · verifica: `npm run test:e2e -w @specmate/cli`
-- [ ] T015 [US4] Foto de portada del cliente (plan, decisión 9; pedida por el developer el 2026-12-30). `cover` en
+- [x] T015 [US4] Foto de portada del cliente (plan, decisión 9; pedida por el developer el 2026-12-30). `cover` en
   `content`, `brief.image` con archivo y opcional en la plantilla, y las 3 variantes de `hero` con y sin foto. Toca el
   esquema del brief (zona crítica): lleva revisión `security` propia. Rutas: `packages/cli/src/domain/{content,brief,
   business-data}.ts`, `templates/site/src/lib/{site,photos}.ts`, `templates/site/src/sections/hero/` · cierra: AC-10
   (FR-006, FR-007) · nivel: máximo (revisión) · verifica: `test/brief-image.test.mjs`, `test/content.test.ts`,
   `test/brief.integration.test.ts` y el e2e de T011
-- [ ] T012 [US4] Skill `construccion` (`/construccion <slug>`).
+  · **hecha** (2026-12-30, `5b21746` y `24a2c4d`). `security` (máximo) sobre `3e648cb..5b21746`: **Veredicto: aprobado**,
+  sin Críticos, Altos ni Medios, y 6 Bajos.
+  - **Corregidos:** ningún test fijaba los metadatos ni el peso de la portada; el aviso "No cover" no salía con una
+    portada propuesta y sin confirmar.
+  - **Abiertos:** la foto de ejemplo entra si alguien edita el brief a mano (`brief --check` lo detecta: exigirlo en
+    `verify`, E5). Anteriores a este cambio: una foto retirada que Windows no deja borrar se publica hasta volver a armar
+    el brief; no se exige `source` igual al archivo de la foto; la copia en el repo del sitio conserva el EXIF y el GPS
+    del original (no llega a `dist/`).
+- [x] T012 [US4] Skill `construccion` (`/construccion <slug>`).
   - **Flujo:** lanza el `client-reader` para el contenido, propone el ajuste de variantes con motivo y le pregunta a
     Harvi solo lo que falta.
   - **`client-reader`:** también mira las fotos y sigue siendo de solo lectura (Read, Grep, Glob).
@@ -309,6 +317,8 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `.agents/skills/construccion/SKILL.md`, `.agents/roles/client-reader.md` · cierra: AC-11 (el flujo que se
   recorre; FR-001 opción C, FR-010) · nivel: estándar · est: 50k · 1 h · verifica:
   `node tools/project.mjs claude --check`
+  · **hecha** (2026-12-30). El `client-reader` recibe uno de dos pedidos, el negocio o el contenido, y elige las fotos por
+  número, portada incluida. El flujo con un modelo real se prueba en T013.
 - [ ] T013 [US4] AC-11 manual, según `quickstart.md` §4: Harvi abre los tres sitios a 360 y 1280 px y anota el
   consumo de tokens de la sesión por sitio (tope de 450k; un ajuste, como mucho 60k). Ruta: developer · cierra: AC-11
   (SC-003) · nivel: — · est: 30 min de Harvi · verifica: manual. Tres sitios que se ven distintos, con el conteo pegado
