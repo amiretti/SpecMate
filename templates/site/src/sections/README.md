@@ -51,8 +51,11 @@ What the library does not have is written for one site, lives in its repo and is
 - **Content:** only `site.custom.<Nombre>` (`brief.custom`, confirmed): `{ title, text }` or `{ title, items }`; render
   both forms, and nothing when it is missing. A key of `brief.custom` that names no a-medida section of the composition
   breaks the build (`checkCustomContent`, run by `Base.astro`).
-- **Rules:** the same as a variant, plus `literal text`: a visible text outside `{}` fails, with file and line, also in
-  markup written within an expression (attributes, code and comments are not visible text). Its `id` is its own, never
+- **Rules:** the same as a variant, plus `literal text`: a text written in the section fails, with file and line, wherever
+  it is: the markup, `{'texto'}`, a constant, an attribute people see or hear (`alt`, `title`, `aria-label`…), a prop of
+  a component, or the CSS (`content`, a list marker, a custom property). So does a number shown as is (`{35}`) or held in
+  a list or an object. When in doubt it fails: write a class name in its `class`, not in a constant. It does not see what
+  a `<script>` writes, nor the text inside an imported `.ts` module or component. Its `id` is its own, never
   one of `SECTION_IDS`, and it has no header link.
 - **Verify alone:** `npm run verify:section -- a-medida/<Nombre> --from <carpeta>`, on the invented brief plus the
   invented content `CUSTOM_CONTENT` (`test/fixtures/sites/a-medida.mjs`, the list form) as `brief.custom.<Nombre>`. One

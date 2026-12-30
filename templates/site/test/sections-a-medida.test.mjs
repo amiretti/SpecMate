@@ -18,8 +18,9 @@ import {
   parseComposition,
 } from '../src/lib/sections.ts';
 import { buildSite, root, writeFixture, writeFixturePhotos } from './lib/build.mjs';
+import { literalTextFindings } from './lib/literal-text.mjs';
 import { srcDir } from './lib/paths.mjs';
-import { literalTextFindings, sectionFindings } from './lib/section-rules.mjs';
+import { sectionFindings } from './lib/section-rules.mjs';
 import { fixtureSections, removeCopy, templateCopy } from './lib/template-copy.mjs';
 
 const CARTA = { key: 'a-medida/Carta', type: 'a-medida', variant: 'Carta', custom: true };
@@ -146,8 +147,16 @@ describe('brief.custom and the composition (FR-008)', () => {
 });
 
 describe('the literal text rule of an a-medida section (FR-009)', () => {
-  const at = (markup) => literalTextFindings('a-medida/X.astro', `---\nconst c = { t: 'Hola' };\n---\n${markup}`);
-  const lines = (markup) => at(markup).map((f) => f.line);
+  const FRONTMATTER = 'const c = Astro.props.site.custom.X;';
+  const at = (markup, code = FRONTMATTER) => literalTextFindings('a-medida/X.astro', `---\n${code}\n---\n${markup}`);
+  const lines = (markup, code) => at(markup, code).map((f) => f.line);
+  /** Every source of the list has one finding, on its line 4 (the first of the markup). */
+  const refused = (list) => {
+    for (const markup of list) assert.deepEqual(lines(markup), [4], markup);
+  };
+  const accepted = (list) => {
+    for (const markup of list) assert.deepEqual(at(markup), [], markup);
+  };
 
   it('a text outside {} fails naming file, line and rule', () => {
     assert.deepEqual(at('<section>\n  <h2>{c.t}</h2>\n  <p>Texto suelto</p>\n</section>'), [
@@ -156,37 +165,158 @@ describe('the literal text rule of an a-medida section (FR-009)', () => {
   });
 
   it('a text at the top of the markup, or next to an expression, fails', () => {
-    assert.deepEqual(lines('Hola'), [4]);
-    assert.deepEqual(lines('<p>{c.t} y más</p>'), [4]);
-    assert.deepEqual(lines('<p>&middot;</p>'), [4]);
+    refused(['Hola', '<p>{c.t} y más</p>', '<p>&middot;</p>', '<svg><title>Mapa</title></svg>']);
   });
 
   it('a text inside markup written within an expression fails too', () => {
     assert.deepEqual(lines('{c && (\n  <p>Hola</p>\n)}'), [5]);
-    assert.deepEqual(lines('{[1].map((n) => <li><span>Ítem</span></li>)}'), [4]);
-    assert.deepEqual(lines('{c ? <p>{c.t}</p> : <p>Nada</p>}'), [4]);
-    assert.deepEqual(lines('<ul>{[1].map((n) => (\n  <li>\n    {n}\n  </li>\n))}</ul>\n<p>Fin</p>'), [9]);
+    refused(['{c.items.map((n) => <li><span>Ítem</span></li>)}', '{c ? <p>{c.t}</p> : <p>Nada</p>}']);
+    assert.deepEqual(lines('<ul>{c.items.map((n) => (\n  <li>\n    {n}\n  </li>\n))}</ul>\n<p>Fin</p>'), [9]);
   });
 
-  it('expressions, attributes, comments, the frontmatter and styles are not visible text', () => {
-    for (const markup of [
+  it('a text or a number written inside {} fails (M4)', () => {
+    refused([
+      "<p>{'Hola'}</p>",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: it is Astro source, not a template of this file.
+      '<p>{`Hola ${c.t}`}</p>',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: it is Astro source, not a template of this file.
+      '<p>{`${35} ${c.t}`}</p>',
+      '<p>{c.t ?? "Consultanos"}</p>',
+      "<p>{c.t ? c.t : 'Nada'}</p>",
+      "<p>{c.t + ' y más'}</p>",
+      '<p>{35}</p>',
+      '<p>{-35}</p>',
+      '<p>{String(35)}</p>',
+      '<p>{c.items.map(() => 35)}</p>',
+      "<p>{'★★★★★'}</p>",
+      "{['Roble', 'Pino'].map((n) => <li>{n}</li>)}",
+      '{[35, 500].map((n) => <li>{n}</li>)}',
+      "{'<p>texto en un string</p>'}",
+      "<p>{['Hola'].join('')}</p>",
+      "<p>{''.concat('Hola')}</p>",
+    ]);
+  });
+
+  it('a text or a number in a constant of the frontmatter fails on its line (M4)', () => {
+    for (const code of [
+      "const t = 'Consultá por otras maderas';",
+      "const items = ['Roble'];",
+      "const facts = { label: 'Clientes' };",
+      'const facts = { years: 35 };',
+      "const { t = 'Consultanos' } = Astro.props;",
+      "function t() { return 'Hola'; }",
+      "const t = 'Hola' as const;",
+      "enum E { A = 'Hola' }",
+      "import t from './textos.json';",
+      "import t from './textos.md?raw';",
+    ]) {
+      assert.deepEqual(lines('<p>{c.t}</p>', code), [2], code);
+    }
+    assert.deepEqual(lines('<p>{years}</p>', 'const years = 35;'), [4]);
+    assert.deepEqual(lines('<p>{years}</p>', 'let years; years = 35;'), [4]);
+  });
+
+  it('a text in an attribute that a person sees or hears fails (M4)', () => {
+    refused([
+      '<img src={c.src} alt="Frente del local" />',
+      "<img src={c.src} alt={'Frente'} />",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: it is Astro source, not a template of this file.
+      '<img src={c.src} alt=`Foto de ${c.t}` />',
+      '<img src={c.src} alt=Frente />',
+      '<img src={c.src} ALT="Frente" />',
+      '<ul aria-label="Maderas"></ul>',
+      '<ul aria-description="Maderas"></ul>',
+      '<p title="Maderas">{c.t}</p>',
+      '<input placeholder="Tu nombre" />',
+      '<input type="submit" value="Enviar" />',
+      '<p set:html="<b>Hola</b>" />',
+      '<p set:text={"Hola"} />',
+      '<img {...{ alt: "Frente" }} />',
+      '<Foto caption="Frente del local" />',
+      '<Dato value={35} />',
+    ]);
+  });
+
+  it('a text in the CSS fails: content, a list marker, quotes or a custom property (M4)', () => {
+    for (const css of [
+      "p::before { content: 'Nuevo'; }",
+      "p::before { content: 'a;b' }",
+      "p::before { content: url(x.svg) / 'Nuevo'; }",
+      "ul { list-style-type: '★ '; }",
+      "ul { list-style: '- ' inside; }",
+      "p { quotes: '«' '»'; }",
+      "p { --t: 'Nuevo'; }",
+      "p::before { content: 'Nuevo",
+      "p::before { con\\74ent: 'Nuevo'; }",
+      "@counter-style x { suffix: ' años'; }",
+      "@media (width > 30rem) { p::before { CONTENT: 'Nuevo'; } }",
+    ]) {
+      assert.deepEqual(lines(`<p>{c.t}</p>\n<style>\n  /* x */ ${css}\n</style>`), [6], css);
+    }
+    // The text of a data- attribute is visible only when the CSS prints it.
+    const data = (css) => lines(`<p data-t="Nuevo">{c.t}</p>\n<style>\n  ${css}\n</style>`);
+    assert.deepEqual(data('p::before { content: attr(data-t); }'), [4]);
+    assert.deepEqual(data("p[data-t='Nuevo'] { color: var(--color-text); }"), []);
+  });
+
+  it('CSS with no text of its own is fine', () => {
+    for (const css of [
+      "p::before { content: ''; }",
+      'p::before { content: counter(n); }',
+      'p::before { content: none; }',
+      "p { grid-template-areas: 'a b' 'c d'; }",
+      "p { background: url('./x.svg'); }",
+      "/* content: 'Nuevo'; */",
+      "a[href^='https'] { color: var(--color-text); }",
+    ]) {
+      assert.deepEqual(at(`<p>{c.t}</p>\n<style>\n  ${css}\n</style>`), [], css);
+    }
+  });
+
+  it('code, technical attributes, comments and types are not text', () => {
+    accepted([
       '<section id="carta" class="a b" aria-labelledby="titulo-carta">\n  <h2 id="titulo-carta">{c.t}</h2>\n</section>',
       '{c.t}',
-      "{'<p>texto en un string</p>'}",
-      '{`plantilla \u0024{c.t} <b>x</b>`}',
       '{/* un comentario <p>x</p> */ c.t}',
       '{// un comentario <p>x</p>\n c.t}',
       '<!-- un comentario -->\n<p>{c.t}</p>',
-      '<img src={c.t} alt="" />\n<br>\n<p>{c.t}</p>',
-      '<p data-x={c.t > 1 ? "a" : "b"}>{c.t}</p>',
+      '<img src={c.t} alt="" width="40" height={30} loading="lazy" />\n<br>\n<p>{c.t}</p>',
+      '<p data-x={c.t > 1 ? "a" : "b"} class:list={["a", { b: c.t }]}>{c.t}</p>',
       '{c.t < 2 ? <p>{c.t}</p> : null}',
       '{c.t<2 && <p>{c.t}</p>}',
       '<>\n  <p>{c.t}</p>\n</>',
       '<p>{c.t}</p>\n<style>\n  p { color: var(--color-text); }\n</style>',
-      '<Componente prop={c} />',
-    ]) {
-      assert.deepEqual(at(markup), [], markup);
+      '<Componente prop={c} class="x" width={400} />',
+      "{'text' in c ? <p>{c.text}</p> : null}",
+      "{c.kind === 'a' && <p>{c['text']}</p>}",
+      "<p>{c.items.slice(0, 3).join(', ')}</p>",
+      "<p>{c.t.startsWith('a') ? c.t : ''}</p>",
+      "<p>{c.date.toLocaleDateString('es-AR', { day: 'numeric' })}</p>",
+      "<p>{new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(c.n)}</p>",
+      '<p>{c.items.length + 1}</p>',
+      '<p>{c.t}{" "}{c.u}</p>',
+    ]);
+    const code = [
+      "import { Image } from 'astro:assets';",
+      "type Kind = 'uno' | 'dos';",
+      'interface Props { site: { custom: Record<string, unknown> } }',
+      'const MAX = 3;',
+      "const Tag = Astro.props.top ? 'h1' : 'h2';",
+      "if (!Astro.props.site) throw new Error('falta el sitio');",
+    ].join('\n');
+    assert.deepEqual(at('<Tag>{Astro.props.site.items.slice(0, MAX)}</Tag>', code), []);
+  });
+
+  it('a source that cannot be parsed fails instead of passing unread', () => {
+    for (const markup of ['<p>{c.t</p>', '<p>hola']) {
+      const [finding, ...rest] = at(markup);
+      assert.equal(finding?.rule, 'not readable', markup);
+      assert.deepEqual(rest, []);
     }
+  });
+
+  it('lines are right after characters outside the basic plane and with CRLF', () => {
+    assert.deepEqual(lines('<!-- 🌳🌳 é -->\r\n<p>{c.t}</p>\r\n<p>Hola</p>'), [6]);
   });
 });
 

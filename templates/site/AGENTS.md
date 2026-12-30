@@ -72,8 +72,9 @@ monorepo.
   lista, `{ "key": "a-medida/<Nombre>", "custom": true }`); sin la marca, o con `custom` sobre un tipo de la biblioteca,
   el build falla nombrándola. Su contenido sale solo de `site.custom.<Nombre>`, no va al header y no tiene id de
   `SECTION_IDS`. Una clave de `brief.custom` que no nombra una sección a medida de la composición rompe el build
-  (`checkCustomContent`, en `Base.astro`). Pasa las mismas reglas que una variante más `literal text` (un texto visible
-  fuera de `{}` falla, con archivo y línea) y `verify:section -- a-medida/<Nombre> --from <carpeta>`, con el contenido
+  (`checkCustomContent`, en `Base.astro`). Pasa las mismas reglas que una variante más `literal text` (un texto escrito en
+  la sección falla, con archivo y línea, esté en el marcado, en `{}`, en una constante, en un atributo que se ve o se
+  escucha o en el CSS; `test/lib/literal-text.mjs`, sobre el árbol del compilador de Astro) y `verify:section -- a-medida/<Nombre> --from <carpeta>`, con el contenido
   inventado `CUSTOM_CONTENT` (`test/fixtures/sites/a-medida.mjs`); si no renderiza nada con él, falla. La plantilla
   nunca trae una: las de prueba están en `test/fixtures/sections/a-medida/`. El
   contrato completo de una variante está en `src/sections/README.md`. Las variantes de

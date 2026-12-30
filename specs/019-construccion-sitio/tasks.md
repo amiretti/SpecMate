@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). PR 2 (T002, T005 a T007) y T008 hechos en la rama, sin PR; T010 (`security`) aprobada. T009 y T010 hechas. Sigue el PR 2.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). T005 a T010 hechas en la rama, con `security` aprobada y M1 a M4 corregidos. Los PR 2 y 3 van en uno solo (developer, 2026-12-30). Siguen T011 a T014.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -18,7 +18,7 @@ Todas van con test primero (constitución IV): un test rojo por regla y uno por 
 `npm run test:e2e -w @specmate/cli`; lint: `npx biome check .` en la plantilla y `npm run lint -w @specmate/cli`. Formas
 y topes: [data-model.md](./data-model.md). Comandos: [contracts/cli.md](./contracts/cli.md).
 
-**Entregas (PRs encadenados, spec §7)**: PR 1 = T001, T003, T004 · PR 2 = T002, T005 a T007 · PR 3 = T008, T009 ·
+**Entregas (PRs encadenados, spec §7)**: PR 1 = T001, T003, T004 · PR 2 y 3, juntos = T002, T005 a T009 ·
 PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
 
 ## Fase 1 · Base: contratos congelados (bloquea al resto)
@@ -266,8 +266,10 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
     palabras y falta el apellido (#114).
   - **M3, corregido en el CLI y en `site.ts`:** `opiniones_google.txt` y `googlemaps.txt` pasaban la guarda. El resto
     de #113 (otras plataformas, `context`) sigue abierto.
-  - **M4, pendiente, antes del merge del PR 3 (T008):** `literal text` no ve el texto fijo en atributos (`alt`,
-    `aria-label`, `title`), en `{'texto'}`, en constantes ni en `content:` de CSS.
+  - **M4, corregido (2026-12-30):** `literal text` no veía el texto fijo en atributos (`alt`, `aria-label`, `title`), en
+    `{'texto'}`, en constantes ni en `content:` de CSS. Ahora lee el árbol del compilador de Astro
+    (`templates/site/test/lib/literal-text.mjs`), sin dependencias nuevas, y ante la duda falla. No ve lo que escribe un
+    `<script>` ni el texto de un módulo `.ts` o un componente importado.
   - **B1:** la cita prueba que la frase existe, no que respalde el valor; lo controla Harvi, que ve los dos juntos.
   - **B2:** la guarda de plataformas mira solo `testimonials`, no `sections`, `team` ni `custom`.
   - **B3:** `verifyQuotes` normaliza el archivo entero por cada cita (costo acotado por los topes).
