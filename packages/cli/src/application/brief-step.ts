@@ -2,20 +2,20 @@
 // copies are still the files recorded in steps.logo and steps.content, validate the whole relevamiento with the site's own schema, and only then
 // write it. `check` writes nothing: it tells whether the relevamiento is ready for the options, that is, nothing is
 // pending and the saved brief is exactly the one the steps give now (AC-1, AC-9).
-import { type BriefInputs, briefGaps, buildBrief, customGaps } from '../domain/brief.ts';
+import { type BriefInputs, briefGaps, buildBrief, customGaps, customWithContent } from '../domain/brief.ts';
 import { parseBusinessStep } from '../domain/business-data.ts';
 import { parseProfileStep } from '../domain/business-profile.ts';
-import { parseCompositionStep } from '../domain/composition.ts';
 import { type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
 import { parseDomainStep, siteUrlOf } from '../domain/site-domain.ts';
 import { parseSlug } from '../domain/slug.ts';
 import { type InventoryDeps, resolveSite } from './inventory-client-folder.ts';
-import type { SiteBrief } from './ports.ts';
+import type { SiteBrief, SiteComposition } from './ports.ts';
 
 export interface BriefDeps extends Pick<InventoryDeps, 'folder' | 'relevamiento' | 'specmateRoot'> {
   siteBrief: SiteBrief;
+  siteComposition: SiteComposition;
 }
 
 export interface BriefRequest {
@@ -85,12 +85,13 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
   parseSlug(request.slug);
   const site = await resolveSite(request.siteDir, deps, 'brief');
   const file = deps.relevamiento.file(site);
-  const [inputs, composition, saved] = await Promise.all([
+  const [inputs, saved] = await Promise.all([
     briefInputs(site, request.slug, request.subdomain, deps),
-    deps.relevamiento.readStep(site, 'composition').then(parseCompositionStep),
     deps.relevamiento.readBrief(site),
   ]);
-  const gaps = [...briefGaps(inputs), ...customGaps(inputs.content, composition)];
+  // The file and not the step: the build reads the file, and only `compose confirm` writes it.
+  const written = customWithContent(inputs.content).length > 0 ? await deps.siteComposition.customSections(site) : [];
+  const gaps = [...briefGaps(inputs), ...customGaps(inputs.content, written)];
   if (gaps.length > 0) return { ready: false, gaps, written: false, file };
   await checkLogoCopies(site, inputs.logo, deps);
   await checkPhotoCopies(site, inputs.content, deps);

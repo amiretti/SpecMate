@@ -167,6 +167,8 @@ export interface SiteComposition {
    * throws a SpecmateError with the schema's message when the brief does not pass it.
    */
   typesWithData(siteDir: string, relevamiento: unknown): Promise<string[]>;
+  /** The names of the a-medida sections in composition.json; none without the file. Fails if it cannot be read. */
+  customSections(siteDir: string): Promise<string[]>;
   /** Replaces composition.json atomically; never writes through a link. */
   write(siteDir: string, composition: unknown): Promise<void>;
 }

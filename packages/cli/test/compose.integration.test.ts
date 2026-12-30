@@ -388,11 +388,16 @@ describe('an a-medida section, end to end (US-25 FR-008, AC-8; T009)', () => {
     expect(compose(['set', 'a-medida', 'Carta']).err).toBe('');
     run(['content', SLUG, 'propose', ...fx.clients()], content);
     run(['content', SLUG, 'confirm', 'custom']);
+    // Set and with content, but composition.json, what the build reads, does not have it yet.
+    const early = run(['brief', SLUG]);
+    expect(early.status).toBe(1);
+    expect(early.err + early.out).toContain('a-medida/Carta is not in composition.json');
     expect(compose(['order', 'hero,a-medida/Carta,about,hours,location,contact']).err).toBe('');
     expect(compose(['confirm']).err).toBe('');
     expect((await compositionJson()).sections[1].key).toBe('a-medida/Carta');
     expect(run(['brief', SLUG]).status).toBe(0);
     expect(compose(['remove', 'a-medida/Carta']).err).toBe('');
+    expect(compose(['confirm']).err).toBe('');
     expect(run(['brief', SLUG, '--check']).status).toBe(1);
     expect(run(['content', SLUG, 'remove', 'custom1']).err).toBe('');
     expect(run(['brief', SLUG]).status).toBe(0);

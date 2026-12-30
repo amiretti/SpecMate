@@ -252,7 +252,8 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   - **Orden de los pasos:** alcanza con proponer la sección en `compose` para que `content` tome su contenido;
     `compose confirm` exige ese contenido confirmado. Así ninguno de los dos pasos espera al otro.
   - Puede haber varias; se nombran `a-medida/<Nombre>` en `order`, `confirm` y `remove`, y entran al final.
-  - Un `custom.<Nombre>` confirmado sin su sección en la composición es un faltante de `brief`: rompería el build.
+  - Un `custom.<Nombre>` confirmado sin su sección en `composition.json` es un faltante de `brief`: rompería el build.
+    Mira el archivo y no el paso, porque solo `compose confirm` lo escribe (revisión nativa, 2026-12-30).
   - El build real con una a medida cargada por el CLI queda para el e2e de T011; acá la aceptan `parseComposition` y
     `checkCustomContent` de la plantilla.
 - [x] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al

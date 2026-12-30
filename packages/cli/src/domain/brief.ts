@@ -5,7 +5,7 @@
 // not even the image alt, which step 5 confirms like any other published text (security review M1).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
-import { type CompositionStep, CUSTOM_TYPE, effectiveComposition } from './composition.ts';
+import { CUSTOM_TYPE } from './composition.ts';
 import { type ContentStep, contentForBrief } from './content.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
 import type { DomainStep } from './site-domain.ts';
@@ -41,18 +41,15 @@ export const customWithContent = (content: ContentStep): string[] =>
   Object.keys(content.custom).filter((name) => content.custom[name]?.state === 'confirmed');
 
 /**
- * Confirmed a-medida content whose section is not confirmed in the composition: the site's build fails on it, so it
+ * Confirmed a-medida content whose section is not in composition.json, `sections`: the site's build fails on it, so it
  * stops the brief (US-25 FR-008). Apart from `briefGaps`, which also stops `compose`, the command that solves this.
  */
-export function customGaps(content: ContentStep, composition: CompositionStep): string[] {
-  const sections = effectiveComposition(composition)
-    .filter((entry) => entry.type === CUSTOM_TYPE)
-    .map((entry) => entry.variant);
+export function customGaps(content: ContentStep, sections: readonly string[]): string[] {
   return customWithContent(content)
     .filter((name) => !sections.includes(name))
     .map(
       (name) =>
-        `custom.${name} (its section ${[CUSTOM_TYPE, name].join('/')} is not confirmed in the composition: confirm it with specmate compose, or remove the content)`,
+        `custom.${name} (${[CUSTOM_TYPE, name].join('/')} is not in composition.json: add it with specmate compose and run compose confirm, or remove the content)`,
     );
 }
 

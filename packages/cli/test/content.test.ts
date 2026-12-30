@@ -910,6 +910,10 @@ describe('the brief takes only what Harvi confirmed, with its provenance (AC-7, 
     const [section] = contentForBrief(step({ sections: [confirmed({ title: `${'a'.repeat(39)} b`, text: 'x' })] }))
       .sections as { id: string }[];
     expect(section?.id).toBe('a'.repeat(39));
+    const [heading] = contentForBrief(
+      step({ sections: [confirmed({ title: `Título ${'a'.repeat(24)} ${'b'.repeat(20)}`, text: 'x' })] }),
+    ).sections as { id: string }[];
+    expect(heading?.id).toBe(`seccion-titulo-${'a'.repeat(24)}`);
   });
 });
 

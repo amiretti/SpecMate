@@ -216,20 +216,14 @@ const galleryItem = (found = false) => {
 };
 
 describe('the confirmed content is published, with its provenance (US-25 FR-007, AC-7)', () => {
+  const writeComposition = (sections: unknown) =>
+    writeFile(path.join(fx.site, 'composition.json'), JSON.stringify({ $schemaVersion: 1, sections }));
+
   /** A site whose photo copies are in place, as `specmate content confirm` leaves them. */
   async function withContent(content: Record<string, unknown>) {
-    const custom = {
-      type: 'a-medida',
-      variant: 'Carta',
-      reason: 'no la tiene la biblioteca',
-      state: 'confirmed',
-      by: BY,
-    };
-    await setup({
-      ...ALL,
-      content: { version: 1, ...content },
-      ...('custom' in content ? { composition: { version: 1, base: [], changes: [custom] } } : {}),
-    });
+    await setup({ ...ALL, content: { version: 1, ...content } });
+    if ('custom' in content)
+      await writeComposition([{ key: 'a-medida/Carta', reason: 'no la tiene la biblioteca', custom: true }]);
     await mkdir(path.join(fx.site, 'src', 'assets', 'photos'), { recursive: true });
     for (const use of ['team', 'gallery'] as const) await writeFile(path.join(fx.site, copyOf(use)), JPG);
   }
@@ -300,7 +294,7 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
     expect((await fx.json()).brief).not.toHaveProperty(key);
   });
 
-  it('a-medida content whose section is not confirmed in the composition is a gap: the build would fail (T009)', async () => {
+  it('a-medida content whose section is not in composition.json is a gap: the build would fail (T009)', async () => {
     await setup({ ...ALL, content: { version: 1, custom: { Carta: item({ title: 'Carta', text: 'Lo del día' }) } } });
     const before = await fx.raw();
     for (const args of [['--check'], []]) {
@@ -310,6 +304,18 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
       expect(res.err + res.out).toContain('a-medida/Carta');
     }
     expect(await fx.raw()).toBe(before);
+  });
+
+  it.each([
+    ['not json', 'is not JSON'],
+    ['{ "$schemaVersion": 1 }', 'has no list of sections'],
+  ])('a composition.json that cannot be read (%s) fails naming it', async (text, problem) => {
+    await setup({ ...ALL, content: { version: 1, custom: { Carta: item({ title: 'Carta', text: 'Lo del día' }) } } });
+    await writeFile(path.join(fx.site, 'composition.json'), text);
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('composition.json');
+    expect(res.err).toContain(problem);
   });
 
   it('content confirmed after the brief turns --check to 1 until the brief is built again', async () => {

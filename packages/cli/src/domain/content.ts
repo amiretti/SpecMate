@@ -676,10 +676,10 @@ function sectionId(title: string, used: Set<string>): string {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, ID_MAX)
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-+/, '');
   // "titulo" and "titulo-..." are the ids of the headings: a suffix would not leave that prefix, so another word goes first.
-  const base = words === '' ? 'seccion' : /^titulo(-|$)/.test(words) ? `seccion-${words}` : words;
+  const named = words === '' ? 'seccion' : /^titulo(-|$)/.test(words) ? `seccion-${words}` : words;
+  const base = named.slice(0, ID_MAX).replace(/-+$/, '');
   let id = base;
   for (let n = 2; TAKEN_IDS.has(id) || used.has(id); n += 1) id = `${base}-${n}`;
   used.add(id);
