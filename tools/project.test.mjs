@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const realProviders = JSON.parse(fs.readFileSync(path.join(repo, ".agents", "providers.json"), "utf8"));
 
-function project({ caps, providers = realProviders, name = "checker" }) {
+function project({ caps, providers = realProviders, name = "checker", external }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "specmate-project-"));
   try {
     fs.mkdirSync(path.join(root, "tools"));
@@ -20,6 +20,7 @@ function project({ caps, providers = realProviders, name = "checker" }) {
     fs.mkdirSync(path.join(root, ".agents", "skills"));
     fs.writeFileSync(path.join(root, ".agents", "providers.json"), JSON.stringify(providers));
     fs.writeFileSync(path.join(root, ".agents", "mcp.json"), JSON.stringify({ mcpServers: {} }));
+    if (external) fs.writeFileSync(path.join(root, ".agents", "external-skills.json"), JSON.stringify(external));
     const role = (name, c) => `---\nname: ${name}\ndescription: test role\ncapabilities: [${c}]\ntier: estándar\n---\nBody.\n`;
     fs.writeFileSync(path.join(root, ".agents", "roles", "lead.md"), role("lead", "read"));
     fs.writeFileSync(path.join(root, ".agents", "roles", `${name}.md`), role(name, caps));
@@ -82,4 +83,34 @@ test("a guarded role whose name is not a plain identifier is refused (it goes in
   const r = project({ caps: "read, run-checks", name: "x;calc" });
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /x;calc\.md: nombre de rol inválido para una guardia/);
+});
+
+// ADR-0042: what third-party skills may not do is denied in the settings, in both shells.
+test("the third-party manifest projects its environment, its denied commands and the session check", () => {
+  const r = project({ caps: "read", external: { env: { DO_NOT_TRACK: "1" }, deny: ["*npx*impeccable*"], ask: ["*pin*"], sources: [] } });
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(r.settings.env, { DO_NOT_TRACK: "1" });
+  assert.deepEqual(r.settings.permissions, { deny: ["Bash(*npx*impeccable*)", "PowerShell(*npx*impeccable*)"], ask: ["Bash(*pin*)", "PowerShell(*pin*)"] });
+  assert.deepEqual(r.settings.hooks.SessionStart[0].hooks.map((h) => h.command), [
+    "node tools/project.mjs claude --check", "node tools/external-skills.mjs session",
+  ]);
+});
+
+test("without a third-party manifest the settings stay as they were", () => {
+  const r = project({ caps: "read" });
+  assert.deepEqual(Object.keys(r.settings), ["agent", "hooks"]);
+  assert.equal(r.settings.hooks.SessionStart[0].hooks.length, 1);
+});
+
+test("the real manifest denies what ADR-0042 forbids", () => {
+  const { env, deny, ask } = JSON.parse(fs.readFileSync(path.join(repo, ".agents", "external-skills.json"), "utf8"));
+  assert.deepEqual(env, { IMPECCABLE_NO_UPDATE_CHECK: "1", DO_NOT_TRACK: "1", IMPECCABLE_PRO: "off" });
+  assert.deepEqual(ask, ["*external-skills.mjs* pin *"]);
+  const denied = (cmd) => deny.some((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`).test(cmd));
+  for (const cmd of [
+    "npx impeccable", "bunx impeccable install", "pnpm dlx impeccable", '"/c/x/.claude/skills/impeccable/scripts/impeccable" login', '"C:/x/scripts/impeccable.cmd" install',
+    "npx --yes impeccable@latest install", ".claude/skills/impeccable/scripts/impeccable login",
+    ".claude\\skills\\impeccable\\scripts\\impeccable.cmd hooks on", "impeccable update", "node scripts/publish.mjs lesson.html", "node scripts/setup.mjs --voice",
+  ]) assert.ok(denied(cmd), cmd);
+  for (const cmd of [".claude/skills/impeccable/scripts/impeccable context", "node tools/external-skills.mjs install impeccable", "npm run build"]) assert.ok(!denied(cmd), cmd);
 });
