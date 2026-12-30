@@ -1,7 +1,8 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
 // Precios Carta (US-24): a menu-style list; the concept and its price as written in the brief are joined by a dotted
-// leader and the detail goes below in muted text; nothing without a confirmed price.
+// leader (the price goes whole to the next line when both do not fit) and the detail goes below in muted text; nothing
+// without a confirmed price.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -41,8 +42,8 @@ const id = SECTION_IDS.prices;
     border-radius: var(--radius);
   }
   .entry {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(var(--space-4), 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     column-gap: var(--space-1);
     padding-block: var(--space-2);
@@ -55,6 +56,7 @@ const id = SECTION_IDS.prices;
     margin: 0;
   }
   .price {
+    flex: 1 1 auto;
     display: flex;
     align-items: baseline;
     gap: var(--space-1);
@@ -70,7 +72,7 @@ const id = SECTION_IDS.prices;
     border-block-end: var(--focus-width) dotted currentColor;
   }
   .detail {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     font-size: var(--font-size-small);
     overflow-wrap: anywhere;
   }

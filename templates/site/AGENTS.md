@@ -82,6 +82,8 @@ monorepo.
   Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global`, `:global(`, hojas de estilo
   importadas en el frontmatter ni `<link>`. Lo controla
   `test/lib/section-rules.mjs` (carpeta de tipo, nombre, literales con archivo y línea), y en Chromium `sections-rules`.
+  En celular (320 y 360 px) ninguna variante desborda la página, y un teléfono o un precio se lee entero en una línea:
+  lo prueba `test/narrow-screen.test.mjs` sobre todas las variantes; `check:behavior` no mide el desborde.
   Una variante se verifica sola con `npm run verify:section -- <tipo>/<Variante> [--from <carpeta>]` (`scripts/verify-section.mjs`):
   aplica primero esas reglas a la variante (un hallazgo falla antes de construir), construye una copia con el brief inventado `test/fixtures/sites/section.mjs` (con datos para todos los tipos), con y sin la variante, y corre `a11y`,
   `behavior`, `html` y `weight`; cada línea nombra la variante.
