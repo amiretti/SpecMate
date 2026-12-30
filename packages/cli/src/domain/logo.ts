@@ -108,7 +108,8 @@ export function logoForBrief(
 const startsWith = (bytes: Uint8Array, signature: readonly number[], at = 0) =>
   signature.every((value, i) => bytes[at + i] === value);
 
-const SIGNATURES: Record<string, (bytes: Uint8Array) => boolean> = {
+/** Whether the first bytes say the format; also used for the photos of US-25 (`content.ts`). */
+export const SIGNATURES: Readonly<Record<string, (bytes: Uint8Array) => boolean>> = {
   png: (bytes) => startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   jpg: (bytes) => startsWith(bytes, [0xff, 0xd8, 0xff]),
   webp: (bytes) => startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8),

@@ -4,7 +4,8 @@
 // { "$schemaVersion": 1, "sections": [{ key, reason, custom? }] }; SITE_COMPOSITION overrides it with another file,
 // which may also be a bare list of keys (tests and variants; scripts/site-env.mjs). Without either it is
 // DEFAULT_COMPOSITION (US-23 S4). A composition that names a variant without a file fails the build naming it.
-// The ids of a section belong to its type (SECTION_IDS), so a type appears once per composition.
+// The ids of a section belong to its type (SECTION_IDS), so a type appears once per composition. What the library does
+// not have is an a-medida section (US-25 FR-008): src/sections/a-medida/<Nombre>.astro, marked custom: true.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { COMPONENT_NAME, type Site } from './site.ts';
@@ -28,11 +29,29 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 /** A variant name: a component name, a capital and then letters or digits. */
 export const VARIANT_NAME = COMPONENT_NAME;
 
-export interface Entry {
+/**
+ * The folder of a site's a-medida sections (US-25 FR-008; ADR-0032 point 5): what the library does not have, written
+ * for one site as src/sections/a-medida/<Nombre>.astro, keyed "a-medida/<Nombre>" and marked custom: true in the
+ * composition. It is not a section type: it has no id of its own in SECTION_IDS and no header link.
+ */
+export const CUSTOM_TYPE = 'a-medida';
+
+/** A library variant of the composition. */
+export interface LibraryEntry {
   key: string;
   type: SectionType;
   variant: string;
 }
+
+/** An a-medida section of the composition; `variant` is its name, the key of its content in brief.custom. */
+export interface CustomEntry {
+  key: string;
+  type: typeof CUSTOM_TYPE;
+  variant: string;
+  custom: true;
+}
+
+export type Entry = LibraryEntry | CustomEntry;
 
 const isType = (value: string): value is SectionType => (SECTION_TYPES as readonly string[]).includes(value);
 
@@ -149,23 +168,53 @@ const isHidden = (code: number): boolean =>
 const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
 
 const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
+const LIST_ENTRY_KEYS = new Set(['key', 'custom']);
 const FILE_KEYS = new Set(['$schemaVersion', 'sections']);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * Reads a composition, one variant per type: a list of "<type>/<Variant>" (SITE_COMPOSITION of tests and variants),
- * or the file form of composition.json (US-25 data-model.md). Fails naming the entry that is not valid; errors of the
- * file form start with `name`, the file that holds it.
+ * Reads a composition, one variant per type and any a-medida sections, one per name: a list (SITE_COMPOSITION of tests
+ * and variants) of "<type>/<Variant>" and of { "key": "a-medida/<Nombre>", "custom": true }, or the file form of
+ * composition.json (US-25 data-model.md). Fails naming the entry that is not valid, an a-medida section without the
+ * mark custom: true included; errors of the file form start with `name`, the file that holds it.
  */
 export function parseComposition(value: unknown, name = 'composition.json'): Entry[] {
   if (isObject(value)) return parseCompositionFile(value, name);
   if (!Array.isArray(value)) throw new Error('composition: must be a list of "<type>/<Variant>"');
   const seen = new Set<string>();
-  return value.map((entry, i) => parseKey(entry, `composition[${i}]`, seen));
+  return value.map((item, i) => {
+    const at = `composition[${i}]`;
+    if (!isObject(item)) return checkMark(parseKey(item, at, seen), undefined, at);
+    const extra = Object.keys(item).find((k) => !LIST_ENTRY_KEYS.has(k));
+    if (extra !== undefined) throw new Error(`${at}: unknown key ${JSON.stringify(extra)}`);
+    return checkMark(parseKey(item.key, `${at}.key`, seen), item, `${at}.custom`);
+  });
+}
+
+/**
+ * The mark of an entry (US-25 FR-008, FR-009): `custom` is exactly true on an a-medida section and absent on a library
+ * variant. `holder` is the object of the entry (none for a bare key of the list form).
+ */
+function checkMark(entry: Entry, holder: Record<string, unknown> | undefined, at: string): Entry {
+  if (entry.type === CUSTOM_TYPE) {
+    if (holder?.custom !== true)
+      throw new Error(`${at}: ${JSON.stringify(entry.key)} is an a-medida section and needs "custom": true`);
+  } else if (holder !== undefined && 'custom' in holder) {
+    throw new Error(`${at}: ${JSON.stringify(entry.key)} is a library variant, not "${CUSTOM_TYPE}/<Nombre>"`);
+  }
+  return entry;
 }
 
 function parseKey(key: unknown, at: string, seen: Set<string>): Entry {
+  if (typeof key === 'string' && (key === CUSTOM_TYPE || key.startsWith(`${CUSTOM_TYPE}/`))) {
+    const [, name, ...rest] = key.split('/');
+    if (name === undefined || rest.length > 0 || !VARIANT_NAME.test(name))
+      throw new Error(`${at}: ${JSON.stringify(key)} is not "${CUSTOM_TYPE}/<Nombre>" with a component name`);
+    if (seen.has(key)) throw new Error(`${at}: ${JSON.stringify(key)} repeats the a-medida section "${name}"`);
+    seen.add(key);
+    return { key, type: CUSTOM_TYPE, variant: name, custom: true };
+  }
   const [type, variant, ...rest] = typeof key === 'string' ? key.split('/') : [];
   if (type === undefined || variant === undefined || rest.length > 0 || !isType(type) || !VARIANT_NAME.test(variant))
     throw new Error(
@@ -195,12 +244,28 @@ function parseCompositionFile(value: Record<string, unknown>, name: string): Ent
       throw new Error(`${at}.reason has ${length} visible characters (from 1 to ${REASON_MAX})`);
     if (!entry.reason.isWellFormed() || hasHidden(entry.reason))
       throw new Error(`${at}.reason has a control, bidi or invisible character`);
-    // custom marks an a-medida section (US-25 FR-008), whose keys arrive with T008: on a library variant it is wrong.
-    if ('custom' in entry)
-      throw new Error(`${at}.custom: ${JSON.stringify(parsed.key)} is a library variant, not "a-medida/<Nombre>"`);
-    return parsed;
+    return checkMark(parsed, entry, `${at}.custom`);
   });
 }
+
+/**
+ * The content of the a-medida sections against the composition (US-25 FR-008): a key of brief.custom (`site.custom`,
+ * the confirmed ones) that names no a-medida section of the composition fails naming it. Base.astro runs it on every
+ * build, where it has both. An a-medida section without content renders nothing.
+ */
+export function checkCustomContent(site: Pick<Site, 'custom'>, entries: readonly Entry[]): void {
+  const names = new Set(entries.flatMap((entry) => (entry.type === CUSTOM_TYPE ? [entry.variant] : [])));
+  const stray = Object.keys(site.custom).find((name) => !names.has(name));
+  if (stray !== undefined)
+    throw new Error(`brief.custom.${stray}: the composition has no a-medida section "${CUSTOM_TYPE}/${stray}"`);
+}
+
+/**
+ * The list form of a key of the virtual module (Base.astro): an a-medida key carries its mark again, which the
+ * plugin already required when it read the composition.
+ */
+export const listEntry = (key: string): string | { key: string; custom: true } =>
+  key.startsWith(`${CUSTOM_TYPE}/`) ? { key, custom: true } : key;
 
 /** The composition in `file`, or the default one when no file is given. */
 export function loadComposition(file: string): Entry[] {

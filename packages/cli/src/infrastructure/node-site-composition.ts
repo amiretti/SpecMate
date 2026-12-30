@@ -4,13 +4,14 @@
 // through a link. The site repo is Harvi's, reviewed by `security`.
 import { randomBytes } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { lstat, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { SiteComposition } from '../application/ports.ts';
 import { SpecmateError } from '../domain/errors.ts';
 
 const FILE = 'composition.json';
+const CUSTOM_KEY = /^a-medida\/([A-Z][A-Za-z0-9]*)$/;
 const VARIANT_FILE = /^([A-Z][A-Za-z0-9]*)\.astro$/;
 
 async function load(file: string): Promise<Record<string, unknown>> {
@@ -58,6 +59,26 @@ export const nodeSiteComposition: SiteComposition = {
       throw new SpecmateError(`the brief does not pass the site schema: ${(error as Error).message}`);
     }
     return (SECTION_TYPES as string[]).filter((type) => hasSection(type, site) === true);
+  },
+
+  async customSections(siteDir) {
+    const file = path.join(siteDir, FILE);
+    let text: string;
+    try {
+      text = await readFile(file, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw new SpecmateError(`cannot read ${file}: ${(error as Error).message}`);
+    }
+    let sections: unknown;
+    try {
+      sections = (JSON.parse(text) as { sections?: unknown } | null)?.sections;
+    } catch (error) {
+      throw new SpecmateError(`${file} is not JSON (${(error as Error).message}): run specmate compose confirm`);
+    }
+    if (!Array.isArray(sections))
+      throw new SpecmateError(`${file} has no list of sections: run specmate compose confirm`);
+    return sections.flatMap((entry) => CUSTOM_KEY.exec(String(entry?.key))?.[1] ?? []);
   },
 
   async write(siteDir, composition) {

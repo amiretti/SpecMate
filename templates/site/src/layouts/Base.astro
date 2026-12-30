@@ -10,7 +10,7 @@ import JsonLd from '../components/JsonLd.astro';
 import { ogImage } from '../data/og-image.ts';
 import { site } from '../data/site.ts';
 import { buildHead } from '../lib/head.ts';
-import { navLinks, parseComposition } from '../lib/sections.ts';
+import { CUSTOM_TYPE, checkCustomContent, listEntry, navLinks, parseComposition } from '../lib/sections.ts';
 
 interface Props {
   title: string;
@@ -25,10 +25,13 @@ interface Props {
 
 const { title, description, path, jsonLd, noindex = false } = Astro.props;
 const head = buildHead(site, { path, title, description, image: { src: ogImage.src, alt: site.image.alt } });
-// The header links to the sections of the composition that have data (US-23 S4, S5).
+const entries = parseComposition(sections.map(([key]) => listEntry(key)));
+// Content of an a-medida section that the composition does not have breaks the build naming it (US-25 FR-008).
+checkCustomContent(site, entries);
+// The header links to the library sections of the composition that have data (US-23 S4, S5); an a-medida one has none.
 const links = navLinks(
   site,
-  parseComposition(sections.map(([key]) => key)).map((entry) => entry.type),
+  entries.flatMap((entry) => (entry.type === CUSTOM_TYPE ? [] : [entry.type])),
 );
 ---
 

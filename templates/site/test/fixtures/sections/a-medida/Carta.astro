@@ -1,0 +1,55 @@
+---
+// FICTITIOUS a-medida section (US-25 FR-008, FR-009, AC-8; T008): what the library does not have, written for one
+// site and marked as such in its composition ({ "key": "a-medida/Carta", "custom": true }). Every visible text comes
+// from brief.custom.Carta (title, then text or items), so it has no literal text; it renders nothing without it. Styled
+// only with tokens and scoped to itself, like a library variant. It enters a build only in a throwaway copy of the
+// template (test/lib/template-copy.mjs), so it types the part of the site it reads instead of importing it by a path
+// that only holds in the copy. The CLI tests of T009 reuse it.
+type Content = { title: string; text: string } | { title: string; items: string[] };
+
+interface Props {
+  site: { custom: Record<string, Content> };
+}
+
+const { site } = Astro.props;
+const content: Content | undefined = site.custom.Carta;
+---
+
+{
+  content && (
+    <section id="carta" class="carta" aria-labelledby="titulo-carta">
+      <div class="container">
+        <h2 id="titulo-carta">{content.title}</h2>
+        {'text' in content ? (
+          <p>{content.text}</p>
+        ) : (
+          <ul>
+            {content.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .carta {
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding-block: var(--space-4);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding-block: var(--space-2);
+    border-block-end: var(--focus-width) solid var(--color-text-muted);
+  }
+</style>

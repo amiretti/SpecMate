@@ -1,8 +1,9 @@
 ---
 // The library sections of a page, in the order of the composition (US-20, ADR-0040 point 3). The virtual module of
 // scripts/sections-plugin.mjs imports only the variants the composition names, found by their path
-// (src/sections/<type>/<Variant>.astro, no registry); one without a file fails the build naming it. Each variant gets
-// the validated site and nothing else.
+// (src/sections/<type>/<Variant>.astro, no registry); one without a file fails the build naming it. Each variant, and
+// each a-medida section of the site (src/sections/a-medida/<Nombre>.astro, US-25), gets the validated site and nothing
+// else.
 import sections from 'virtual:specmate/sections';
 import type { Site } from '../lib/site.ts';
 

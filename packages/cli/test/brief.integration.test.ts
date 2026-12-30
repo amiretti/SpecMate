@@ -2,7 +2,9 @@
 // run as a real process. The brief is built from steps only when everything required is confirmed; otherwise nothing
 // is written and every gap is named. The logo copies must still hash as recorded. The result passes the site's own
 // parseRelevamiento (copied from the template, as specmate new does), carries a source and confirmedBy per datum, and
-// never holds the references, the category, the action, the tone or the catalog sections. Clients are invented.
+// never holds the references, the category, the action, the tone or the catalog sections. US-25 (FR-007, AC-7): what
+// steps.content has confirmed is published with its provenance, and what is only found is not. Clients are invented.
+import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -185,6 +187,204 @@ describe('the logo copies must still hash as recorded (FR-009, AC-7)', () => {
     expect(res.err).toContain('src/assets/brand/logo-claro.svg');
     expect(await fx.raw()).toBe(before);
     expect(await readFile(copy, 'utf8')).toContain('changed');
+  });
+});
+
+const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]);
+const JPG_SHA = createHash('sha256').update(JPG).digest('hex');
+const copyOf = (use: 'team' | 'gallery') => `src/assets/photos/${use}-${JPG_SHA.slice(0, 8)}.jpg`;
+const FROM = { source: 'textos/info.txt', confirmedBy: BY };
+const QUOTE = 'una cita inventada del archivo';
+
+/** An item of steps.content, confirmed unless `found`. */
+const item = (value: unknown, found = false) => ({
+  value,
+  source: FROM.source,
+  quote: QUOTE,
+  state: found ? 'found' : 'confirmed',
+  ...(found ? {} : { confirmedBy: BY }),
+});
+const photoOf = (use: 'team' | 'gallery', found = false) => ({
+  file: 'fotos/Nombre del cliente.jpg',
+  sha256: JPG_SHA,
+  alt: 'Foto inventada',
+  ...(found ? {} : { copiedTo: copyOf(use) }),
+});
+const galleryItem = (found = false) => {
+  const { quote: _, ...rest } = item({ caption: 'El local' }, found);
+  return { ...rest, source: 'fotos/Nombre del cliente.jpg', photo: photoOf('gallery', found) };
+};
+
+describe('the confirmed content is published, with its provenance (US-25 FR-007, AC-7)', () => {
+  const writeComposition = (sections: unknown) =>
+    writeFile(path.join(fx.site, 'composition.json'), JSON.stringify({ $schemaVersion: 1, sections }));
+
+  /** A site whose photo copies are in place, as `specmate content confirm` leaves them. */
+  async function withContent(content: Record<string, unknown>) {
+    await setup({ ...ALL, content: { version: 1, ...content } });
+    if ('custom' in content)
+      await writeComposition([{ key: 'a-medida/Carta', reason: 'no la tiene la biblioteca', custom: true }]);
+    await mkdir(path.join(fx.site, 'src', 'assets', 'photos'), { recursive: true });
+    for (const use of ['team', 'gallery'] as const) await writeFile(path.join(fx.site, copyOf(use)), JPG);
+  }
+
+  it.each<[string, (found: boolean) => unknown, unknown]>([
+    [
+      'sections',
+      (found) => [item({ title: 'Servicios', items: ['Corte', 'Color'] }, found)],
+      [{ id: 'servicios', title: 'Servicios', items: ['Corte', 'Color'], ...FROM }],
+    ],
+    [
+      'team',
+      (found) => [{ ...item({ name: 'Ana', role: 'Estilista', bio: 'Bio' }, found), photo: photoOf('team', found) }],
+      [
+        {
+          name: 'Ana',
+          role: 'Estilista',
+          bio: 'Bio',
+          photo: { file: copyOf('team'), alt: 'Foto inventada' },
+          source: 'textos/info.txt, fotos/Nombre del cliente.jpg',
+          confirmedBy: BY,
+        },
+      ],
+    ],
+    [
+      'prices',
+      (found) => [item({ concept: 'Corte', price: '$ 100', detail: 'Con lavado' }, found)],
+      [{ concept: 'Corte', price: '$ 100', detail: 'Con lavado', ...FROM }],
+    ],
+    [
+      'testimonials',
+      (found) => [item({ text: 'Muy bueno', author: { given: 'Marta', family: 'Gómez' }, context: 'Vecina' }, found)],
+      [{ text: 'Muy bueno', author: { given: 'Marta', family: 'Gómez' }, context: 'Vecina', ...FROM }],
+    ],
+    [
+      'gallery',
+      (found) => [galleryItem(found)],
+      [
+        {
+          file: copyOf('gallery'),
+          alt: 'Foto inventada',
+          caption: 'El local',
+          source: 'fotos/Nombre del cliente.jpg',
+          confirmedBy: BY,
+        },
+      ],
+    ],
+    [
+      'custom',
+      (found) => ({ Carta: item({ title: 'Carta', text: 'Lo del día' }, found) }),
+      { Carta: { title: 'Carta', text: 'Lo del día', ...FROM } },
+    ],
+  ])('%s: confirmed it is in the brief; only found it is not', async (key, content, expected) => {
+    await withContent({ [key]: content(false) });
+    const res = brief();
+    expect(res.err).toBe('');
+    expect(res.status).toBe(0);
+    const json = await fx.json();
+    expect((json.brief as Record<string, unknown>)[key]).toEqual(expected);
+    // The site publishes it: its own schema reads a non-empty value.
+    const site = parseRelevamiento(json, { root: fx.site });
+    expect(Object.keys(site[key] as object)).toHaveLength(1);
+    expect(brief(['--check']).status).toBe(0);
+    await fx.cleanup();
+
+    await withContent({ [key]: content(true) });
+    expect(brief().status).toBe(0);
+    expect((await fx.json()).brief).not.toHaveProperty(key);
+  });
+
+  it('a-medida content whose section is not in composition.json is a gap: the build would fail (T009)', async () => {
+    await setup({ ...ALL, content: { version: 1, custom: { Carta: item({ title: 'Carta', text: 'Lo del día' }) } } });
+    const before = await fx.raw();
+    for (const args of [['--check'], []]) {
+      const res = brief(args);
+      expect(res.status).toBe(1);
+      expect(res.err + res.out).toContain('custom.Carta');
+      expect(res.err + res.out).toContain('a-medida/Carta');
+    }
+    expect(await fx.raw()).toBe(before);
+  });
+
+  it.each([
+    ['not json', 'is not JSON'],
+    ['{ "$schemaVersion": 1 }', 'has no list of sections'],
+  ])('a composition.json that cannot be read (%s) fails naming it', async (text, problem) => {
+    await setup({ ...ALL, content: { version: 1, custom: { Carta: item({ title: 'Carta', text: 'Lo del día' }) } } });
+    await writeFile(path.join(fx.site, 'composition.json'), text);
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('composition.json');
+    expect(res.err).toContain(problem);
+  });
+
+  it('content confirmed after the brief turns --check to 1 until the brief is built again', async () => {
+    await setup(ALL);
+    expect(brief().status).toBe(0);
+    const json = await fx.json();
+    json.steps.content = { version: 1, prices: [item({ concept: 'Corte', price: '$ 100' })] };
+    await writeFile(path.join(fx.site, 'relevamiento.json'), JSON.stringify(json));
+    expect(brief(['--check']).status).toBe(1);
+    expect(brief().status).toBe(0);
+    expect(brief(['--check']).status).toBe(0);
+  });
+
+  it('a steps.content edited by hand into something invalid stops the brief, naming the field', async () => {
+    await withContent({ team: [{ ...item({ name: 'Ana', role: 'Estilista' }), confirmedBy: undefined }] });
+    const before = await fx.raw();
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('steps.content.team[0].confirmedBy');
+    expect(await fx.raw()).toBe(before);
+  });
+
+  it.each(['team', 'gallery'] as const)(
+    'a %s photo copy replaced after it was confirmed stops the brief',
+    async (use) => {
+      await withContent({
+        team: [{ ...item({ name: 'Ana', role: 'Estilista' }), photo: photoOf('team') }],
+        gallery: [galleryItem()],
+      });
+      expect(brief().status).toBe(0);
+      await writeFile(path.join(fx.site, copyOf(use)), Uint8Array.from([...JPG, 9]));
+      const before = await fx.raw();
+      for (const args of [['--check'], []]) {
+        const res = brief(args);
+        expect(res.status).toBe(1);
+        expect(res.err).toContain(`${copyOf(use)} is not the photo recorded in steps.content`);
+      }
+      expect(await fx.raw()).toBe(before);
+    },
+  );
+
+  it('a photo copy that is gone stops the brief, naming it', async () => {
+    await setup({ ...ALL, content: { version: 1, gallery: [galleryItem()] } });
+    const before = await fx.raw();
+    const res = brief();
+    expect(res.status).toBe(1);
+    expect(res.err).toContain(copyOf('gallery'));
+    expect(await fx.raw()).toBe(before);
+  });
+
+  it('without steps.content the brief is the one of before (US-19)', async () => {
+    await setup(ALL);
+    expect(brief().status).toBe(0);
+    const from = { source: 'Harvi', confirmedBy: BY };
+    expect((await fx.json()).brief).toEqual({
+      site: {
+        url: 'https://cliente-inventado.cuenta-inventada.workers.dev',
+        source: 'steps.domain: Workers URL',
+        confirmedBy: BY,
+      },
+      name: { text: 'Peluquería Inventada', ...from },
+      tagline: { text: 'Cortes cerca tuyo', ...from },
+      about: { text: 'Una peluquería de barrio inventada para los tests.', ...from },
+      contact: { whatsapp: { display: '+54 351 555-0100', e164: '+543515550100', ...from } },
+      hours: [{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00', ...from }],
+      profiles: [{ url: 'https://social.example/inventada', ...from }],
+      image: { alt: ALT, ...from },
+      allowedOrigins: [],
+    });
   });
 });
 

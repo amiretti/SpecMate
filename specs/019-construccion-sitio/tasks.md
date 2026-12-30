@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). En curso: T005. PR 1 (T001, T003, T004) listo en la rama.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). T005 a T010 hechas en la rama, con `security` aprobada y M1 a M4 corregidos. Los PR 2 y 3 van en uno solo (developer, 2026-12-30). Siguen T011 a T014.
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -18,7 +18,7 @@ Todas van con test primero (constitución IV): un test rojo por regla y uno por 
 `npm run test:e2e -w @specmate/cli`; lint: `npx biome check .` en la plantilla y `npm run lint -w @specmate/cli`. Formas
 y topes: [data-model.md](./data-model.md). Comandos: [contracts/cli.md](./contracts/cli.md).
 
-**Entregas (PRs encadenados, spec §7)**: PR 1 = T001, T003, T004 · PR 2 = T002, T005 a T007 · PR 3 = T008, T009 ·
+**Entregas (PRs encadenados, spec §7)**: PR 1 = T001, T003, T004 · PR 2 y 3, juntos = T002, T005 a T009 ·
 PR 4 = T011 a T013. T010 y T014 corren antes del merge del PR que cubren.
 
 ## Fase 1 · Base: contratos congelados (bloquea al resto)
@@ -148,7 +148,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 3 · US2 (P1): contenido propuesto por los agentes, con fuente (zona crítica)
 
-- [ ] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,
+- [x] T005 [US2] Validación de `content propose` (dominio). Las seis listas de `data-model.md` (`sections`, `team`,
   `prices`, `testimonials`, `gallery`, `custom.<Nombre>`), cada ítem con `value`, `source`, `quote` y `state`.
   - **Fuente y cita:** "Todo `source` es un archivo del inventario". "La `quote` tiene que estar literal en un
     `.txt`/`.md`; si no, **se rechaza el ítem nombrándolo**" (por ejemplo `team[0].quote`); a diferencia de `profile`,
@@ -165,7 +165,8 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/domain/content.ts`, `packages/cli/test/content.test.ts` · cierra: AC-4, AC-5 (FR-004,
   FR-005) · nivel: máximo · est: 120k · 3 h · verifica: `npx vitest run packages/cli/test/content.test.ts` (desde
   `packages/cli`)
-- [ ] T006 [US2] Comando `specmate content <slug> [propose | confirm <destino>[<n>]|all | remove <destino><n>]` y copia
+  · **hecha**: `content.ts` al 100 % de ramas, con umbral en `vitest.config.ts`.
+- [x] T006 [US2] Comando `specmate content <slug> [propose | confirm <destino>[<n>]|all | remove <destino><n>]` y copia
   de fotos.
   - **Estado:** sin subcomando muestra cada ítem con su estado, su fuente y su cita, y las fotos del inventario
     numeradas con el aviso de baja resolución.
@@ -180,7 +181,10 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/application/content-step.ts`, `packages/cli/src/infrastructure/node-site-photos.ts`,
   `packages/cli/src/cli/main.ts`, `packages/cli/test/content.integration.test.ts`, `packages/cli/AGENTS.md` · cierra:
   AC-4, AC-6 (FR-004, FR-006, FR-010) · nivel: máximo · est: 130k · 3 h · verifica: `npm test -w @specmate/cli`
-- [ ] T007 [US2] `specmate brief` publica el contenido.
+  · **hecha**:
+  - Los tests de links usan una carpeta enlazada (junction): un link a un archivo pide un privilegio que Windows no da,
+    y el test salía en verde sin probar nada.
+- [x] T007 [US2] `specmate brief` publica el contenido.
   - **Qué escribe:** `buildBrief` escribe `team`, `gallery`, `prices`, `testimonials`, `sections` y `custom` desde
     `steps.content` confirmado, con `source` y `confirmedBy`; la `photo` del brief es la ruta copiada.
   - **Qué no:** lo no confirmado no se escribe.
@@ -190,10 +194,16 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/src/domain/brief.ts`, `packages/cli/test/brief.integration.test.ts` · cierra: AC-7 (FR-007) ·
   nivel: máximo · est: 90k · 2 h · verifica: `npm test -w @specmate/cli` y `npm run lint -w @specmate/cli`
+  · **hecha**:
+  - Rojo 9 de comportamiento nuevo; CLI 989 pass, 2 skip, 0 fail (19 s); Biome y tipos limpios.
+  - Lo solo propuesto no frena el brief ni aparece en `--check`: lo muestra `specmate content`.
+  - **Revisión nativa de T006 y T007 (aprobada, 2026-12-29), cuatro observaciones corregidas:** `brief` recalcula el
+    sha256 de cada foto copiada; si falla el renombre de una foto, vuelve el paso anterior y `confirm` se puede
+    repetir; confirmar un texto no abre la carpeta del cliente; `content-step.test.ts` prueba esos fallos.
 
 ## Fase 4 · US3 (P2): sección a medida
 
-- [ ] T008 [P] [US3] Sección a medida en la plantilla. **Ruta: `frontend`**, en paralelo con T005 a T007; no toca
+- [x] T008 [P] [US3] Sección a medida en la plantilla. **Ruta: `frontend`**, en paralelo con T005 a T007; no toca
   `site.ts` ni nada del CLI.
   - **Resolución:** `sections-plugin` resuelve `a-medida/<Nombre>` en `src/sections/a-medida/<Nombre>.astro` del
     sitio.
@@ -214,7 +224,20 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   `templates/site/AGENTS.md` · cierra: AC-8, AC-9 (FR-008, FR-009) · nivel: máximo (controles de verify, §5) ·
   est: 150k · 3 h · verifica: `node --test templates/site/test/sections-a-medida.test.mjs`,
   `node --test templates/site/test/sections-rules.test.mjs` y `npx biome check .` en la plantilla
-- [ ] T009 [US3] La sección a medida en el CLI.
+  · **hecha** por `frontend` (máximo). El lead volvió a correr su verificación:
+  - Rojo 26/33 en `sections-a-medida`.
+  - Verde: los 7 archivos de `verifica` más `chrome-rules` dan 126/126, 0 skip, 77 s. Biome limpio y
+    `astro check` sin errores.
+  - **Marca en la forma de lista:** `{ "key": "a-medida/<N>", "custom": true }`. Un `"a-medida/X"` suelto falla.
+  - **Cruce con el brief:** `checkCustomContent` en `sections.ts`, llamado desde `Base.astro`. Una clave sin confirmar
+    no rompe el build, porque `site.custom` trae solo lo confirmado.
+  - **Desvío 1:** `verify-section` falla con "renders nothing" si una a medida no pinta nada. Es un control que no
+    puede pasar sin medir (VI).
+  - **Desvío 2:** `literal text` mira el texto visible, no los atributos (`alt`, `aria-label`). Queda para `security`
+    (T010).
+  - **Nota:** un script truncó `section-rules.mjs` y el agente lo reescribió. El lead revisó el diff (131+/9-,
+    todo aditivo) y no se perdió nada.
+- [x] T009 [US3] La sección a medida en el CLI.
   - **`compose`:** `compose propose` y `set` aceptan `"type": "a-medida"` y escriben `custom: true`; el estado imprime
     "a medida · se cotiza".
   - **`content`:** `content` acepta `custom.<Nombre>` solo si ese nombre está en la composición.
@@ -224,10 +247,36 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `packages/cli/src/domain/{composition,content,brief}.ts`, `packages/cli/src/application/compose-step.ts`,
   sus tests · cierra: AC-8 (marca en composición e informe; FR-008) · nivel: estándar · est: 60k · 90 min ·
   verifica: `npm test -w @specmate/cli`
-- [ ] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al
+  · **hecha**:
+  - Rojo 14, verde: CLI 1010 pass, 2 skip, 0 fail (22 s); Biome y tipos limpios.
+  - **Orden de los pasos:** alcanza con proponer la sección en `compose` para que `content` tome su contenido;
+    `compose confirm` exige ese contenido confirmado. Así ninguno de los dos pasos espera al otro.
+  - Puede haber varias; se nombran `a-medida/<Nombre>` en `order`, `confirm` y `remove`, y entran al final.
+  - Un `custom.<Nombre>` confirmado sin su sección en `composition.json` es un faltante de `brief`: rompería el build.
+    Mira el archivo y no el paso, porque solo `compose confirm` lo escribe (revisión nativa, 2026-12-30).
+  - El build real con una a medida cargada por el CLI queda para el e2e de T011; acá la aceptan `parseComposition` y
+    `checkCustomContent` de la plantilla.
+- [x] T010 Revisión `security` (bloqueante) sobre T002, T005 a T007 y T009. Cubre la ruta del archivo del cliente al
   repo del sitio (links, nombres, sha), las citas como dato, el escape de `brief.custom` y la guarda de plataformas. Un
   Crítico o Alto frena el merge del PR 2. Tope de 2 vueltas. Ruta: `security` · cierra: AC-4 a AC-7 (verificación de
   zona crítica) · nivel: máximo · est: 100k · 1 h · verifica: `Veredicto: aprobado` en el reporte
+  · **hecha** por `security` (máximo, 2026-12-29), sobre `335e540`. **Veredicto: aprobado**, sin Críticos ni Altos:
+  - **M1, corregido:** `brief` y `compose` se colgaban con una sección libre cuyo título empieza con "título".
+  - **M2, corregido:** `content` muestra el autor de un testimonio como se publica y avisa si el nombre tiene varias
+    palabras y falta el apellido (#114).
+  - **M3, corregido en el CLI y en `site.ts`:** `opiniones_google.txt` y `googlemaps.txt` pasaban la guarda. El resto
+    de #113 (otras plataformas, `context`) sigue abierto.
+  - **M4, corregido (2026-12-30):** `literal text` no veía el texto fijo en atributos (`alt`, `aria-label`, `title`), en
+    `{'texto'}`, en constantes ni en `content:` de CSS. Ahora lee el árbol del compilador de Astro
+    (`templates/site/test/lib/literal-text.mjs`), sin dependencias nuevas, y ante la duda falla. No ve lo que escribe un
+    `<script>` ni el texto de un módulo `.ts` o un componente importado.
+  - **Dependencias (2026-12-30):** `overrides` de `css-select`, `domutils` y `css-what` en la plantilla, porque `svgo` 4.1.0
+    (vía Astro) fija versiones con avisos altos y `check:deps` fallaba. Con ellos pasan la suite completa y la prueba de
+    punta a punta de un sitio nuevo. Se sacan cuando `svgo` tome las versiones corregidas.
+  - **B1:** la cita prueba que la frase existe, no que respalde el valor; lo controla Harvi, que ve los dos juntos.
+  - **B2:** la guarda de plataformas mira solo `testimonials`, no `sections`, `team` ni `custom`.
+  - **B3:** `verifyQuotes` normaliza el archivo entero por cada cita (costo acotado por los topes).
+  - **B4:** la foto se copia con sus metadatos, que pueden traer la ubicación, al repo del sitio; no a `dist/`.
 
 ## Fase 5 · US4 (P2): tres rubros construidos con la biblioteca
 

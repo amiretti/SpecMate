@@ -58,7 +58,7 @@ monorepo.
 - **Biblioteca de secciones** (US-20, ADR-0040 punto 3): una variante es `src/sections/<tipo>/<Variante>.astro`, con
   `<tipo>` de `SECTION_TYPES` (`src/lib/sections.ts`, igual al del CLI; lo controla `packages/cli/test/section-types.test.ts`)
   y se encuentra por su ruta, sin registro. La composición vive en `composition.json`, en la raíz del repo del sitio y versionada
-  (`{ "$schemaVersion": 1, "sections": [{ key, reason }] }`; `reason` de 1 a 200 caracteres visibles, sin caracteres de control, bidi ni invisibles, como pide el CLI; la escribe
+  (`{ "$schemaVersion": 1, "sections": [{ key, reason, custom? }] }`; `reason` de 1 a 200 caracteres visibles, sin caracteres de control, bidi ni invisibles, como pide el CLI; la escribe
   `specmate compose`, US-25), y `SITE_COMPOSITION` la reemplaza en tests y variantes (también como lista de
   `"<tipo>/<Variante>"`). Un archivo inválido rompe el build nombrando el archivo y el índice; el módulo virtual `virtual:specmate/sections` (`scripts/sections-plugin.mjs`)
   importa solo las variantes nombradas, porque un `import.meta.glob`, eager o lazy, mete en la página el CSS de todas.
@@ -66,7 +66,17 @@ monorepo.
   usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que
   una composición lleva una variante por tipo, y un tipo repetido rompe el build. Una variante no renderiza nada si
   `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`).
-  Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief. El
+  Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief.
+  **Sección a medida** (US-25 FR-008, FR-009; ADR-0032 §5): lo que la biblioteca no tiene vive en el repo del cliente,
+  `src/sections/a-medida/<Nombre>.astro`, con clave `a-medida/<Nombre>` y `custom: true` en la composición (en la forma de
+  lista, `{ "key": "a-medida/<Nombre>", "custom": true }`); sin la marca, o con `custom` sobre un tipo de la biblioteca,
+  el build falla nombrándola. Su contenido sale solo de `site.custom.<Nombre>`, no va al header y no tiene id de
+  `SECTION_IDS`. Una clave de `brief.custom` que no nombra una sección a medida de la composición rompe el build
+  (`checkCustomContent`, en `Base.astro`). Pasa las mismas reglas que una variante más `literal text` (un texto escrito en
+  la sección falla, con archivo y línea, esté en el marcado, en `{}`, en una constante, en un atributo que se ve o se
+  escucha o en el CSS; `test/lib/literal-text.mjs`, sobre el árbol del compilador de Astro) y `verify:section -- a-medida/<Nombre> --from <carpeta>`, con el contenido
+  inventado `CUSTOM_CONTENT` (`test/fixtures/sites/a-medida.mjs`); si no renderiza nada con él, falla. La plantilla
+  nunca trae una: las de prueba están en `test/fixtures/sections/a-medida/`. El
   contrato completo de una variante está en `src/sections/README.md`. Las variantes de
   prueba viven en `test/fixtures/sections/` y entran solo a una copia temporal (`test/lib/template-copy.mjs`).
   Una variante usa solo tokens y sus estilos quedan en ella: sin `style=`, `is:global`, `:global(`, hojas de estilo

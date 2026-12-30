@@ -5,6 +5,8 @@
 // not even the image alt, which step 5 confirms like any other published text (security review M1).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
+import { CUSTOM_TYPE } from './composition.ts';
+import { type ContentStep, contentForBrief } from './content.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
 import type { DomainStep } from './site-domain.ts';
 
@@ -13,6 +15,8 @@ export interface BriefInputs {
   business: Business;
   logo: LogoStep | undefined;
   domain: DomainStep | undefined;
+  /** The texts and photos of the sections (US-25): only what is confirmed is published; the rest is not a gap. */
+  content: ContentStep;
   /** The site URL step 12 gives, or what is missing to know it. */
   siteUrl: { url: string } | { gap: string };
 }
@@ -30,6 +34,23 @@ export function briefGaps(inputs: BriefInputs): string[] {
   gaps.push(...businessGaps(inputs.business, category));
   if ('gap' in inputs.siteUrl) gaps.push(inputs.siteUrl.gap);
   return gaps;
+}
+
+/** The names of the a-medida sections whose content is confirmed. */
+export const customWithContent = (content: ContentStep): string[] =>
+  Object.keys(content.custom).filter((name) => content.custom[name]?.state === 'confirmed');
+
+/**
+ * Confirmed a-medida content whose section is not in composition.json, `sections`: the site's build fails on it, so it
+ * stops the brief (US-25 FR-008). Apart from `briefGaps`, which also stops `compose`, the command that solves this.
+ */
+export function customGaps(content: ContentStep, sections: readonly string[]): string[] {
+  return customWithContent(content)
+    .filter((name) => !sections.includes(name))
+    .map(
+      (name) =>
+        `custom.${name} (${[CUSTOM_TYPE, name].join('/')} is not in composition.json: add it with specmate compose and run compose confirm, or remove the content)`,
+    );
 }
 
 type Sourced = { source: string; confirmedBy: string };
@@ -95,5 +116,6 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   const alt = confirmed('imageAlt') as DataValue;
   brief.image = { alt: alt.value, ...provenance(alt) };
   brief.allowedOrigins = [];
-  return brief;
+  // Team, gallery, prices, testimonials, free and a-medida sections: only the confirmed ones (US-25 FR-007).
+  return { ...brief, ...contentForBrief(inputs.content) };
 }

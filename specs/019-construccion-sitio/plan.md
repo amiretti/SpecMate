@@ -76,8 +76,8 @@ de fotos repite el precedente del logo.
    - "Sobre el negocio" sigue en el paso de datos de US-19.
 6. **Sección a medida.** `src/sections/a-medida/<Nombre>.astro`, en la composición como `a-medida/<Nombre>` con
    `custom: true`. Su contenido sale de `brief.custom.<Nombre>` (título más texto o lista, con procedencia).
-   - Pasa las mismas reglas y además una nueva, `literal text`: un texto visible fuera de `{}` falla, así no hay copy
-     sin fuente.
+   - Pasa las mismas reglas y además una nueva, `literal text`: un texto escrito en la sección falla (también en `{}`, constantes,
+     atributos y CSS; T010 M4), así no hay copy sin fuente.
    - `verify:section` la acepta con `--from`.
    - Si falta la marca o se marca un tipo de biblioteca, el build falla nombrándola.
    - **"El informe del sitio" de la spec es lo que imprime `compose`**: "a medida · se cotiza". El informe de

@@ -98,7 +98,8 @@ export type StepName =
   | 'references'
   | 'business'
   | 'domain'
-  | 'composition';
+  | 'composition'
+  | 'content';
 
 /** The token contract of a client site, taken from the site's own `src/lib/tokens.ts` (US-16 plan decision 1). */
 export interface SiteContract {
@@ -135,6 +136,26 @@ export interface SiteBrand {
   stage(siteDir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<StagedBrand>;
 }
 
+/** Photo copies written as temp files, not yet in place (US-25, as the logo: security review of US-18, M2). */
+export interface StagedPhotos {
+  /** Puts every staged copy in place, with a rename each. */
+  commit(): Promise<void>;
+  /** Removes the staged temp files; the old copies are left as they were. */
+  discard(): Promise<void>;
+}
+
+/** The photos folder of a client site, `src/assets/photos/` (US-25 FR-006): where a confirmed photo is copied. */
+export interface SitePhotos {
+  /**
+   * Writes each file as a temp file in the site's `src/assets/photos/`, creating that folder level by level and refusing
+   * any link. Each `name` is `team-<8 hex>.<ext>` or `gallery-<8 hex>.<ext>` (png, jpg, jpeg or webp), nothing else, and
+   * its target must be absent or a regular file. If anything fails the temp files already written are removed.
+   */
+  stage(siteDir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<StagedPhotos>;
+  /** Deletes the copy `name` from the site's `src/assets/photos/`; an absent one is fine, a link or a folder is refused. */
+  remove(siteDir: string, name: string): Promise<void>;
+}
+
 /** The section library and composition.json of a client site (US-25 FR-001 to FR-003). */
 export interface SiteComposition {
   /** Path of composition.json in `siteDir`, for messages. */
@@ -146,6 +167,8 @@ export interface SiteComposition {
    * throws a SpecmateError with the schema's message when the brief does not pass it.
    */
   typesWithData(siteDir: string, relevamiento: unknown): Promise<string[]>;
+  /** The names of the a-medida sections in composition.json; none without the file. Fails if it cannot be read. */
+  customSections(siteDir: string): Promise<string[]>;
   /** Replaces composition.json atomically; never writes through a link. */
   write(siteDir: string, composition: unknown): Promise<void>;
 }

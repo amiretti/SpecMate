@@ -5,12 +5,14 @@
 // unscoped). A README.md at the top of the library is allowed. The chrome (US-21 S5: src/chrome/<part>/<Variant>.astro,
 // <part> one of CHROME_PARTS) is held to the same rules. US-24 (L9): no horizontal scroll container (a strip that moves
 // sideways is driven by the page scroll instead), and every animation or transition sits in
-// @media (prefers-reduced-motion: no-preference).
+// @media (prefers-reduced-motion: no-preference). US-25 (FR-009): an a-medida section of the site
+// (src/sections/a-medida/<Nombre>.astro) is held to the same rules plus `literal text` (literal-text.mjs).
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CHROME_PARTS } from '../../src/lib/chrome.ts';
-import { SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
+import { CUSTOM_TYPE, SECTION_TYPES, VARIANT_NAME } from '../../src/lib/sections.ts';
 import { findLiterals } from './css-literals.mjs';
+import { literalTextFindings } from './literal-text.mjs';
 import { motionDeclarations, NO_PREFERENCE } from './motion.mjs';
 
 /** `import './x.css'`, `import s from "x.scss?inline"`: a stylesheet module, with or without bindings or a query. */
@@ -65,19 +67,26 @@ export function variantFindings(file, source) {
   return findings.sort((a, b) => a.line - b.line);
 }
 
+/** The findings of a variant, plus `literal text` when it is an a-medida section (`custom`), by line. */
+export function customFindings(file, source, custom) {
+  const findings = variantFindings(file, source);
+  if (!custom) return findings;
+  return [...findings, ...literalTextFindings(file, source)].sort((a, b) => a.line - b.line);
+}
+
 /**
  * Checks a folder of `<folder>/<Variant>.astro`, `<folder>` one of `folders` (a finding `unknownRule` otherwise).
- * Returns `{file, line, rule}` per finding, `file` relative to `dir` with forward slashes; `line` is 0 for a finding
- * about a folder or a file name.
+ * Files in `customFolder` (an a-medida section) are also held to `literal text`. Returns `{file, line, rule}` per
+ * finding, `file` relative to `dir` with forward slashes; `line` is 0 for a finding about a folder or a file name.
  */
-async function libraryFindings(dir, folders, unknownRule) {
+async function libraryFindings(dir, folders, unknownRule, customFolder) {
   const findings = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
       if (entry.name !== 'README.md') findings.push({ file: entry.name, line: 0, rule: 'not a type folder' });
       continue;
     }
-    if (!folders.includes(entry.name)) {
+    if (!folders.includes(entry.name) && entry.name !== customFolder) {
       findings.push({ file: entry.name, line: 0, rule: unknownRule });
       continue;
     }
@@ -88,14 +97,15 @@ async function libraryFindings(dir, folders, unknownRule) {
         findings.push({ file, line: 0, rule: 'variant name' });
         continue;
       }
-      findings.push(...variantFindings(file, await readFile(path.join(dir, entry.name, variant.name), 'utf8')));
+      const source = await readFile(path.join(dir, entry.name, variant.name), 'utf8');
+      findings.push(...customFindings(file, source, entry.name === customFolder));
     }
   }
   return findings;
 }
 
-/** Checks a section library folder (src/sections/ or a fixture of it). */
-export const sectionFindings = (dir) => libraryFindings(dir, SECTION_TYPES, 'unknown section type');
+/** Checks a section library folder (src/sections/ or a fixture of it), its a-medida sections included (US-25). */
+export const sectionFindings = (dir) => libraryFindings(dir, SECTION_TYPES, 'unknown section type', CUSTOM_TYPE);
 
 /** Checks a chrome folder (src/chrome/ or a fixture of it): header and footer variants. */
 export const chromeFindings = (dir) => libraryFindings(dir, CHROME_PARTS, 'unknown chrome part');

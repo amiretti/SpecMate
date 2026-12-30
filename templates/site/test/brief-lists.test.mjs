@@ -194,6 +194,9 @@ describe('a testimonial taken from a review platform fails (FR-006)', () => {
     'maps: ficha del negocio',
     'https://www.tripadvisor.com.ar/Restaurant_Review',
     'https://www.facebook.com/negocio/reviews',
+    'opiniones_google.txt',
+    'googlemaps.txt',
+    'maps_opiniones.txt',
   ]) {
     it(`source "${value}" fails`, () => {
       failsWith(source(value), `relevamiento: "brief.testimonials[0].source" ${PLATFORM}`);

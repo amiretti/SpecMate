@@ -6,9 +6,9 @@
 import { spawnSync } from 'node:child_process';
 import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Fixture, makeFixture, SLUG, specmate } from './lib/client-fixture.ts';
+import { type FakeFile, type Fixture, makeFixture, SLUG, specmate } from './lib/client-fixture.ts';
 
 const TEMPLATE = fileURLToPath(new URL('../../../templates/site/', import.meta.url));
 const BY = 'Harvi, fixture, 2026-12-13';
@@ -56,8 +56,8 @@ afterEach(async () => {
 });
 
 /** A site with the template's schema, its section helpers and its variants, as `specmate new` leaves it. */
-async function setup(given: Record<string, unknown> = steps()) {
-  fx = await makeFixture({}, given);
+async function setup(given: Record<string, unknown> = steps(), files: Record<string, FakeFile> = {}) {
+  fx = await makeFixture(files, given);
   await mkdir(path.join(fx.site, 'src', 'lib'), { recursive: true });
   for (const file of ['site.ts', 'sections.ts'])
     await copyFile(path.join(TEMPLATE, 'src', 'lib', file), path.join(fx.site, 'src', 'lib', file));
@@ -66,6 +66,27 @@ async function setup(given: Record<string, unknown> = steps()) {
 }
 const compose = (args: string[] = [], input?: string) =>
   specmate(['compose', SLUG, ...args], fx.sites, input, { SPECMATE_WORKERS_SUBDOMAIN: 'cuenta-inventada' });
+
+it('a section with content confirmed enters the composition; only found, it stays missing (US-25 FR-007)', async () => {
+  const item = {
+    value: { concept: 'Ravioles', price: '$ 100' },
+    source: 'textos/a.txt',
+    quote: 'ravioles de la casa',
+    state: 'found',
+  };
+  const given = {
+    ...steps(),
+    sections: { version: 1, category: 'restaurante', sections: ['hero', 'prices'].map(section) },
+  };
+  await setup({ ...given, content: { version: 1, prices: [item] } });
+  expect(compose().out).toMatch(/Missing .*: prices/);
+  await fx.cleanup();
+  await setup({ ...given, content: { version: 1, prices: [{ ...item, state: 'confirmed', confirmedBy: BY }] } });
+  const res = compose();
+  expect(res.out).toContain('prices/Clasica');
+  expect(res.out).not.toContain('Missing');
+});
+
 const compositionJson = async () => JSON.parse(await readFile(path.join(fx.site, 'composition.json'), 'utf8'));
 const exists = (file: string) =>
   stat(file).then(
@@ -298,5 +319,88 @@ describe('what compose says and needs', () => {
     expect(changed.out).toContain('were dropped');
     expect((await fx.step('composition')).order).toBeUndefined();
     expect(compose().out).not.toContain('the next change drops');
+  });
+});
+
+describe('an a-medida section, end to end (US-25 FR-008, AC-8; T009)', () => {
+  const CARTA = path.join(TEMPLATE, 'test', 'fixtures', 'sections', 'a-medida', 'Carta.astro');
+  const TEXT = 'Vinos por copa: Malbec y Torrontés de la zona.';
+  const env = { SPECMATE_WORKERS_SUBDOMAIN: 'cuenta-inventada' };
+  const run = (args: string[], input?: string) => specmate(args, fx.sites, input, env);
+  const content = JSON.stringify({
+    custom: {
+      Carta: {
+        value: { title: 'Vinos por copa', items: ['Malbec', 'Torrontés'] },
+        source: 'textos/vinos.txt',
+        quote: 'Malbec y Torrontés de la zona',
+      },
+    },
+  });
+  const proposal = JSON.stringify({
+    changes: [{ type: 'a-medida', variant: 'Carta', reason: 'carta de vinos: no la tiene la biblioteca' }],
+  });
+
+  async function withCarta() {
+    await setup(steps(), { 'textos/vinos.txt': { kind: 'text', content: TEXT } });
+    await mkdir(path.join(fx.site, 'src', 'sections', 'a-medida'), { recursive: true });
+    await copyFile(CARTA, path.join(fx.site, 'src', 'sections', 'a-medida', 'Carta.astro'));
+  }
+
+  it('is proposed, gets its content, and is written marked custom; the template accepts both files', async () => {
+    await withCarta();
+    const early = run(['content', SLUG, 'propose', ...fx.clients()], content);
+    expect(early.status).toBe(1);
+    expect(early.err).toContain('proposal.custom.Carta: the composition has no a-medida section "Carta"');
+
+    const proposed = compose(['propose'], proposal);
+    expect(proposed.status, proposed.err).toBe(0);
+    expect(proposed.out).toContain('a-medida/Carta · carta de vinos: no la tiene la biblioteca · a medida · se cotiza');
+
+    const empty = compose(['confirm']);
+    expect(empty.status).toBe(1);
+    expect(empty.err).toContain('"a-medida/Carta" has no confirmed content');
+    expect(await exists(path.join(fx.site, 'composition.json'))).toBe(false);
+
+    expect(run(['content', SLUG, 'propose', ...fx.clients()], content).err).toBe('');
+    expect(run(['content', SLUG, 'confirm', 'custom1']).err).toBe('');
+    const confirmed = compose(['confirm']);
+    expect(confirmed.status, confirmed.err).toBe(0);
+    expect(confirmed.out).toMatch(/\d\. a-medida\/Carta · .* · a medida · se cotiza/);
+    const written = await compositionJson();
+    expect(written.sections.at(-1)).toEqual({
+      key: 'a-medida/Carta',
+      reason: 'carta de vinos: no la tiene la biblioteca',
+      custom: true,
+    });
+    const built = run(['brief', SLUG]);
+    expect(built.status, built.err + built.out).toBe(0);
+
+    const lib = (file: string) => import(pathToFileURL(path.join(TEMPLATE, 'src', 'lib', file)).href);
+    const { parseRelevamiento } = await lib('site.ts');
+    const { parseComposition, checkCustomContent } = await lib('sections.ts');
+    const site = parseRelevamiento(await fx.json(), { root: fx.site });
+    expect(site.custom).toEqual({ Carta: { title: 'Vinos por copa', items: ['Malbec', 'Torrontés'] } });
+    expect(() => checkCustomContent(site, parseComposition(written))).not.toThrow();
+  });
+
+  it('Harvi sets it, orders it by its key and removes it; its content left behind is a gap of the brief', async () => {
+    await withCarta();
+    expect(compose(['set', 'a-medida', 'Carta']).err).toBe('');
+    run(['content', SLUG, 'propose', ...fx.clients()], content);
+    run(['content', SLUG, 'confirm', 'custom']);
+    // Set and with content, but composition.json, what the build reads, does not have it yet.
+    const early = run(['brief', SLUG]);
+    expect(early.status).toBe(1);
+    expect(early.err + early.out).toContain('a-medida/Carta is not in composition.json');
+    expect(compose(['order', 'hero,a-medida/Carta,about,hours,location,contact']).err).toBe('');
+    expect(compose(['confirm']).err).toBe('');
+    expect((await compositionJson()).sections[1].key).toBe('a-medida/Carta');
+    expect(run(['brief', SLUG]).status).toBe(0);
+    expect(compose(['remove', 'a-medida/Carta']).err).toBe('');
+    expect(compose(['confirm']).err).toBe('');
+    expect(run(['brief', SLUG, '--check']).status).toBe(1);
+    expect(run(['content', SLUG, 'remove', 'custom1']).err).toBe('');
+    expect(run(['brief', SLUG]).status).toBe(0);
+    expect((await fx.json()).brief).not.toHaveProperty('custom');
   });
 });

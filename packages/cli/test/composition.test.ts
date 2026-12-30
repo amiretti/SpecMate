@@ -10,6 +10,7 @@ import {
   type CompositionStep,
   compositionFile,
   confirmChanges,
+  customSections,
   effectiveComposition,
   emptyComposition,
   orderComposition,
@@ -373,6 +374,104 @@ describe('steps.composition as saved', () => {
     const { hours: _, ...withoutHours } = AVAILABLE;
     expect(() => setVariant(started(), 'hours', 'Franja', withoutHours, BY)).toThrow(
       'compose: variant "Franja" has no file src/sections/hours/Franja.astro',
+    );
+  });
+});
+
+describe('an a-medida section (US-25 FR-008, AC-8; T009): several may enter, each by its own name', () => {
+  const WITH_CUSTOM = { ...AVAILABLE, 'a-medida': ['Carta', 'Mapa'] };
+  const SMALL: SectionType[] = ['hero', 'contact'];
+  const proposal = (variant: string) => ({
+    changes: [{ type: 'a-medida', variant, reason: 'la biblioteca no tiene una carta de vinos' }],
+  });
+  const withCarta = () => setVariant(started(SMALL), 'a-medida', 'Carta', WITH_CUSTOM, BY);
+
+  it('proposed it is named but not yet in the composition; confirmed it enters last and is marked custom', () => {
+    const proposed = proposeChanges(started(SMALL), proposal('Carta'), WITH_CUSTOM);
+    expect(customSections(proposed)).toEqual(['Carta']);
+    expect(keys(proposed)).toEqual(['hero/Centrada', 'contact/Clasica']);
+    const confirmed = confirmChanges(proposed, 'a-medida/Carta', BY);
+    expect(keys(confirmed)).toEqual(['hero/Centrada', 'contact/Clasica', 'a-medida/Carta']);
+    expect(compositionFile(effectiveComposition(confirmed)).sections).toEqual([
+      { key: 'hero/Centrada', reason: 'objetivo: turno' },
+      { key: 'contact/Clasica', reason: 'variante base' },
+      { key: 'a-medida/Carta', reason: 'la biblioteca no tiene una carta de vinos', custom: true },
+    ]);
+    expect(parseCompositionStep(JSON.parse(JSON.stringify(confirmed)))).toEqual(confirmed);
+  });
+
+  it('two names live together, and proposing one again keeps the other', () => {
+    const both = setVariant(withCarta(), 'a-medida', 'Mapa', WITH_CUSTOM, BY);
+    expect(keys(both).slice(2)).toEqual(['a-medida/Carta', 'a-medida/Mapa']);
+    const again = proposeChanges(both, proposal('Carta'), WITH_CUSTOM);
+    expect(customSections(again)).toEqual(['Carta', 'Mapa']);
+    expect(keys(again)).toEqual(keys(both));
+  });
+
+  it('a name without a file fails naming it, and the same name twice in a proposal too', () => {
+    expect(() => setVariant(started(SMALL), 'a-medida', 'Otra', WITH_CUSTOM, BY)).toThrow(
+      'compose: variant "Otra" has no file src/sections/a-medida/Otra.astro',
+    );
+    const twice = { changes: [...proposal('Carta').changes, ...proposal('Carta').changes] };
+    expect(() => proposeChanges(started(SMALL), twice, WITH_CUSTOM)).toThrow(
+      'compose: changes[1].type "a-medida/Carta" appears twice',
+    );
+  });
+
+  it('order places it by its key, also after one was added to a saved order', () => {
+    const ordered = orderComposition(withCarta(), ['hero', 'a-medida/Carta', 'contact']);
+    expect(keys(ordered)).toEqual(['hero/Centrada', 'a-medida/Carta', 'contact/Clasica']);
+    expect(parseCompositionStep(JSON.parse(JSON.stringify(ordered)))).toEqual(ordered);
+    const added = setVariant(ordered, 'a-medida', 'Mapa', WITH_CUSTOM, BY);
+    expect(keys(added)).toEqual(['hero/Centrada', 'a-medida/Carta', 'contact/Clasica', 'a-medida/Mapa']);
+    expect(() => orderComposition(withCarta(), ['hero', 'contact'])).toThrow('hero, contact, a-medida/Carta');
+  });
+
+  it('remove takes it out, proposed or confirmed, with or without a saved order', () => {
+    const proposed = proposeChanges(started(SMALL), proposal('Carta'), WITH_CUSTOM);
+    expect(removeFromComposition(proposed, 'a-medida/Carta')).toEqual(started(SMALL));
+    expect(removeFromComposition(withCarta(), 'a-medida/Carta')).toEqual(started(SMALL));
+    const ordered = orderComposition(withCarta(), ['a-medida/Carta', 'hero', 'contact']);
+    const removed = removeFromComposition(ordered, 'a-medida/Carta');
+    expect(keys(removed)).toEqual(['hero/Centrada', 'contact/Clasica']);
+    expect(customSections(removed)).toEqual([]);
+    expect(() => removeFromComposition(removed, 'a-medida/Carta')).toThrow(
+      '"a-medida/Carta" is not in the composition',
+    );
+  });
+
+  it('it cannot be left as nothing: the last section stays', () => {
+    const alone = removeFromComposition(removeFromComposition(withCarta(), 'hero'), 'contact');
+    expect(keys(alone)).toEqual(['a-medida/Carta']);
+    expect(() => removeFromComposition(alone, 'a-medida/Carta')).toThrow('keeps at least one section');
+  });
+
+  it('it stays when the sections of the relevamiento change', () => {
+    const { step } = withBase(withCarta(), baseComposition(['hero', 'about'], 'book', all));
+    expect(keys(step)).toEqual(['hero/Centrada', 'about/Clasica', 'a-medida/Carta']);
+  });
+
+  it('before writing it needs its own confirmed content', () => {
+    const entries = effectiveComposition(withCarta());
+    expect(() => requireData(entries, all, (name) => name === 'Carta')).not.toThrow();
+    expect(() => requireData(entries, all, () => false)).toThrow(
+      'compose: "a-medida/Carta" has no confirmed content: propose custom.Carta with specmate content',
+    );
+    expect(() => requireData(entries, all)).toThrow('"a-medida/Carta" has no confirmed content');
+    expect(() => requireFiles(entries, AVAILABLE)).toThrow('"a-medida/Carta" has no file');
+  });
+
+  it('a saved order naming one that is no longer there is skipped; a malformed key fails', () => {
+    const saved = {
+      version: 1,
+      base: [{ key: 'hero/Clasica', reason: 'r' }],
+      changes: [],
+      order: ['a-medida/Carta', 'hero'],
+    };
+    expect(keys(parseCompositionStep(saved))).toEqual(['hero/Clasica']);
+    expect(() => parseCompositionStep({ ...saved, order: ['a-medida/carta'] })).toThrow('steps.composition.order[0]');
+    expect(() => parseCompositionStep({ ...saved, base: [{ key: 'a-medida/Carta', reason: 'r' }] })).toThrow(
+      'steps.composition.base[0].key',
     );
   });
 });
