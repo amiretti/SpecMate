@@ -101,7 +101,7 @@ describe('show: items and the photos of the inventory, numbered (contracts/cli.m
     expect(res.out).toContain('[1] fotos/Juan Pérez - frente del local.jpg (2400 px)');
     expect(res.out).toContain('[2] fotos/chica.webp (300 px; low resolution for: team, gallery, cover)');
     expect(res.out).toContain('No content proposed yet');
-    expect(res.out).toContain('No cover: the site has no photo at the top nor when its link is shared');
+    expect(res.out).toContain('No cover confirmed: the site has no photo at the top nor when its link is shared');
     expect(await fx.raw()).toBe(before);
   });
 });
@@ -215,10 +215,12 @@ describe('confirm: Harvi confirms, and a photo is copied under its own name (AC-
     await setup();
     const proposal = { cover: [{ photo: 1, alt: 'El frente del taller' }] };
     expect(content(['propose', ...fx.clients()], JSON.stringify(proposal)).status).toBe(0);
+    // Only proposed it is not published, so the notice stays.
+    expect(content([]).out).toContain('No cover confirmed');
     const res = content(['confirm', 'cover1', ...fx.clients()]);
     expect(res.err).toBe('');
     expect(await photoFiles()).toEqual([`cover-${sha(JPG).slice(0, 8)}.jpg`]);
-    expect(res.out).not.toContain('No cover');
+    expect(res.out).not.toContain('No cover confirmed');
     expect(content(['remove', 'cover1']).status).toBe(0);
     expect(await photoFiles()).toEqual([]);
   });

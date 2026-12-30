@@ -642,7 +642,9 @@ export function formatContent(result: ContentResult): string {
         `      from ${item.source}${item.quote === undefined ? '' : `: "${item.quote}"`}${item.confirmedBy ? ` (${item.confirmedBy})` : ''}`,
       ]),
     ]),
-    ...(step.cover.length === 0 ? ['No cover: the site has no photo at the top nor when its link is shared'] : []),
+    ...(step.cover.some((item) => item.state === 'confirmed')
+      ? []
+      : ['No cover confirmed: the site has no photo at the top nor when its link is shared']),
     ...(photos.length > 0
       ? ['Photos in the inventory:', ...photos.map((photo, i) => `  [${i + 1}] ${describePhoto(photo)}`)]
       : ['No photo in the inventory']),
