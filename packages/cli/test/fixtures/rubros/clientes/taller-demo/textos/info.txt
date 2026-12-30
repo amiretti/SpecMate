@@ -1,0 +1,12 @@
+Cliente inventado para una prueba de SpecMate. No existe.
+
+Boxes del Sur es un taller mecánico de autos y utilitarios.
+Antes de tocar el auto mandamos el presupuesto por escrito y no cobramos nada que no esté ahí.
+Trabajamos con particulares y con flotas chicas de reparto.
+Llevamos 14 años en Parque Ficticio y todas las reparaciones tienen seis meses de garantía.
+
+Hacemos frenos, tren delantero, embrague, cambio de aceite y diagnóstico por computadora.
+
+Teléfono: +54 11 5555-0202. Correo: turnos@boxesdelsur.example
+Dirección: Bulones 455, Parque Ficticio, Buenos Aires.
+Lunes a viernes de 8:00 a 18:00. Sábados de 8:00 a 13:00.

@@ -104,5 +104,6 @@ publicación. Comandos previstos:
 `npm run build -w @specmate/cli` (tipos con `tsc` y bundle con esbuild a `dist/index.js`) ·
 `npm test -w @specmate/cli` (unit, arquitectura e integración; segundos) ·
 `npm run test:e2e -w @specmate/cli` (crea un repo y corre `npm ci`, build y los tests de la
-plantilla dentro; ~8 min, necesita red y los navegadores de Playwright) ·
+plantilla dentro, y construye y controla los sitios de tres rubros inventados, `test/fixtures/rubros/`; ~13 min, necesita
+red y los navegadores de Playwright; con `SPECMATE_E2E_KEEP=1` deja los tres sitios e imprime su carpeta) ·
 `npm run lint -w @specmate/cli` · `npm run coverage -w @specmate/cli` (la suite con cobertura v8; falla si un módulo de zona crítica de `vitest.config.ts` baja del 100 % de ramas).

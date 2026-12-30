@@ -1,0 +1,16 @@
+{
+  "custom": {
+    "Carta": {
+      "value": {
+        "title": "Vinos por copa",
+        "items": [
+          "Malbec de la casa",
+          "Torrontés joven",
+          "Bonarda de guarda"
+        ]
+      },
+      "source": "textos/lista-de-precios.md",
+      "quote": "Malbec de la casa, Torrontés joven y Bonarda de guarda."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "prices": [
+    {
+      "value": {
+        "concept": "Vacío a la leña con papas",
+        "price": "$ 18.500",
+        "detail": "Para compartir entre dos"
+      },
+      "source": "textos/lista-de-precios.md",
+      "quote": "Vacío a la leña con papas: $ 18.500. Para compartir entre dos."
+    },
+    {
+      "value": {
+        "concept": "Provoleta con tomates asados",
+        "price": "$ 9.200"
+      },
+      "source": "textos/lista-de-precios.md",
+      "quote": "Provoleta con tomates asados: $ 9.200."
+    },
+    {
+      "value": {
+        "concept": "Ravioles de calabaza",
+        "price": "$ 13.800",
+        "detail": "Pasta hecha en el día"
+      },
+      "source": "textos/lista-de-precios.md",
+      "quote": "Ravioles de calabaza: $ 13.800. Pasta hecha en el día."
+    },
+    {
+      "value": {
+        "concept": "Flan casero con dulce de leche",
+        "price": "$ 6.400"
+      },
+      "source": "textos/lista-de-precios.md",
+      "quote": "Flan casero con dulce de leche: $ 6.400."
+    }
+  ],
+  "testimonials": [
+    {
+      "value": {
+        "text": "El vacío a la leña es para volver todas las semanas.",
+        "author": {
+          "given": "Marta",
+          "family": "Gómez"
+        }
+      },
+      "source": "textos/opiniones-de-clientes.txt",
+      "quote": "Marta Gómez: \"El vacío a la leña es para volver todas las semanas.\""
+    },
+    {
+      "value": {
+        "text": "Fuimos con los chicos y nos atendieron bárbaro.",
+        "author": {
+          "given": "Julián",
+          "family": "Paz"
+        }
+      },
+      "source": "textos/opiniones-de-clientes.txt",
+      "quote": "Julián Paz: \"Fuimos con los chicos y nos atendieron bárbaro.\""
+    }
+  ],
+  "gallery": [
+    {
+      "photo": 1,
+      "alt": "Carne sobre la parrilla con las llamas debajo",
+      "caption": "La parrilla a leña"
+    },
+    {
+      "photo": 2,
+      "alt": "Plato de carne con papas y hojas verdes sobre una mesa de madera",
+      "caption": "Vacío con papas"
+    },
+    {
+      "photo": 4,
+      "alt": "Salón con tres mesas servidas junto a las ventanas",
+      "caption": "El salón"
+    },
+    {
+      "photo": 3,
+      "alt": "Flan con caramelo y una cereza arriba"
+    }
+  ]
+}

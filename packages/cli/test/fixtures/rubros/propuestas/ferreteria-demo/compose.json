@@ -1,0 +1,29 @@
+{
+  "changes": [
+    {
+      "type": "gallery",
+      "variant": "Cinta",
+      "reason": "tres fotos del local: una tira invita a visitarlo"
+    },
+    {
+      "type": "services",
+      "variant": "Lateral",
+      "reason": "lista corta de lo que se hace en el mostrador"
+    },
+    {
+      "type": "prices",
+      "variant": "Tarjetas",
+      "reason": "tres precios sueltos, no una carta"
+    },
+    {
+      "type": "hours",
+      "variant": "Franja",
+      "reason": "objetivo visita: el horario tiene que saltar a la vista"
+    },
+    {
+      "type": "location",
+      "variant": "Panel",
+      "reason": "objetivo visita: la dirección grande"
+    }
+  ]
+}
