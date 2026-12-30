@@ -101,7 +101,8 @@ destinos**.
    - `photo` y `alt` en un ítem de `team`: solo si un texto o el nombre del archivo dice que es esa persona. **Nunca** lo
      deduzcas de la cara.
    - `alt` (hasta 160) describe lo que se ve, en una frase: sin elogios, sin "foto de" y sin suponer quién es alguien, su
-     salud, su origen ni su edad.
+     salud, su origen ni su edad. Nombrá las cosas por lo que son cuando es evidente o lo dice un texto o el nombre del
+     archivo: "Cortes de carne sobre una parrilla con fuego de leña", no "cuatro piezas sobre una parrilla".
    - Dejá afuera una foto borrosa, repetida, con documentos, patentes o datos personales a la vista, o de menores.
 4. Si el material no alcanza para un destino, **no lo incluyas**: queda como faltante. No inventes.
 

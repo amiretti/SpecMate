@@ -9,7 +9,7 @@ metadata:
   argument-hint: "[ticket | id de feature]"
 ---
 
-# Spec: $1
+# Spec: $ARGUMENTS
 
 **Formato y procedimiento:** comando `/speckit-specify` del preset `workspace-sdd`
 (`.agents/speckit-preset/`). Plantilla: `spec-template`. Esta skill no los repite: dice

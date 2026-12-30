@@ -77,6 +77,11 @@ const [featured, ...others] = site.testimonials;
     border-block: var(--focus-width) solid var(--color-accent);
     text-align: center;
   }
+  /* The first of the others brings its own rule: two together read as a mistake. */
+  .featured:not(:last-child) {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
   .featured blockquote p {
     font-size: var(--font-size-h2);
   }

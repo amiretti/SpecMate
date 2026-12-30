@@ -9,13 +9,13 @@ metadata:
   invocation: manual
 ---
 
-# Tasking out de $1
+# Tasking out de $ARGUMENTS
 
 Sos el **lead**. La ruta chica no pasa por acá: va directo, con el pedido literal.
 
 ## 0. Precondiciones
 
-- Cargá `project-guard`. Si $1 toca un bloqueo de §7: **no se taskea, se reporta.**
+- Cargá `project-guard`. Si $ARGUMENTS toca un bloqueo de §7: **no se taskea, se reporta.**
 - Si la historia toca una zona crítica (§5) y sus gates no corren en CI, los corrés
   local. **Verde del CI ≠ verificado.**
 

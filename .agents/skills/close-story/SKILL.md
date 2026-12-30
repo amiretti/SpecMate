@@ -8,7 +8,7 @@ metadata:
   argument-hint: "[US-ID]"
 ---
 
-# Cierre de $1
+# Cierre de $0
 
 El objetivo no es mover tarjetas: es que **todo lo que afirme el proyecto sea cierto**.
 
