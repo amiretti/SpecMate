@@ -270,6 +270,9 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
     `{'texto'}`, en constantes ni en `content:` de CSS. Ahora lee el árbol del compilador de Astro
     (`templates/site/test/lib/literal-text.mjs`), sin dependencias nuevas, y ante la duda falla. No ve lo que escribe un
     `<script>` ni el texto de un módulo `.ts` o un componente importado.
+  - **Dependencias (2026-12-30):** `overrides` de `css-select`, `domutils` y `css-what` en la plantilla, porque `svgo` 4.1.0
+    (vía Astro) fija versiones con avisos altos y `check:deps` fallaba. Con ellos pasan la suite completa y la prueba de
+    punta a punta de un sitio nuevo. Se sacan cuando `svgo` tome las versiones corregidas.
   - **B1:** la cita prueba que la frase existe, no que respalde el valor; lo controla Harvi, que ve los dos juntos.
   - **B2:** la guarda de plataformas mira solo `testimonials`, no `sections`, `team` ni `custom`.
   - **B3:** `verifyQuotes` normaliza el archivo entero por cada cita (costo acotado por los topes).

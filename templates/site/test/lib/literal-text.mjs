@@ -14,7 +14,7 @@ const words = (text) => new Set(text.trim().split(/\s+/));
 
 /** Attributes of an HTML element whose value a person sees or hears; `value` only in an <input>. */
 const VISIBLE_ATTRIBUTES = words(`
-  alt title placeholder label summary srcdoc content set:html set:text define:vars aria-label aria-description
+  style alt title placeholder label summary srcdoc content set:html set:text define:vars aria-label aria-description
   aria-placeholder aria-roledescription aria-valuetext aria-braillelabel aria-brailleroledescription
 `);
 
@@ -100,6 +100,16 @@ function cssTexts(source, printed) {
   return texts;
 }
 
+/** `node` is a number, signed or not, or a function that returns one as is. */
+function isNumber(node) {
+  if (!node) return false;
+  if (node.type === 'UnaryExpression') return isNumber(node.argument);
+  if (node.type === 'ReturnStatement') return isNumber(node.argument);
+  if (/Function/.test(node.type)) return childrenOf(node.body).concat(node.body).some(isNumberReturn);
+  return typeof node.value === 'number' || Boolean(node.bigint);
+}
+const isNumberReturn = (node) => /^(?:ReturnStatement|Literal|UnaryExpression)$/.test(node.type) && isNumber(node);
+
 /** The offsets of every text written in the tree of a section. */
 function treeTexts(ast, source) {
   const texts = [];
@@ -114,8 +124,9 @@ function treeTexts(ast, source) {
   };
   const tagOf = (element) => source.slice(element.openingElement.name.start, element.openingElement.name.end);
   each(ast, (node) => {
-    if (node.type === 'VariableDeclarator' && typeof node.init?.value === 'number') numbers.add(node.id.name);
-    if (node.type === 'AssignmentExpression' && typeof node.right.value === 'number') numbers.add(node.left.name);
+    if (node.type === 'VariableDeclarator' && isNumber(node.init)) numbers.add(node.id.name);
+    if (/^Assignment(?:Expression|Pattern)$/.test(node.type) && isNumber(node.right)) numbers.add(node.left.name);
+    if (node.type === 'FunctionDeclaration' && isNumber(node)) numbers.add(node.id?.name);
     if (node.type !== 'JSXElement' || tagOf(node) !== 'style') return;
     for (const child of node.children) {
       if (child.type === 'JSXText')
@@ -210,6 +221,7 @@ function treeTexts(ast, source) {
       case 'NewExpression':
         return call(node, visible);
       case 'ArrowFunctionExpression':
+      case 'FunctionExpression':
         all(node.params, false);
         return walk(node.body, visible);
       case 'ReturnStatement':

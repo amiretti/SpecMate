@@ -188,6 +188,8 @@ describe('the literal text rule of an a-medida section (FR-009)', () => {
       '<p>{-35}</p>',
       '<p>{String(35)}</p>',
       '<p>{c.items.map(() => 35)}</p>',
+      '<p>{c.items.map(function () { return 35; })}</p>',
+      '<p class={c.n > 1 ? "a" : "b"} style="--t: Nuevo">{c.t}</p>',
       "<p>{'★★★★★'}</p>",
       "{['Roble', 'Pino'].map((n) => <li>{n}</li>)}",
       '{[35, 500].map((n) => <li>{n}</li>)}',
@@ -212,8 +214,21 @@ describe('the literal text rule of an a-medida section (FR-009)', () => {
     ]) {
       assert.deepEqual(lines('<p>{c.t}</p>', code), [2], code);
     }
-    assert.deepEqual(lines('<p>{years}</p>', 'const years = 35;'), [4]);
-    assert.deepEqual(lines('<p>{years}</p>', 'let years; years = 35;'), [4]);
+    for (const code of [
+      'const years = 35;',
+      'const years = -35;',
+      'let years; years = 35;',
+      'const { years = 35 } = Astro.props;',
+    ]) {
+      assert.deepEqual(lines('<p>{years}</p>', code), [4], code);
+    }
+    for (const code of [
+      'const years = () => 35;',
+      'function years() { return 35; }',
+      'const years = function () { return 35; };',
+    ]) {
+      assert.deepEqual(lines('<p>{years()}</p>', code), [4], code);
+    }
   });
 
   it('a text in an attribute that a person sees or hears fails (M4)', () => {
