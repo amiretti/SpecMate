@@ -18,7 +18,6 @@ const { parseRelevamiento } = (await import(pathToFileURL(TEMPLATE_SITE).href)) 
 const BY = 'Harvi, fixture, 2026-12-01';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
 const IMAGE = { alt: 'Ilustración inventada de la vidriera' };
-const ALT = 'Foto inventada de la vidriera, confirmada en el paso 5';
 
 const ok = (value: unknown, source = 'Harvi') => ({
   state: 'confirmed',
@@ -46,7 +45,6 @@ const business = (extra: Record<string, unknown> = {}) => ({
     whatsapp: ok({ display: '+54 351 555-0100', e164: '+543515550100' }),
     hours: ok([{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00' }]),
     profiles: ok(['https://social.example/inventada']),
-    imageAlt: ok(ALT),
     ...extra,
   },
 });
@@ -67,7 +65,7 @@ afterEach(async () => {
   await fx?.cleanup();
 });
 
-/** A site with the template's validator and a brief that, like the one `specmate new` writes, carries the image alt. */
+/** A site with the template's validator and a brief that, like the one `specmate new` writes, carries an image. */
 async function setup(steps: Record<string, unknown>, files: Record<string, FakeFile> = {}) {
   fx = await makeFixture(files, steps);
   await mkdir(path.join(fx.site, 'src', 'lib'), { recursive: true });
@@ -105,14 +103,17 @@ describe('gaps: nothing is written and each one is named (FR-008, AC-2)', () => 
     expect(await fx.raw()).toBe(before);
   });
 
-  it('the alt the example brief carried is not enough: step 5 must confirm one (security review M1)', async () => {
-    const { imageAlt: _, ...fields } = business().fields;
-    await setup({ ...ALL, business: { version: 1, fields } });
-    const before = await fx.raw();
+  it('the image of the example brief is not copied: without a confirmed cover the site has none (T015)', async () => {
+    await setup(ALL);
+    expect(brief().status).toBe(0);
+    expect((await fx.json()).brief).not.toHaveProperty('image');
+  });
+
+  it('a relevamiento from before the cover still builds: its imageAlt is dropped (T015)', async () => {
+    await setup({ ...ALL, business: business({ imageAlt: ok('Vidriera inventada') }) });
     const res = brief();
-    expect(res.status).toBe(1);
-    expect(res.err + res.out).toContain('imageAlt');
-    expect(await fx.raw()).toBe(before);
+    expect(res.err).toBe('');
+    expect((await fx.json()).brief).not.toHaveProperty('image');
   });
 
   it('without the Workers subdomain the site URL is a gap (AC-10)', async () => {
@@ -140,10 +141,6 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(site.contact).toEqual({ whatsapp: { display: '+54 351 555-0100', e164: '+543515550100' } });
     const written = json.brief as Record<string, unknown>;
     expect(written.name).toEqual({ text: 'Peluquería Inventada', source: 'Harvi', confirmedBy: BY });
-    // The alt comes from step 5, confirmed, with its provenance (US-22 FR-009); the one the example brief carried is
-    // not copied (security review M1).
-    expect(written.image).toEqual({ alt: ALT, source: 'Harvi', confirmedBy: BY });
-    expect(site.image).toEqual({ alt: ALT });
     expect(written.exampleNotice).toBeUndefined();
     const text = JSON.stringify(written);
     // Neither the references nor steps 2 to 4 (category, differentiator, audience, action, tone) are published (D1-B).
@@ -192,7 +189,7 @@ describe('the logo copies must still hash as recorded (FR-009, AC-7)', () => {
 
 const JPG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]);
 const JPG_SHA = createHash('sha256').update(JPG).digest('hex');
-const copyOf = (use: 'team' | 'gallery') => `src/assets/photos/${use}-${JPG_SHA.slice(0, 8)}.jpg`;
+const copyOf = (use: 'team' | 'gallery' | 'cover') => `src/assets/photos/${use}-${JPG_SHA.slice(0, 8)}.jpg`;
 const FROM = { source: 'textos/info.txt', confirmedBy: BY };
 const QUOTE = 'una cita inventada del archivo';
 
@@ -204,7 +201,7 @@ const item = (value: unknown, found = false) => ({
   state: found ? 'found' : 'confirmed',
   ...(found ? {} : { confirmedBy: BY }),
 });
-const photoOf = (use: 'team' | 'gallery', found = false) => ({
+const photoOf = (use: 'team' | 'gallery' | 'cover', found = false) => ({
   file: 'fotos/Nombre del cliente.jpg',
   sha256: JPG_SHA,
   alt: 'Foto inventada',
@@ -225,7 +222,7 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
     if ('custom' in content)
       await writeComposition([{ key: 'a-medida/Carta', reason: 'no la tiene la biblioteca', custom: true }]);
     await mkdir(path.join(fx.site, 'src', 'assets', 'photos'), { recursive: true });
-    for (const use of ['team', 'gallery'] as const) await writeFile(path.join(fx.site, copyOf(use)), JPG);
+    for (const use of ['team', 'gallery', 'cover'] as const) await writeFile(path.join(fx.site, copyOf(use)), JPG);
   }
 
   it.each<[string, (found: boolean) => unknown, unknown]>([
@@ -338,12 +335,34 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
     expect(await fx.raw()).toBe(before);
   });
 
-  it.each(['team', 'gallery'] as const)(
+  it('the cover: confirmed it is the image of the brief; only found the site has none (T015)', async () => {
+    const cover = (found = false) => [{ ...galleryItem(found), value: {}, photo: photoOf('cover', found) }];
+    await withContent({ cover: cover() });
+    const res = brief();
+    expect(res.err).toBe('');
+    const json = await fx.json();
+    expect((json.brief as Record<string, unknown>).image).toEqual({
+      file: copyOf('cover'),
+      alt: 'Foto inventada',
+      source: 'fotos/Nombre del cliente.jpg',
+      confirmedBy: BY,
+    });
+    expect(parseRelevamiento(json, { root: fx.site }).image).toEqual({ file: copyOf('cover'), alt: 'Foto inventada' });
+    expect(brief(['--check']).status).toBe(0);
+    await fx.cleanup();
+
+    await withContent({ cover: cover(true) });
+    expect(brief().status).toBe(0);
+    expect((await fx.json()).brief).not.toHaveProperty('image');
+  });
+
+  it.each(['team', 'gallery', 'cover'] as const)(
     'a %s photo copy replaced after it was confirmed stops the brief',
     async (use) => {
       await withContent({
         team: [{ ...item({ name: 'Ana', role: 'Estilista' }), photo: photoOf('team') }],
         gallery: [galleryItem()],
+        cover: [{ ...galleryItem(), value: {}, photo: photoOf('cover') }],
       });
       expect(brief().status).toBe(0);
       await writeFile(path.join(fx.site, copyOf(use)), Uint8Array.from([...JPG, 9]));
@@ -382,7 +401,6 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
       contact: { whatsapp: { display: '+54 351 555-0100', e164: '+543515550100', ...from } },
       hours: [{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00', ...from }],
       profiles: [{ url: 'https://social.example/inventada', ...from }],
-      image: { alt: ALT, ...from },
       allowedOrigins: [],
     });
   });

@@ -29,6 +29,7 @@ Mismas reglas que los pasos de US-17 a US-19:
   "team": [{ "value": { "name": "Ana", "role": "Mecánica" }, "source": "info.txt", "quote": "Ana, mecánica", "photo": 3 }],
   "prices": [],
   "testimonials": [{ "value": { "text": "...", "author": { "given": "Marta", "family": "Gómez" } }, "source": "opiniones.txt", "quote": "..." }],
+  "cover": [{ "photo": 2, "alt": "El frente del taller" }],
   "gallery": [{ "photo": 4, "alt": "Elevador con un auto", "caption": "El taller" }],
   "custom": { "Carta": { "value": { "title": "Vinos por copa", "items": ["Malbec"] }, "source": "carta.md", "quote": "Malbec" } }
 }

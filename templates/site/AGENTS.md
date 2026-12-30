@@ -19,10 +19,9 @@ monorepo.
   (`src/lib/site.ts`), la única definición del esquema, al construir: todo dato publicable lleva `source` y
   `confirmedBy` (quién, cómo y cuándo); un obligatorio sin ellos rompe el build nombrando su ruta
   (`brief.contact.email.confirmedBy`); un opcional sin `confirmedBy` no se publica; una clave desconocida rompe el
-  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about`, `image`
-  (el alt de la imagen de portada, con `source` y `confirmedBy` como todo dato; US-22) y **un
+  build. Obligatorios: `site.url` (https, solo el origen; vale la de Workers), `name`, `tagline`, `about` y **un
   canal de contacto confirmado** (`contact.phone`, `contact.whatsapp` o `contact.email`, canales separados: un
-  WhatsApp no genera "Llamar"). Opcionales: horarios, dirección, zona, `geo`, `mapsUrl`, perfiles, FAQ, `credentials` (datos que exige el
+  WhatsApp no genera "Llamar"). Opcionales: `image` (la foto de portada, `{ file, alt }`; US-25 T015), horarios, dirección, zona, `geo`, `mapsUrl`, perfiles, FAQ, `credentials` (datos que exige el
   rubro, como una matrícula: `{label, value}`, como texto en el pie; US-19), `sections`
   (contenido libre: texto o lista), `team`, `gallery`, `prices` y `testimonials` (US-22: listas con el patrón de la
   FAQ; el autor de un testimonio se guarda `{ given, family? }` y el sitio recibe solo "Marta G."; un testimonio cuya
@@ -34,11 +33,13 @@ monorepo.
   material del cliente y puede traer scripts, handlers, hojas de estilo o enlaces: se rasteriza en vez de filtrarse
   (revisión de seguridad de US-14), dibujado a ese alto. Otro formato rompe el build. Un logo o un
   `src/assets/brand/` que sea symlink tiene que resolver dentro del repo y en su propio `src/assets/brand/`.
-  Las fotos de equipo y galería siguen la misma garantía en `src/assets/photos/` (PNG, JPEG o WebP; `assetPath`):
-  `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 480 px (equipo) o 1600 px (galería) como máximo
+  Las fotos de portada, equipo y galería siguen la misma garantía en `src/assets/photos/` (PNG, JPEG o WebP; `assetPath`):
+  `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 480 px (equipo) o 1600 px (galería) como máximo, y la portada a 480, 800 y 1200 px,
   y sin agrandar, como `/photos/photo.<hash>.<ext>` (`src/pages/photos/[file].ts`), sin EXIF ni el nombre del archivo
   del cliente. Cada formato pesa como mucho 250 KB (ADR-0030): si no entra, se recomprime con menos calidad y, si
-  tampoco, el build falla nombrando el archivo (US-24). Las variantes de equipo y galería las muestran con
+  tampoco, el build falla nombrando el archivo (US-24). La portada sale además en JPEG para `og:image` (`shareImage`).
+  Sin portada confirmada no hay foto en el hero, ni `og:image`, ni `image` en el JSON-LD: `vidriera.jpg` es solo de los
+  ejemplos y nunca la reemplaza (US-25 T015). Las variantes de equipo y galería las muestran con
   `photoImage`; una foto confirmada se publica aunque la composición no tenga esa sección. Todo texto publicable tiene tope en caracteres visibles (`TEXT_LIMITS`, US-22): superarlo rompe el build
   nombrando la ruta, el largo y el tope; el CLI mantiene los suyos iguales o menores.
   `exampleNotice` (el aviso de negocio inventado) es texto de la plantilla, sin procedencia (US-22 D2).

@@ -136,7 +136,6 @@ export async function relevar({ run, clientsRoot }: Workspace, rubro: Rubro): Pr
   for (const change of rubro.sections) run(['sections', slug, ...change]);
   run(['logo', slug, 'file', '1', '--alt', 'Logo del negocio', ...clients]);
   run(['data', slug, 'set', 'tagline', rubro.tagline]);
-  run(['data', slug, 'set', 'imageAlt', 'Foto de ejemplo de la plantilla: una vidriera']);
   run(['data', slug, 'confirm', 'all']);
   run(['domain', slug, ...rubro.domain]);
   run(['content', slug, 'propose', ...clients], await proposal(slug, 'content'));

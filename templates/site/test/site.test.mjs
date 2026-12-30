@@ -193,7 +193,8 @@ describe('field formats fail naming them', () => {
     ['empty name', (d) => Object.assign(d.brief.name, { text: ' ' }), 'brief.name.text'],
     ['missing tagline', (d) => delete d.brief.tagline, 'brief.tagline'],
     ['missing about text', (d) => delete d.brief.about.text, 'brief.about.text'],
-    ['missing image alt', (d) => Object.assign(d.brief, { image: {} }), 'brief.image.alt'],
+    ['missing image alt', (d) => delete d.brief.image.alt, 'brief.image.alt'],
+    ['missing image file', (d) => delete d.brief.image.file, 'brief.image.file'],
     ['bad e164', (d) => Object.assign(d.brief.contact.phone, { e164: '011 1234' }), 'brief.contact.phone.e164'],
     [
       'display digits differ from e164',

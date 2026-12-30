@@ -140,8 +140,8 @@ data       Step 5 of the intake: the business data the site publishes, saved in 
            what keeps the step pending. A value given here is found until confirmed; changing a confirmed value asks
            for confirmation again. At least one contact channel (phone, whatsapp or email) must be confirmed, and the
            credentials the category requires must be given or marked as not applicable.
-           set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https),
-                     imageAlt (the alt of the hero image, required), or credential:<id> of the category
+           set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https), or
+                     credential:<id> of the category
            phone, whatsapp <display> <e164>   e164 is +<country><number>; display has the same digits
            address   street, locality and country; --region and --postal are optional
            hours add <label> <days> [<opens>-<closes>]   days as lun,mar,mié,jue,vie,sáb,dom; without times, closed
@@ -156,7 +156,8 @@ domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/
            own <origin> --dns client|harvi|third-party   an own domain: https, the origin only; who runs its DNS
            workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
                      <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
-content    The texts and photos of the sections, saved in steps.content: sections, team, prices, testimonials, gallery
+content    The texts and photos of the sections, saved in steps.content: cover (the one photo of the hero, also
+           shown when the link is shared; without it the site has none), sections, team, prices, testimonials, gallery
            and custom (a-medida sections, once compose has them proposed or confirmed). Without a subcommand it shows each item with its state, its source and its
            quote, and the photos of the inventory, numbered, with a low-resolution notice.
            propose   reads the agent's proposal as JSON from stdin (at most 64 KB) and validates it whole: every
@@ -641,6 +642,7 @@ export function formatContent(result: ContentResult): string {
         `      from ${item.source}${item.quote === undefined ? '' : `: "${item.quote}"`}${item.confirmedBy ? ` (${item.confirmedBy})` : ''}`,
       ]),
     ]),
+    ...(step.cover.length === 0 ? ['No cover: the site has no photo at the top nor when its link is shared'] : []),
     ...(photos.length > 0
       ? ['Photos in the inventory:', ...photos.map((photo, i) => `  [${i + 1}] ${describePhoto(photo)}`)]
       : ['No photo in the inventory']),
@@ -950,7 +952,7 @@ export function formatData({ business, category, gaps, file, saved }: DataResult
   return lines.map(printable).join('\n');
 }
 
-const TEXT_FIELDS: readonly string[] = ['name', 'tagline', 'about', 'email', 'areaServed', 'mapsUrl', 'imageAlt'];
+const TEXT_FIELDS: readonly string[] = ['name', 'tagline', 'about', 'email', 'areaServed', 'mapsUrl'];
 
 /** The change a `data` subcommand asks for, or a usage problem. */
 function dataChange(
@@ -968,7 +970,7 @@ function dataChange(
     case 'set':
       if (count !== 2) return 'data set takes <field> <value>';
       if (!known(a) || !(TEXT_FIELDS.includes(a) || a.startsWith('credential:')))
-        return `data set takes name, tagline, about, email, areaServed, mapsUrl, imageAlt or credential:<id>; got ${JSON.stringify(a)}`;
+        return `data set takes name, tagline, about, email, areaServed, mapsUrl or credential:<id>; got ${JSON.stringify(a)}`;
       return { action: 'set', field: a, value: b };
     case 'phone':
     case 'whatsapp':

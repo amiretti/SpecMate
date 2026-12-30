@@ -60,10 +60,16 @@ describe('three invented trades, from the client folder to the brief (AC-10)', (
       const photos = path.join(ws.sites, slug, 'src', 'assets', 'photos');
       const names = await readdir(path.join(ws.clientsRoot, slug, 'fotos'));
       const originals = new Set(await Promise.all(names.map((n) => sha(path.join(ws.clientsRoot, slug, 'fotos', n)))));
-      const copies = await readdir(photos);
-      expect(copies.length, slug).toBe(names.length);
+      // The example photo of the template stays in the repo, but no brief names it, so it is never published.
+      const copies = (await readdir(photos)).filter((name) => name !== 'vidriera.jpg');
+      const { brief } = await json(slug, 'relevamiento.json');
+      expect(JSON.stringify(brief)).not.toContain('vidriera.jpg');
+      expect(brief.image?.file, slug).toBe(
+        copies.find((name) => name.startsWith('cover-'))?.replace(/^/, 'src/assets/photos/'),
+      );
+      expect(copies.length).toBeGreaterThan(0);
       for (const copy of copies) {
-        expect(copy).toMatch(/^(team|gallery)-[0-9a-f]{8}\.jpg$/);
+        expect(copy).toMatch(/^(team|gallery|cover)-[0-9a-f]{8}\.jpg$/);
         expect(originals.has(await sha(path.join(photos, copy))), `${slug}/${copy}`).toBe(true);
       }
     }

@@ -1,4 +1,10 @@
 {
+  "cover": [
+    {
+      "photo": 2,
+      "alt": "Plato de carne con papas y hojas verdes sobre una mesa de madera"
+    }
+  ],
   "prices": [
     {
       "value": {

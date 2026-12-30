@@ -292,6 +292,12 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/test/fixtures/rubros/`, `packages/cli/test/e2e/rubros.e2e.test.ts` · cierra: AC-10 (FR-011,
   SC-001, SC-002) · nivel: estándar · est: 150k · 3 h · verifica: `npm run test:e2e -w @specmate/cli`
+- [ ] T015 [US4] Foto de portada del cliente (plan, decisión 9; pedida por el developer el 2026-12-30). `cover` en
+  `content`, `brief.image` con archivo y opcional en la plantilla, y las 3 variantes de `hero` con y sin foto. Toca el
+  esquema del brief (zona crítica): lleva revisión `security` propia. Rutas: `packages/cli/src/domain/{content,brief,
+  business-data}.ts`, `templates/site/src/lib/{site,photos}.ts`, `templates/site/src/sections/hero/` · cierra: AC-10
+  (FR-006, FR-007) · nivel: máximo (revisión) · verifica: `test/brief-image.test.mjs`, `test/content.test.ts`,
+  `test/brief.integration.test.ts` y el e2e de T011
 - [ ] T012 [US4] Skill `construccion` (`/construccion <slug>`).
   - **Flujo:** lanza el `client-reader` para el contenido, propone el ajuste de variantes con motivo y le pregunta a
     Harvi solo lo que falta.

@@ -37,7 +37,7 @@ function contactFields({ contact }: Site): Node {
   };
 }
 
-function businessNode(site: Site, imageUrl: string): Node {
+function businessNode(site: Site, imageUrl: string | undefined): Node {
   const home = pageUrl(site, '/');
   const hours = openingHours(site.hours);
   const common: Node = {
@@ -45,7 +45,7 @@ function businessNode(site: Site, imageUrl: string): Node {
     name: site.name,
     description: site.tagline,
     url: home,
-    image: imageUrl,
+    ...(imageUrl === undefined ? {} : { image: imageUrl }),
     ...(site.profiles.length > 0 ? { sameAs: site.profiles } : {}),
   };
 
@@ -75,8 +75,8 @@ function businessNode(site: Site, imageUrl: string): Node {
   };
 }
 
-/** The single JSON-LD graph of the home page. `imageUrl` is the absolute URL of the Open Graph image. */
-export function buildSchema(site: Site, imageUrl: string): Node {
+/** The single JSON-LD graph of the home page. `imageUrl` is the absolute URL of the Open Graph image, if any. */
+export function buildSchema(site: Site, imageUrl: string | undefined): Node {
   const graph: Node[] = [businessNode(site, imageUrl)];
   if (site.faq.length > 0) {
     graph.push({

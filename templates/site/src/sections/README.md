@@ -16,8 +16,8 @@ the `Clasica` variant of each type (US-23, US-24).
 - **Only confirmed data** (US-23 S3): render nothing, not even an empty section or heading, when
   `hasSection(<type>, site)` is false. The address and "Cómo llegar" only with `site.address` (`directionsUrl`), the
   service area with `site.areaServed` (ADR-0035). Contact hrefs only from `contactLinks` (`src/lib/contact.ts`).
-- **Data per type:** hero `name`, `tagline`, `exampleNotice`, the photo (`src/assets/vidriera.jpg`) with
-  `site.image.alt`; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
+- **Data per type:** hero `name`, `tagline`, `exampleNotice`, and the photo `image` (`{file, alt}`), shown through
+  `coverImage` only when there is one: the variant must look right without it; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
   with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`; contact `contactLinks`,
   `profiles`; faq `faq` (`{question, answer}`); team `team` (`{name, role, bio?, photo?: {file, alt}}`); gallery
   `gallery` (`{file, alt, caption?}`); prices `prices` (`{concept, price, detail?}`, the price as written);

@@ -1,6 +1,9 @@
-// The Open Graph image, built once from the example asset (ADR-0030 "Imágenes": through astro:assets, <= 250 KB,
-// checked by images.test and head.test). Shared by the head of every page and the JSON-LD `image`.
-import { getImage } from 'astro:assets';
-import vidriera from '../assets/vidriera.jpg';
+// The Open Graph image, shared by the head of every page and the JSON-LD `image`: the confirmed photo of the hero as a
+// JPEG (src/lib/photos.ts, ADR-0030 "Imágenes": <= 250 KB). Without a confirmed photo there is none (US-25 T015).
+import { shareImage } from '../lib/photos.ts';
+import { site } from './site.ts';
 
-export const ogImage = await getImage({ src: vidriera, format: 'jpg', width: 1200 });
+export const ogImage = site.image && {
+  src: (await shareImage(site.image.file, __SITE_ROOT__)).url,
+  alt: site.image.alt,
+};

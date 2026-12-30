@@ -88,6 +88,13 @@ describe('three invented trades, built and verified (AC-10)', () => {
     expect(html).toContain(brief.name.text);
     expect(html).toContain(brief.prices[0].concept);
     expect(html).not.toContain('Sitio de ejemplo de la plantilla');
+    // The hero shows the client's cover, or no photo at all; never the one of the template (T015).
+    const hero = html.match(/<section aria-labelledby="titulo"[\s\S]*?<\/section>/)?.[0] ?? '';
+    expect(hero).toContain('<h1');
+    expect(brief.image === undefined, slug).toBe(slug === 'taller-demo');
+    expect(hero.includes('<picture')).toBe(brief.image !== undefined);
+    expect(html.includes('og:image')).toBe(brief.image !== undefined);
+    if (brief.image) expect(hero).toContain(brief.image.alt);
     // AC-1: the page shows the sections of composition.json, one each.
     const { sections } = JSON.parse(await readFile(path.join(site, 'composition.json'), 'utf8'));
     expect(sectionIds(html)).toHaveLength(sections.length);

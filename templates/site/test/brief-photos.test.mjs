@@ -62,6 +62,7 @@ function withPhotos({ photo = 'src/assets/photos/lucia.jpg', gallery = [] } = {}
   const d = structuredClone(people);
   d.brief.team[0].photo = { file: photo, alt };
   d.brief.gallery = gallery;
+  delete d.brief.image; // only the photos under test
   return d;
 }
 const item = (file, extra = {}) => ({ file, alt: 'Mesa de roble terminada', ...SOURCED, ...extra });

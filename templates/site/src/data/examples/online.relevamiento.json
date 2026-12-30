@@ -55,6 +55,7 @@
       }
     ],
     "image": {
+      "file": "src/assets/photos/vidriera.jpg",
       "alt": "Ilustración de cuadernos cosidos a mano apilados sobre una mesa",
       "source": "ejemplo: texto alternativo escrito para la ilustración",
       "confirmedBy": "ejemplo: cliente inventado, por formulario, 2026-01-01"

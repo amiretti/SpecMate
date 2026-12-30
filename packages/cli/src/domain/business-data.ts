@@ -46,8 +46,6 @@ export interface Values {
   mapsUrl: string;
   hours: HoursEntry[];
   profiles: string[];
-  /** The alt of the hero image the site shows (security review M1): published, so Harvi confirms it. */
-  imageAlt: string;
 }
 
 export type CredentialField = `credential:${string}`;
@@ -65,13 +63,12 @@ export const DATA_FIELDS: readonly (keyof Values)[] = [
   'mapsUrl',
   'hours',
   'profiles',
-  'imageAlt',
 ];
 
 /** The channels the brief accepts as contact; one of them must be confirmed (ADR-0040 point 4). */
 export const CHANNELS = ['phone', 'whatsapp', 'email'] as const;
 /** Required by the brief (spec 008 FR-004), besides a channel and the site URL. */
-export const REQUIRED: readonly (keyof Values)[] = ['name', 'tagline', 'about', 'imageAlt'];
+export const REQUIRED: readonly (keyof Values)[] = ['name', 'tagline', 'about'];
 
 /** The label each credential shows on the site: from this table, never from client text (data-model). */
 export const CREDENTIAL_LABELS: Readonly<Record<string, string>> = {
@@ -115,7 +112,6 @@ export const BUSINESS_TEXT_MAX = Object.freeze({
   tagline: 120,
   about: 1000,
   areaServed: 80,
-  imageAlt: 160,
   credential: 120,
   hoursLabel: 60,
   street: 120,
@@ -255,7 +251,6 @@ function checkValue(name: DataField, value: unknown): unknown {
     case 'tagline':
     case 'about':
     case 'areaServed':
-    case 'imageAlt':
       return cleanText(value, BUSINESS_TEXT_MAX[name]);
     case 'email': {
       const text = cleanText(value, 254);
@@ -374,6 +369,8 @@ export function parseBusinessStep(saved: unknown): Business {
   if (!isRecord(saved.fields)) throw fail('.fields', 'must be an object');
   let business = emptyBusiness();
   for (const [key, raw] of Object.entries(saved.fields)) {
+    // The alt of the hero left this step for the cover of steps.content (US-25 T015): an old one is dropped.
+    if (key === 'imageAlt') continue;
     const at = `.fields[${JSON.stringify(key)}]`;
     if (!isDataField(key)) throw fail(at, 'is not a known field');
     if (!isRecord(raw)) throw fail(at, 'must be an object');
