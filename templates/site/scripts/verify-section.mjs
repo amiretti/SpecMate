@@ -8,11 +8,13 @@
 // the `literal text` rule too and with the invented content CUSTOM_CONTENT (test/fixtures/sites/a-medida.mjs) as
 // brief.custom.<Nombre>; the build without it uses the brief without that content. One that renders nothing on it
 // cannot be measured, and fails.
+// Ubicación is verified over an invented map of the place (ADR-0043; test/fixtures/map/), its most demanding form.
 // Usage: node scripts/verify-section.mjs <type>/<Variant> [--from <libraryDir>]   (default: src/sections)
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CUSTOM_TYPE, listEntry, parseComposition } from '../src/lib/sections.ts';
+import { MAP_DATA, writeFixtureMap } from '../test/fixtures/map/index.mjs';
 import { CUSTOM_CONTENT } from '../test/fixtures/sites/a-medida.mjs';
 import { buildSite, root, writeFixture, writeFixturePhotos } from '../test/lib/build.mjs';
 import { customFindings } from '../test/lib/section-rules.mjs';
@@ -60,6 +62,12 @@ async function verify() {
   try {
     const plain = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
     await writeFixturePhotos('section', copy);
+    if (type === 'location') {
+      const relevamiento = JSON.parse(await readFile(plain, 'utf8'));
+      Object.assign(relevamiento.brief, MAP_DATA);
+      await writeFile(plain, `${JSON.stringify(relevamiento, null, 2)}\n`);
+      await writeFixtureMap(copy);
+    }
     let data = plain;
     if (custom) {
       // Its content goes only to the build with it: without the section, brief.custom.<Nombre> breaks the build.

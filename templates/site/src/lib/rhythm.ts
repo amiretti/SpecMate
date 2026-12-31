@@ -34,6 +34,7 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'team/Circulos': { layout: 'list', scale: 'regular' },
   'team/Clasica': { layout: 'grid', scale: 'regular' },
   'team/Directorio': { layout: 'list', scale: 'regular' },
+  'team/Escena': { layout: 'feature', scale: 'large', ground: 'inverse' },
   'gallery/Cinta': { layout: 'feature', scale: 'large', ground: 'base' },
   'gallery/Clasica': { layout: 'grid', scale: 'large' },
   'gallery/Mosaico': { layout: 'grid', scale: 'large' },
@@ -57,9 +58,12 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'contact/Filas': { layout: 'split', scale: 'large' },
 };
 
+/** Ubicación over the map of the place (ADR-0043), in any variant: streets and card take the colors of the page's own ground. */
+const WITH_MAP: Row = { layout: 'feature', scale: 'regular', ground: 'base' };
+
 /** An a-medida section, and a library variant that has no row yet, is a regular stack; a cover is always the cover. */
-const rowOf = (key: string): Row =>
-  RHYTHM[key] ??
+const rowOf = (key: string, map: boolean): Row =>
+  (map && key.startsWith('location/') ? WITH_MAP : RHYTHM[key]) ??
   (key.startsWith('hero/')
     ? { layout: 'stack', scale: 'display', ground: 'base' }
     : { layout: 'stack', scale: 'regular' });
@@ -78,10 +82,10 @@ const clash = (a: Row | undefined, b: Row): boolean =>
 /**
  * The rhythm of the sections of a page, in order. A free section takes the ground of its position, or the next one that
  * tells it apart from the section before and from a fixed one after: each neighbour rules out one ground of the three
- * at most, so there is always one left.
+ * at most, so there is always one left. `map`: the site has a map, which only changes Ubicación.
  */
-export function rhythm(keys: readonly string[]): Beat[] {
-  const rows = keys.map(rowOf);
+export function rhythm(keys: readonly string[], { map = false }: { map?: boolean } = {}): Beat[] {
+  const rows = keys.map((key) => rowOf(key, map));
   const beats: Beat[] = [];
   let position = 0;
   for (const [i, row] of rows.entries()) {

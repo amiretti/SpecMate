@@ -2,9 +2,10 @@
 // as an Astro component, which copies its markup as it is, so it is checked before: a regular file directly in
 // src/assets/drawings/ (never a link), small, and made only of the shapes and attributes listed here, colored by the
 // tokens. What is not listed fails: scripts, handlers, styles, links, embedded content, text and loose colors.
-import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { DRAWINGS, drawingFile } from './sections.ts';
+import { drawingFile } from './sections.ts';
+import { placeProblem } from './site.ts';
 
 export const DRAWING_MAX_BYTES = 8 * 1024;
 
@@ -65,11 +66,8 @@ export function drawingProblems(source: string): string[] {
 export function readDrawing(root: string, drawing: string): string {
   const fail = (problem: string) => new Error(`composition.json: drawing "${drawing}" ${problem}`);
   const file = path.join(root, drawingFile(drawing));
-  const info = lstatSync(file, { throwIfNoEntry: false });
-  if (info === undefined) throw fail(`does not exist in ${DRAWINGS}`);
-  if (!info.isFile()) throw fail('is not a regular file');
-  // The folder may be a link itself: the file has to be where it says, inside the site.
-  if (realpathSync(file) !== path.join(realpathSync(root), drawingFile(drawing))) throw fail(`is outside ${DRAWINGS}`);
+  const problem = placeProblem(root, drawingFile(drawing));
+  if (problem !== undefined) throw fail(problem);
   const source = readFileSync(file, 'utf8');
   const problems = drawingProblems(source);
   if (problems.length > 0) throw fail(`cannot go into the page: ${problems.join('; ')}`);

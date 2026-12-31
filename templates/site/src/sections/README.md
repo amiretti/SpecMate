@@ -20,7 +20,7 @@ fails naming it.
   service area with `site.areaServed` (ADR-0035). Contact hrefs only from `contactLinks` (`src/lib/contact.ts`).
 - **Data per type:** hero `name`, `tagline`, `differentiator` and the main button (`mainAction`, `src/lib/action.ts`), `exampleNotice`, and the photo `image` (`{file, alt}`), shown through
   `coverImage` only when there is one: the variant must look right without it; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
-  with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`; contact `contactLinks`,
+  with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`, `map` (below); contact `contactLinks`,
   `profiles`; faq `faq` (`{question, answer}`); team `team` (`{name, role, bio?, photo?: {file, alt}}`); gallery
   `gallery` (`{file, alt, caption?}`); prices `prices` (`{concept, price, detail?}`, the price as written);
   testimonials `testimonials` (`{text, author, context?}`, the author already published as "Marta G."; never the full
@@ -32,6 +32,15 @@ fails naming it.
   `--color-focus` with the pair of the ground, and gives the title size and the space of the scale: a variant uses those
   and never `--color-bg`, so it is readable on any ground. One that paints its own band or tinted cards declares a fixed
   `ground`.
+- **The map** (ADR-0043): with `site.map` (`{file, sha256}`, only confirmed and with the address and the coordinates confirmed)
+  Ubicación has the map of the place behind it, and without it the section is the same as ever. A variant renders
+  `components/PlaceMap.astro` (streets, pin and the "© OpenStreetMap" attribution, which is never left out) at the end of
+  its section and passes `cover` to `Directions`, so the whole map does what "Cómo llegar" does. The section is
+  `position: relative; isolation: isolate`, says where things go with `--map-inset`, `--pin-x`, `--pin-y` and
+  `--osm-rise`, positions no ancestor of `Directions`, and keeps the card off the pin and the attribution; the texts of the
+  card go over that link (`z-index: 2`). With a map the rhythm is always `feature` on the `base` ground, so here
+  `--color-bg` may be used. The section has `class="on-map"`, which keeps its space above the card after another `base` section (`global.css`), and `map-to-edge` when the section ends in the map. The file is data:
+  `src/lib/map.ts` reads it against its whole grammar (at most 40 KB) and compares its sha256 with the confirmed one, and the build refuses the rest.
 - **The cover** (US-27): the differentiator through `ownDifferentiator` (`src/lib/hero.ts`; none when it repeats the
   tagline), the button through `components/MainButton.astro`, and without a confirmed photo the drawing of the trade
   (`virtual:specmate/drawing`, undefined without one). A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
@@ -55,6 +64,9 @@ fails naming it.
   horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
   scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
   build them in CSS are in the `scroll-motion` skill.
+- **Scenes** (US-27 FR-007): a variant that moves is a resource, never an obligation, and says in its header from how much
+  content it shines; with less, with reduced motion or without support it is still and whole. `team/Escena` (2 to 6 people,
+  each with a photo) holds the section while the scroll changes the person; the CLI proposes it when it applies.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
   grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the

@@ -14,8 +14,8 @@ import sharp, { type Sharp } from 'sharp';
 import type { PublishedFile } from './logo.ts';
 import type { Photo, Site } from './site.ts';
 
-/** Widest a team photo is published: a card at most 240 px wide, twice for high-density screens. */
-export const TEAM_WIDTH = 480;
+/** Widest a team photo is published: a portrait half the content wide (US-27 T015), for high-density screens. */
+export const TEAM_WIDTH = 1040;
 /** Widest a gallery photo is published: a full-width image of the page container, for high-density screens. */
 export const GALLERY_WIDTH = 1600;
 /** The widths the hero photo is published at (US-25 T015): it is what the visitor waits for, so a phone gets a small one. */

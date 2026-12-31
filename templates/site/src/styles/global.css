@@ -60,7 +60,9 @@ html {
 /* The ground and the scale of each section (US-27, src/lib/rhythm.ts), on its container (Sections.astro). A ground
    repaints the color tokens inside it with its own pair, so a variant uses --color-text, --color-accent... and is
    readable on any of them; both colors of a pair are checked together (TOKEN_PAIRS). */
+/* --ground is the color under the section, for what a variant lays over a picture. */
 [data-ground] {
+  --ground: var(--color-bg);
   background: var(--color-bg);
   color: var(--color-text);
 }
@@ -74,6 +76,7 @@ html {
   --color-secondary-ink: var(--color-on-tint);
   --color-on-accent: var(--color-tint);
   --color-focus: var(--color-on-tint);
+  --ground: var(--color-tint);
   background: var(--color-tint);
 }
 
@@ -86,7 +89,28 @@ html {
   --color-secondary-ink: var(--color-on-inverse);
   --color-on-accent: var(--color-inverse);
   --color-focus: var(--color-on-inverse);
+  --ground: var(--color-inverse);
   background: var(--color-inverse);
+}
+
+/* The mark the phone menu goes to (Sections.astro): at the top of its section, with no size, and always laid out, so a
+   browser that does not open it still scrolls to it. */
+[data-ground] {
+  position: relative;
+}
+
+.mark {
+  position: absolute;
+  inset-block-start: 0;
+}
+
+.mark > summary {
+  display: none;
+}
+
+.mark::details-content {
+  content-visibility: visible;
+  display: block;
 }
 
 [data-scale="regular"] {
@@ -229,8 +253,11 @@ section {
   padding-block: var(--section-space, var(--space-4));
 }
 
-/* Two sections in a row on the page's own ground: a single space parts them too. */
-[data-ground="base"]:not([data-scale="display"]) + [data-ground="base"] > section:first-child {
+/* Two sections in a row on the page's own ground: a single space parts them too, unless the first ends in
+   a map or the second starts with one, which keeps its own place above the card. */
+[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge))
+  + [data-ground="base"]
+  > section:first-child:not(.on-map) {
   padding-block-start: 0;
 }
 

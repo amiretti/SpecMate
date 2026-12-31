@@ -107,6 +107,12 @@ monorepo.
 - **Dibujo del rubro** (US-27): `src/assets/drawings/<drawing>.svg`, en línea y decorativo, solo sin foto de portada
   confirmada. `src/lib/drawings.ts` (`readDrawing`) lo revisa en cada build: archivo regular, sin links, 8 KB como mucho y
   solo formas y atributos de su lista, con colores por tokens; cualquier otra cosa rompe el build.
+- **Mapa de Ubicación** (ADR-0043): `src/assets/map/ubicacion.svg`, el único archivo que acepta `brief.map`, que
+  confirmado exige `address` y `geo` confirmados (`site.map`). `brief.map.sha256` es el del archivo confirmado: si los bytes que lee
+  el build son otros, falla. Es dato no confiable: `src/lib/map.ts` lo lee contra su
+  gramática completa (40 KB como mucho, 6 capas de calles y hasta 7 nombres) y `PlaceMap.astro` lo vuelve a escribir
+  escapado, nunca tal cual. La atribución "© OpenStreetMap" va siempre. Los tests usan un mapa inventado
+  (`test/fixtures/map/`), nunca datos reales.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
   valores sueltos en el CSS escrito a mano; fuentes autoalojadas. Las medidas nuevas se derivan de los tokens con
   `calc()` en `global.css`. Archivo Black se carga solo si `font.familyHeading` nombra Arial Black (`headingStack`).

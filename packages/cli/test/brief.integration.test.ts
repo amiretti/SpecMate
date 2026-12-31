@@ -5,7 +5,7 @@
 // never holds the references, the category, the action, the tone or the catalog sections. US-25 (FR-007, AC-7): what
 // steps.content has confirmed is published with its provenance, and what is only found is not. Clients are invented.
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -408,6 +408,96 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
       profiles: [{ url: 'https://social.example/inventada', ...from }],
       allowedOrigins: [],
     });
+  });
+});
+
+describe('the coordinates and the map (US-27 T014, ADR-0043)', () => {
+  const PLACE = { latitude: -20.5, longitude: 10.25 };
+  const MAP =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" aria-hidden="true"><path class="minor" d="M0,300l1600 0"/></svg>';
+  const placed = business({
+    address: ok({ street: 'Calle Inventada 1', locality: 'Córdoba', country: 'AR' }),
+    geo: ok(PLACE),
+  });
+  const step = {
+    version: 1,
+    state: 'confirmed',
+    file: 'src/assets/map/ubicacion.svg',
+    sha256: createHash('sha256').update(MAP).digest('hex'),
+    ...PLACE,
+    fetchedAt: '2026-12-31T10:00:00.000Z',
+    confirmedBy: BY,
+  };
+  const file = () => path.join(fx.site, 'src', 'assets', 'map', 'ubicacion.svg');
+  async function withMap(map: unknown) {
+    await setup({ ...ALL, business: placed, map });
+    await mkdir(path.dirname(file()), { recursive: true });
+    await writeFile(file(), MAP);
+  }
+  const refused = async (...problems: string[]) => {
+    const before = await fx.raw();
+    for (const args of [['--check'], []]) {
+      const res = brief(args);
+      expect(res.status).toBe(1);
+      for (const problem of problems) expect(res.err + res.out).toContain(problem);
+    }
+    expect(await fx.raw()).toBe(before);
+  };
+
+  it('confirmed coordinates are published, and the site reads them', async () => {
+    await setup({ ...ALL, business: placed });
+    expect(brief().err).toBe('');
+    const json = await fx.json();
+    expect((json.brief as Record<string, unknown>).geo).toEqual({ ...PLACE, source: 'Harvi', confirmedBy: BY });
+    expect(json.brief).not.toHaveProperty('map');
+    expect(parseRelevamiento(json, { root: fx.site }).geo).toEqual(PLACE);
+  });
+
+  it('a confirmed map is published with its source, and the site reads it', async () => {
+    await withMap(step);
+    expect(brief().err).toBe('');
+    const json = await fx.json();
+    expect((json.brief as Record<string, unknown>).map).toEqual({
+      file: 'src/assets/map/ubicacion.svg',
+      sha256: step.sha256,
+      source: 'OpenStreetMap',
+      confirmedBy: BY,
+    });
+    expect(parseRelevamiento(json, { root: fx.site }).map).toEqual({
+      file: 'src/assets/map/ubicacion.svg',
+      sha256: step.sha256,
+    });
+    expect(brief(['--check']).status).toBe(0);
+  });
+
+  it('a map drawn again after the brief is not published with the confirmation of the earlier one', async () => {
+    await withMap(step);
+    expect(brief().err).toBe('');
+    await writeFile(file(), MAP.replace('<svg ', '<svg  '));
+    const { map } = (await fx.json()).brief as { map: { sha256: string } };
+    expect(map.sha256).not.toBe(
+      createHash('sha256')
+        .update(await readFile(file()))
+        .digest('hex'),
+    );
+    expect(brief(['--check']).status).toBe(1);
+  });
+
+  it('a map to confirm, or drawn for other coordinates, is a gap with its name', async () => {
+    const { confirmedBy: _, ...found } = step;
+    await withMap({ ...found, state: 'found' });
+    await refused('map (to confirm');
+    await fx.cleanup();
+    await withMap({ ...step, longitude: 11 });
+    await refused('map (it was drawn for other coordinates: run specmate map');
+  });
+
+  it('a map file changed or gone since it was drawn stops the brief', async () => {
+    await withMap(step);
+    await writeFile(file(), `${MAP}<!-- changed -->`);
+    await refused('src/assets/map/ubicacion.svg is not the map recorded in steps.map');
+    await rm(file());
+    await refused('src/assets/map/ubicacion.svg is not the map recorded in steps.map');
   });
 });
 

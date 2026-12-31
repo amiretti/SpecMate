@@ -73,7 +73,10 @@ export interface RelevamientoStore {
   file(siteDir: string): string;
   /** `steps.<name>` as saved (unvalidated), or undefined; fails naming the file if it is missing or not JSON. */
   readStep(siteDir: string, name: StepName): Promise<unknown>;
-  /** Replaces `steps.<name>` and keeps every other byte of meaning; the file is replaced atomically. */
+  /**
+   * Replaces `steps.<name>` and keeps every other byte of meaning; the file is replaced atomically. An undefined value
+   * removes the step.
+   */
   writeStep(siteDir: string, name: StepName, value: unknown): Promise<void>;
   /** Replaces several steps in one atomic replacement of the file: all of them change or none does. */
   writeSteps(siteDir: string, steps: Partial<Record<StepName, unknown>>): Promise<void>;
@@ -99,7 +102,8 @@ export type StepName =
   | 'business'
   | 'domain'
   | 'composition'
-  | 'content';
+  | 'content'
+  | 'map';
 
 /** The token contract of a client site, taken from the site's own `src/lib/tokens.ts` (US-16 plan decision 1). */
 export interface SiteContract {
@@ -154,6 +158,38 @@ export interface SitePhotos {
   stage(siteDir: string, files: readonly { name: string; bytes: Uint8Array }[]): Promise<StagedPhotos>;
   /** Deletes the copy `name` from the site's `src/assets/photos/`; an absent one is fine, a link or a folder is refused. */
   remove(siteDir: string, name: string): Promise<void>;
+}
+
+/** The streets of a place, from outside (ADR-0043): the only thing the CLI ever asks to somebody else. */
+export interface StreetSource {
+  /**
+   * Sends `query` once, and nothing else, and returns the text of the answer, unchecked. Fails with a SpecmateError if
+   * the service is busy, down or unreachable, takes too long, redirects or answers more than the limit.
+   */
+  ask(query: string): Promise<string>;
+}
+
+/** The map written as a temp file, not yet in place. */
+export interface StagedMap {
+  /** SHA-256 in hex of the file. */
+  sha256: string;
+  /** Puts it in place, with a rename. */
+  commit(): Promise<void>;
+  /** Removes the temp file; the old map is left as it was. */
+  discard(): Promise<void>;
+}
+
+/** The map of a client site, `src/assets/map/ubicacion.svg` (ADR-0043). */
+export interface SiteMap {
+  /** Path of the map in `siteDir`, for messages. */
+  file(siteDir: string): string;
+  /**
+   * Writes the map as a temp file in its folder, creating it level by level and refusing any link; what is in its place
+   * must be absent or a regular file.
+   */
+  stage(siteDir: string, svg: string): Promise<StagedMap>;
+  /** Deletes the map and tells whether there was one; a link or a folder in its place is refused. */
+  remove(siteDir: string): Promise<boolean>;
 }
 
 /** The section library and composition.json of a client site (US-25 FR-001 to FR-003). */

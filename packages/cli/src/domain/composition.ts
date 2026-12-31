@@ -89,16 +89,35 @@ export const sectionName = (entry: { type: string; variant: string }) =>
   entry.type === CUSTOM_TYPE ? keyOf(entry) : entry.type;
 const variantFile = (type: string, variant: string) => ['src', 'sections', type, `${variant}.astro`].join('/');
 
+const TEAM_SCENE = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
+
+/**
+ * Whether the team shines in team/Escena (US-27 T015): 2 to 6 people, each with a confirmed photo, and a site whose
+ * library has the variant. A resource, not a rule: with any other team the base stays, and Harvi may change either.
+ */
+export const teamScene = (team: unknown, available: readonly string[] = []): boolean =>
+  Array.isArray(team) &&
+  team.length >= 2 &&
+  team.length <= 6 &&
+  team.every((member) => isRecord(member) && member.photo !== undefined) &&
+  available.includes(TEAM_SCENE.variant);
+
 /** The base composition: the table, never a model (FR-001, decision 1). */
 export function baseComposition(
   sections: readonly SectionType[],
   action: Action | undefined,
   hasData: (type: SectionType) => boolean,
+  /** Whether the team can have its scene (`teamScene`). */
+  scene = false,
 ): BaseComposition {
   const byAction = action === undefined ? undefined : ACTION_VARIANTS[action];
   const entries: CompositionEntry[] = [];
   for (const type of sections) {
     if (!hasData(type)) continue;
+    if (type === 'team' && scene) {
+      entries.push({ type, ...TEAM_SCENE });
+      continue;
+    }
     entries.push(
       byAction?.type === type && action !== undefined
         ? { type, variant: byAction.variant, reason: `objetivo: ${ACTION_LABELS[action]}` }

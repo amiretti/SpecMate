@@ -8,7 +8,7 @@
 // effect of the page is the cover's, unless the pinned gallery has it (plan decision 6).
 import sections from 'virtual:specmate/sections';
 import { rhythm } from '../lib/rhythm.ts';
-import { isShown, listEntry, parseComposition } from '../lib/sections.ts';
+import { CUSTOM_TYPE, closingId, isShown, listEntry, navLinks, parseComposition } from '../lib/sections.ts';
 import type { Site } from '../lib/site.ts';
 
 interface Props {
@@ -18,7 +18,14 @@ interface Props {
 const { site } = Astro.props;
 const entries = parseComposition(sections.map(([key]) => listEntry(key)));
 const shown = entries.filter((entry) => isShown(entry, site)).map((entry) => entry.key);
-const beats = new Map(rhythm(shown).map((beat, i) => [shown[i], beat]));
+const beats = new Map(rhythm(shown, { map: site.map !== undefined }).map((beat, i) => [shown[i], beat]));
+/** The section of an entry the header links to, if it does. */
+const linked = new Map(
+  entries.map(({ key, type }) => [
+    key,
+    type === CUSTOM_TYPE ? undefined : navLinks(site, [type])[0]?.href.split('#')[1],
+  ]),
+);
 const pinned = shown.includes('gallery/Cinta');
 ---
 
@@ -34,6 +41,12 @@ const pinned = shown.includes('gallery/Cinta');
         data-scroll={beat.scale === 'display' && !pinned ? 'moves' : undefined}
       >
         <Component site={site} />
+        {linked.get(key) && (
+          <details class="mark" name="menu" aria-hidden="true">
+            <summary tabindex="-1" />
+            <span id={closingId(linked.get(key) ?? '')} />
+          </details>
+        )}
       </div>
     );
   })

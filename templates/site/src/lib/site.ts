@@ -3,7 +3,7 @@
 // (`brief.contact.email.confirmedBy`), so bad data fails the build. Every publishable datum carries `source` and
 // `confirmedBy` (constitution XI): a required one must be confirmed; an unconfirmed optional one is dropped. An
 // unknown key fails at every level (FR-011), so a typo never makes a datum vanish. No dependencies.
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 export const SCHEMA_VERSION = 1;
@@ -115,6 +115,8 @@ export interface Site {
   address?: Address;
   areaServed: string[];
   geo?: { latitude: number; longitude: number };
+  /** The map behind Ubicación (ADR-0043), only with the address and the coordinates confirmed too. */
+  map?: { file: string; sha256: string };
   mapsUrl?: string;
   profiles: string[];
   faq: Array<{ question: string; answer: string }>;
@@ -232,6 +234,10 @@ const PHOTO: AssetFolder = {
   file: /\.(png|jpe?g|webp)$/i,
   formats: 'png, jpg, jpeg or webp',
 };
+
+/** The only place the map of the site may be (ADR-0043); its content is checked by src/lib/map.ts, which the build runs. */
+export const MAP_FILE = 'src/assets/map/ubicacion.svg';
+const SHA256 = /^[0-9a-f]{64}$/;
 
 function fail(at: string, problem: string): never {
   throw new Error(`relevamiento: "${at}" ${problem}`);
@@ -571,6 +577,42 @@ function assetPath(item: Rec, key: string, at: string, root: string, folder: Ass
   return value;
 }
 
+/**
+ * Why `file`, a path of the template's own code, cannot be read from the site in `root`, or undefined when it can: it is
+ * a regular file exactly there, never a link nor inside a linked folder. Drawings and the map go inline into the page.
+ */
+export function placeProblem(root: string, file: string): string | undefined {
+  const folder = `${path.posix.dirname(file)}/`;
+  const at = path.join(root, file);
+  const info = lstatSync(at, { throwIfNoEntry: false });
+  if (info === undefined) return `does not exist in ${folder}`;
+  if (!info.isFile()) return 'is not a regular file';
+  return realpathSync(at) === path.join(realpathSync(root), file) ? undefined : `is outside ${folder}`;
+}
+
+/**
+ * The map (ADR-0043): its one file and the sha256 of the bytes that were confirmed, checked confirmed or not; the build
+ * compares it with the file (src/lib/map.ts). Confirmed, it needs the point and the address it shows.
+ */
+function parseMap(raw: unknown, root: string, site: Pick<Site, 'address' | 'geo'>): Site['map'] {
+  if (raw === undefined) return undefined;
+  const at = 'brief.map';
+  const item = strict(raw, at, ['file', 'sha256', ...SOURCED]);
+  const ok = confirmed(item, at);
+  if (text(item, 'file', `${at}.file`) !== MAP_FILE) fail(`${at}.file`, `must be ${MAP_FILE}`);
+  const sha256 = field(item, 'sha256');
+  if (typeof sha256 !== 'string' || !SHA256.test(sha256)) {
+    fail(`${at}.sha256`, 'must be the sha256 of the confirmed map (64 lowercase hexadecimal digits)');
+  }
+  const problem = placeProblem(root, MAP_FILE);
+  if (problem !== undefined) fail(`${at}.file`, problem);
+  if (!ok) return undefined;
+  for (const key of ['address', 'geo'] as const) {
+    if (!site[key]) fail(at, `needs a confirmed brief.${key}: the map shows that place`);
+  }
+  return { file: MAP_FILE, sha256 };
+}
+
 function parseLogo(raw: unknown, root: string): Logo | undefined {
   if (raw === undefined) return undefined;
   const at = 'brief.logo';
@@ -597,6 +639,7 @@ const BRIEF_KEYS = [
   'address',
   'areaServed',
   'geo',
+  'map',
   'mapsUrl',
   'profiles',
   'faq',
@@ -787,6 +830,8 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   if (address) site.address = address;
   const geo = parseGeo(field(brief, 'geo'));
   if (geo) site.geo = geo;
+  const map = parseMap(field(brief, 'map'), root, site);
+  if (map) site.map = map;
   const maps = parseMapsUrl(field(brief, 'mapsUrl'));
   if (maps) site.mapsUrl = maps;
   const logo = parseLogo(field(brief, 'logo'), root);

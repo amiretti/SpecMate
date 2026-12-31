@@ -2,7 +2,11 @@
 // Header variant (US-21 S1, #61): fixed at the top while the page scrolls, the logo and the name, and the navigation
 // with no underline at rest. Below 48rem the links fold into a <details> menu, so the bar fits a phone with no
 // JavaScript; one list or the other is rendered (display: none hides the other from assistive technology too).
+// Choosing a section closes the menu, with HTML alone: its links go to a mark inside a closed <details> of the same name
+// as the menu (Sections.astro); the browser opens the one it goes to, and only one of a name is open at a time. A browser
+// that may not do it keeps the plain links, which leave the menu open.
 import Logo from '../../components/Logo.astro';
+import { closingHref } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -23,10 +27,16 @@ const { site, links } = Astro.props;
       <ul class="bar" data-effect="magnify">
         {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
       </ul>
-      <details class="menu">
-        <summary>Menú</summary>
-        <ul>
+      <details class="menu" name="menu">
+        <summary>
+          <span class="bars" aria-hidden="true"></span>
+          <span class="word">Menú</span>
+        </summary>
+        <ul class="plain">
           {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        </ul>
+        <ul class="closing">
+          {links.map((link) => <li><a href={closingHref(link.href)}>{link.label}</a></li>)}
         </ul>
       </details>
     </nav>
@@ -92,12 +102,64 @@ const { site, links } = Astro.props;
     display: none;
   }
 
+  /* Three bars, never the word (Harvi, 2026-12-31, every site): the name is there for a screen reader only. */
   summary {
-    padding: var(--space-1);
-    font-weight: 600;
-    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    margin-inline-end: calc(var(--space-1) * -1);
     list-style: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: clip;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bars {
+    --step: 0.45rem;
+    position: relative;
+    inline-size: 1.6rem;
+    block-size: 0.16rem;
+    background: currentColor;
+  }
+
+  .bars::before,
+  .bars::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+  }
+
+  .bars::before {
+    translate: 0 calc(var(--step) * -1);
+  }
+
+  .bars::after {
+    translate: 0 var(--step);
+  }
+
+  /* Open, it is a cross. */
+  [open] .bars {
+    background: transparent;
+  }
+
+  [open] .bars::before {
+    translate: 0;
+    rotate: 45deg;
+  }
+
+  [open] .bars::after {
+    translate: 0;
+    rotate: -45deg;
   }
 
   summary::-webkit-details-marker {
@@ -114,6 +176,20 @@ const { site, links } = Astro.props;
     padding: var(--space-1) var(--space-1) var(--space-2);
     background: var(--color-bg);
     border-block-end: var(--focus-width) solid var(--color-text);
+  }
+
+  .closing {
+    display: none;
+  }
+
+  @supports selector(::details-content) {
+    .plain {
+      display: none;
+    }
+
+    .closing {
+      display: block;
+    }
   }
 
   .menu a {
@@ -149,6 +225,14 @@ const { site, links } = Astro.props;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .bars,
+    .bars::before,
+    .bars::after {
+      transition-property: background-color, rotate, translate;
+      transition-duration: 220ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
     .menu a,
     summary {
       transition:

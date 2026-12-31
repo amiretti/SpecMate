@@ -11,9 +11,11 @@ interface Props {
   id: string;
   /** The main button of the page, or a quiet one. */
   main?: boolean;
+  /** Over the map of the place (PlaceMap.astro): the whole map does what the button does. */
+  cover?: boolean;
 }
 
-const { site, id, main = false } = Astro.props;
+const { site, id, main = false, cover = false } = Astro.props;
 const apps = directionsApps(site);
 const [google] = apps;
 ---
@@ -21,10 +23,10 @@ const [google] = apps;
 {
   google && (
     <span class="directions">
-      <a class:list={['go', 'with-mouse', { main }]} href={google.href} target="_blank" rel="noopener noreferrer">
+      <a class:list={['go', 'with-mouse', { main, cover }]} href={google.href} target="_blank" rel="noopener noreferrer">
         Cómo llegar
       </a>
-      <button class:list={['go', 'with-touch', { main }]} type="button" popovertarget={id}>
+      <button class:list={['go', 'with-touch', { main, cover }]} type="button" popovertarget={id}>
         Cómo llegar
       </button>
       <span class="apps" id={id} popover role="group" aria-label="Abrir la dirección en">
@@ -57,6 +59,14 @@ const [google] = apps;
     background: var(--color-secondary);
     color: var(--color-on-secondary);
     font-size: calc(var(--font-size-base) * 1.06);
+  }
+  /* The link itself reaches over the map: nothing is repeated for a screen reader. No ancestor inside the section may be
+     positioned, and the button keeps still when pressed: a scale would shrink its reach under the pointer. */
+  .cover::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: var(--map-inset, 0);
   }
   .with-touch {
     display: none;
@@ -117,7 +127,7 @@ const [google] = apps;
       transition-duration: 160ms;
       transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
     }
-    .go:active {
+    .go:not(.cover):active {
       scale: 0.97;
     }
     .apps:popover-open {

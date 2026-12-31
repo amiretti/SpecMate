@@ -146,6 +146,10 @@ const NAV_LABELS: Partial<Record<SectionType, (site: Site) => string>> = {
   faq: () => 'Preguntas frecuentes',
 };
 
+/** Where the phone menu goes to reach a section and close itself (src/chrome/header/Sticky.astro, Sections.astro). */
+export const closingId = (id: string): string => `ir-${id}`;
+export const closingHref = (href: string): string => href.replace('#', '#ir-');
+
 /**
  * The header links: one per section of the page that has a label, in the order of the composition. "Servicios" goes to
  * the first free section of the brief, the only one whose id is not of its type (US-27 FR-010).
@@ -161,7 +165,7 @@ export function navLinks(site: Site, types: readonly SectionType[]): { href: str
 /** The reason of a composition entry: from 1 to 200 visible characters (graphemes of the trimmed text). */
 export const REASON_MAX = 200;
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
-const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
+export const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
 
 /**
  * Control, bidi and invisible characters: the same set the CLI refuses in a reason (packages/cli/src/domain/
@@ -176,7 +180,7 @@ const isHidden = (code: number): boolean =>
   code === 0x2060 ||
   (code >= 0x2066 && code <= 0x2069) ||
   code === 0xfeff;
-const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
+export const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
 
 const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
 const LIST_ENTRY_KEYS = new Set(['key', 'custom']);

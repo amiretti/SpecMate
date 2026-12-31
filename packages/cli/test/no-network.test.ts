@@ -1,10 +1,11 @@
-// Rule (US-18 FR-012, AC-13; plan decision 8): the CLI never opens a connection. A reference is saved, never visited
-// (ADR-0041, principle V), so no file under src/ may use fetch or import the network modules of Node.
+// Rule (US-18 FR-012, AC-13; plan decision 8; ADR-0043): the CLI opens no connection but one. A reference is saved, never
+// visited (ADR-0041, principle V), so no file under src/ may use fetch or import the network modules of Node, except
+// the adapter that asks OpenStreetMap for the streets of the map, which can reach one fixed host and no other.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { networkUses } from './lib/no-network.ts';
+import { endpointProblems, forbiddenUses, networkUses, STREET_MAP } from './lib/no-network.ts';
 
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -54,19 +55,82 @@ describe('the rule, on invented code', () => {
   });
 });
 
-// The only file that may start a process: it runs the local git (src/infrastructure/git-cli.ts), never a network tool.
-const MAY_SPAWN = 'infrastructure/git-cli.ts';
+describe('the two exceptions, on invented code', () => {
+  const FETCH = "const r = await fetch('https://a.example');";
+  const SPAWN = "import { spawn } from 'node:child_process';";
+
+  it('only the street map adapter may use fetch, and only git-cli may start a process', () => {
+    expect(forbiddenUses(STREET_MAP, FETCH)).toEqual([]);
+    expect(forbiddenUses('infrastructure/git-cli.ts', SPAWN)).toEqual([]);
+    for (const name of ['infrastructure/git-cli.ts', 'infrastructure/other.ts', 'domain/map.ts', 'cli/main.ts'])
+      expect(forbiddenUses(name, FETCH), name).toEqual(['fetch']);
+    for (const name of [STREET_MAP, 'infrastructure/other.ts'])
+      expect(forbiddenUses(name, SPAWN), name).toEqual(['node:child_process']);
+    expect(forbiddenUses(STREET_MAP, "import https from 'node:https'; new WebSocket(x);")).toHaveLength(2);
+  });
+
+  const GOOD = `import type { StreetSource } from '../application/ports.ts';
+const ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const send = (init) => fetch(ENDPOINT, { ...init, redirect: 'error' });`;
+
+  it('accepts the one host', () => expect(endpointProblems(GOOD)).toEqual([]));
+
+  it.each([
+    ['another host', GOOD.replace('overpass-api.de', 'otro.example')],
+    ['plain http', GOOD.replace('https:', 'http:')],
+    ['a second address', `${GOOD}\nconst other = 'https://otro.example/';`],
+    ['an address from outside', GOOD.replace('fetch(ENDPOINT,', 'fetch(url,')],
+    ['a second request', `${GOOD}\nfetch(other);`],
+    ['the function handed over', `${GOOD}\nexport const get = fetch;`],
+    ['redirects', GOOD.replace("redirect: 'error'", "redirect: 'follow'")],
+    ['the environment', `${GOOD}\nconst host = process.env.OVERPASS;`],
+    ['another module', `${GOOD}\nimport { host } from './config.ts';`],
+  ])('fails on %s', (_, code) => {
+    expect(endpointProblems(code)).not.toEqual([]);
+  });
+});
+
+describe('no other way around (security review of T014)', () => {
+  it.each([
+    ["process.getBuiltinModule('node:https')", 'getBuiltinModule'],
+    ["import { createRequire as make } from 'node:module';", 'node:module'],
+    ['await import(`node:https`);', 'import(…)'],
+    ['await import(name);', 'import(…)'],
+    ["new EventSource('x');", 'EventSource'],
+    ['navigator.sendBeacon(x);', 'sendBeacon'],
+    ["import got from 'got';", 'got'],
+    ["const got = await import('got');", 'got'],
+    ["import inspector from 'node:inspector';", 'node:inspector'],
+  ])('finds %s', (code, what) => expect(forbiddenUses('domain/x.ts', code)).toContain(what));
+
+  it('lets a file load the modules of the site only where it is known to', () => {
+    const code = 'loaded = await import(pathToFileURL(file).href);';
+    expect(forbiddenUses('infrastructure/node-site-tokens.ts', code)).toEqual([]);
+    expect(forbiddenUses('infrastructure/node-site-tokens.ts', 'await import(name);')).toEqual(['import(…)']);
+    expect(forbiddenUses('domain/x.ts', code)).toEqual(['import(…)']);
+  });
+});
 
 describe('the rule, on the real code', () => {
-  it('no file under src/ uses fetch or the network modules of Node', async () => {
+  it('no file under src/ uses fetch or the network modules of Node, but the two exceptions', async () => {
     const files = await sources(src);
     expect(files.length).toBeGreaterThan(10);
     const problems: string[] = [];
     for (const file of files) {
       const name = path.relative(src, file).split(path.sep).join('/');
-      for (const use of networkUses(await readFile(file, 'utf8')))
-        if (!(name === MAY_SPAWN && use === 'node:child_process')) problems.push(`${name}: uses ${use}`);
+      for (const use of forbiddenUses(name, await readFile(file, 'utf8'))) problems.push(`${name}: uses ${use}`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it('the street map adapter can only reach its own host', async () => {
+    expect(endpointProblems(await readFile(path.join(src, ...STREET_MAP.split('/')), 'utf8'))).toEqual([]);
+  });
+
+  it('nothing under src/ replaces how the adapter sends its request: that is for the tests', async () => {
+    const users: string[] = [];
+    for (const file of await sources(src))
+      if ((await readFile(file, 'utf8')).includes('overpassStreetMapWith')) users.push(path.basename(file));
+    expect(users).toEqual([path.basename(STREET_MAP)]);
   });
 });

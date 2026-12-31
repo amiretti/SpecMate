@@ -23,6 +23,12 @@ export interface Address {
   country: string;
 }
 
+/** Where the business is, for the map (ADR-0043): Harvi gives it; it is not geocoded nor proposed by an agent. */
+export interface Geo {
+  latitude: number;
+  longitude: number;
+}
+
 export type Day = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
 export const DAYS: readonly Day[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -46,6 +52,7 @@ export interface Values {
   mapsUrl: string;
   hours: HoursEntry[];
   profiles: string[];
+  geo: Geo;
 }
 
 export type CredentialField = `credential:${string}`;
@@ -63,6 +70,7 @@ export const DATA_FIELDS: readonly (keyof Values)[] = [
   'mapsUrl',
   'hours',
   'profiles',
+  'geo',
 ];
 
 /** The channels the brief accepts as contact; one of them must be confirmed (ADR-0040 point 4). */
@@ -243,6 +251,30 @@ function hours(value: unknown): HoursEntry[] {
   });
 }
 
+// The range of the brief schema. Adding 0 turns -0 into 0, which is what JSON keeps.
+function coordinate(value: unknown, name: string, limit: number): number {
+  if (typeof value !== 'number' || !(Math.abs(value) <= limit))
+    return problem(`${name} must be a number between -${limit} and ${limit}, with a decimal point`);
+  return value + 0;
+}
+
+function geo(value: unknown): Geo {
+  if (!isRecord(value)) return problem('must be { latitude, longitude }');
+  for (const key of Object.keys(value))
+    if (key !== 'latitude' && key !== 'longitude') problem(`has an unknown key ${JSON.stringify(key)}`);
+  return {
+    latitude: coordinate(value.latitude, 'latitude', 90),
+    longitude: coordinate(value.longitude, 'longitude', 180),
+  };
+}
+
+const DECIMAL = /^-?\d{1,3}(?:\.\d+)?$/;
+/** Coordinates as they are typed: plain decimals with a point; anything else becomes a value `setData` refuses. */
+export const geoFromText = (latitude: string, longitude: string): Geo => {
+  const read = (text: string) => (DECIMAL.test(text) ? Number(text) : Number.NaN);
+  return { latitude: read(latitude), longitude: read(longitude) };
+};
+
 /** The value of `name`, normalized; throws `Problem` with what is wrong. */
 function checkValue(name: DataField, value: unknown): unknown {
   if (isCredential(name)) return cleanText(value, BUSINESS_TEXT_MAX.credential);
@@ -265,6 +297,8 @@ function checkValue(name: DataField, value: unknown): unknown {
       return address(value);
     case 'hours':
       return hours(value);
+    case 'geo':
+      return geo(value);
     case 'profiles': {
       if (!Array.isArray(value)) return problem('must be a list of https URLs');
       return [...new Set(value.map(httpsUrl))];
@@ -299,7 +333,8 @@ export function setData(business: Business, name: DataField, value: unknown, cat
   return withValue(business, name, { state: 'found', value: checked, source: 'Harvi' });
 }
 
-const fieldList = () => [...DATA_FIELDS, ...[...KNOWN_CREDENTIALS].map((id) => `credential:${id}`)].join(', ');
+const fieldList = (fields: readonly string[] = DATA_FIELDS) =>
+  [...fields, ...[...KNOWN_CREDENTIALS].map((id) => `credential:${id}`)].join(', ');
 
 /** Confirms what was found or inferred, as it is. */
 export function confirmData(business: Business, name: DataField, by: string): Business {
@@ -417,6 +452,8 @@ export interface ProposedData {
   quote?: string;
 }
 
+/** Everything but the coordinates: those are only of Harvi (ADR-0043 point 4). */
+const PROPOSABLE = DATA_FIELDS.filter((name) => name !== 'geo');
 const PROPOSED_KEYS = ['value', 'kind', 'source', 'quote'];
 
 /**
@@ -433,7 +470,7 @@ export function parseProposedBusiness(
   const result: Partial<Record<DataField, ProposedData>> = {};
   for (const [key, raw] of Object.entries(input)) {
     const at = `.business[${JSON.stringify(key)}]`;
-    if (!isDataField(key)) throw fail(at, `is not a known field (allowed: ${fieldList()})`);
+    if (!isDataField(key) || key === 'geo') throw fail(at, `is not a known field (allowed: ${fieldList(PROPOSABLE)})`);
     if (!isRecord(raw)) throw fail(at, 'must be an object');
     for (const extra of Object.keys(raw))
       if (!PROPOSED_KEYS.includes(extra)) throw fail(`${at}.${extra}`, 'is not a known key');

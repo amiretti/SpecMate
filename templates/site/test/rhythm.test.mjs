@@ -38,8 +38,8 @@ const compositionsOf = (types) =>
   types.reduce((all, type) => all.flatMap((keys) => variantsOf(type).map((key) => [...keys, key])), [[]]);
 
 describe('the table has one row per variant (plan decision 3)', () => {
-  it('names the 33 variants of the library and nothing else', () => {
-    assert.equal(ALL.length, 33);
+  it('names the 34 variants of the library and nothing else', () => {
+    assert.equal(ALL.length, 34);
     assert.deepEqual(Object.keys(RHYTHM).sort(), [...ALL].sort());
   });
 

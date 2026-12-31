@@ -22,6 +22,7 @@ import {
   requireFiles,
   sectionName,
   setVariant,
+  teamScene,
   type VariantChange,
   withBase,
 } from '../domain/composition.ts';
@@ -69,9 +70,8 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
   const gaps = briefGaps(inputs);
   if (gaps.length > 0)
     throw new SpecmateError(`the brief is not ready, so the sections with data are unknown: ${gaps.join(', ')}`);
-  const withData = new Set(
-    await deps.siteComposition.typesWithData(site, { $schemaVersion: 1, brief: buildBrief(inputs) }),
-  );
+  const brief = buildBrief(inputs);
+  const withData = new Set(await deps.siteComposition.typesWithData(site, { $schemaVersion: 1, brief }));
   const hasData = (type: SectionType) => withData.has(type);
   const [sections, profile, saved, variants, drawings] = await Promise.all([
     deps.relevamiento.readStep(site, 'sections').then(parseSectionsStep),
@@ -85,6 +85,7 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     sections.sections.map((s) => s.type),
     action?.state === 'confirmed' ? (action.value as Parameters<typeof baseComposition>[1]) : undefined,
     hasData,
+    teamScene(brief.team, variants.team),
   );
   const { step, reset } = withBase(saved, base);
   const withContent = customWithContent(inputs.content);

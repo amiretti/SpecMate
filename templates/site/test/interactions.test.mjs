@@ -138,6 +138,50 @@ describe('in the page (Chromium)', { concurrency: false }, () => {
       assert.notEqual(await link.evaluate((a) => getComputedStyle(a).backgroundColor), rest);
     }));
 
+  // Harvi, 2026-12-31, every site: on a phone the menu is the icon with three bars, never the word.
+  it('on a phone the menu is an icon, named "Menú" for a screen reader, large enough for a finger', () =>
+    open({ ...devices['Pixel 7'] }, async (page) => {
+      const menu = page.locator('header summary');
+      const { width, height } = await menu.boundingBox();
+      assert.ok(width >= 44 && height >= 44, `${width} × ${height}`);
+      const word = await menu.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const seen = [...node.querySelectorAll('*')].filter((n) => n.textContent.trim());
+        return seen.every((n) => n.getBoundingClientRect().width <= 1) && seen.length > 0;
+      });
+      assert.ok(word, 'the word is not on the screen');
+      assert.match(await page.locator('header nav').ariaSnapshot(), /Menú/);
+      const bars = () => menu.locator('.bars').evaluate((n) => getComputedStyle(n, '::before').rotate);
+      assert.equal(await bars(), 'none');
+      await menu.tap();
+      await page.waitForTimeout(400);
+      assert.notEqual(await bars(), 'none', 'it turns into a cross');
+      assert.ok(await page.locator('header .menu a:visible').first().isVisible());
+      await menu.tap();
+      assert.equal(await page.locator('header .menu a:visible').count(), 0);
+    }));
+
+  it('on a phone, choosing a section closes the menu and shows the section, every time', () =>
+    open({ ...devices['Pixel 7'] }, async (page) => {
+      const first = page.locator('header .menu a:visible').first();
+      for (const section of ['ubicacion', 'contacto', 'contacto', 'ubicacion']) {
+        await page.locator('header summary').tap();
+        assert.ok(await first.isVisible());
+        await page.locator(`header .menu a:visible[href$="${section}"]`).tap();
+        await page.waitForTimeout(900);
+        assert.equal(await page.locator('header .menu a:visible').count(), 0, `the menu closed (${section})`);
+        const [title, bar] = await page.evaluate(
+          (id) => [
+            document.querySelector(`#${id} h2`).getBoundingClientRect().top,
+            document.querySelector('header').getBoundingClientRect().bottom,
+          ],
+          section,
+        );
+        assert.ok(title >= bar && title <= 800, `the title of ${section} is in sight (${title})`);
+      }
+    }));
+
   it('with a mouse "Cómo llegar" is one link to Google Maps, in a new tab', () =>
     open({}, async (page) => {
       const links = page.locator('#ubicacion a:visible');
