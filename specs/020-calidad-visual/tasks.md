@@ -20,8 +20,8 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   con un auto en el elevador). Referencia en `boceto/`: fondo claro, un disco de freno enorme cortado por el borde, una sola
   pieza en el color secundario, Servicios sobre fondo oscuro y un precio destacado.
   - **Para el piloto:** el diferencial tiene que pesar más que en el boceto, donde es un párrafo chico.
-  - **Tipografía:** los títulos usan Arial Black, que muchos celulares no traen (ADR-0030 pide autoalojar). Proponer una
-    libre parecida y mostrársela a Harvi antes de usarla.
+  - **Tipografía:** los títulos usan Arial Black, que muchos celulares no traen (ADR-0030 pide autoalojar). **Archivo Black**,
+    aprobada por Harvi (plan, decisión 10).
 
 ## Fase 1 · PR 1: los datos
 
@@ -44,15 +44,26 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 
 ## Fase 2 · PR 2: base y piloto
 
-- [ ] T005 [US1] Ritmo y escala: `src/lib/rhythm.ts`, `Sections.astro` y `global.css`; una fila por variante; sin `rise`
+- [x] T005 [US1] Ritmo y escala: `src/lib/rhythm.ts`, `Sections.astro` y `global.css`; una fila por variante; sin `rise`
   general. Prueba con todas las composiciones de la tabla de rubros. · cierra: AC-4, AC-5, AC-7 · nivel: máximo · est: 100k ·
   verifica: `node --test templates/site/test/rhythm.test.mjs`
-- [ ] T006 [US1] Portada y header: `hero/Banda` según la dirección elegida, botón, dibujo `taller-mecanico` y enlace a
+- [x] T006 [US1] Portada y header: `hero/Banda` según la dirección elegida, botón, dibujo `taller-mecanico` y enlace a
   Servicios. · cierra: AC-1, AC-6, AC-8 · nivel: máximo · est: 130k · verifica: `test/first-screen.test.mjs` a 360 y 1280 px
-- [ ] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
+- [x] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
   verifica: `npm run verify:section` sobre cada una
 - [ ] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
   mucho dos vueltas. · cierra: AC-10 · nivel: máximo · est: 80k · verifica: manual
+  - **Crítica independiente:** "mostrable, con arreglos"; los cinco, aplicados con su test.
+  - **Vuelta 1 de 2 (Harvi, 2026-12-31): "se lo mostraría, pero corrijiendo algunas cosas"**, y vale para todos los sitios:
+    1. **Mapa** de fondo en Ubicación, gratis y con la paleta en claro y oscuro: ADR-0043 (Aceptada, "sí, apruebo"); T013 y T014.
+    2. **"Cómo llegar"** en una pestaña nueva y, en el celular, con elección de aplicación: hecho (`Directions.astro`).
+    3. **Ningún enlace subrayado**, ni en reposo ni en hover: hecho, con la regla `underline` en los controles.
+    4. **Crossfade, shared element, magnification y blur:** hechos en `global.css`; criterio de uso en `scroll-motion`.
+- [ ] T013 [P] [US1] Mapa en la plantilla (ADR-0043): `brief.map` en el esquema (zona crítica), control del SVG y las tres
+  variantes de `location` con el mapa de fondo, según el prototipo aprobado (`boceto/mapa-*.png`). Ruta: `frontend` · nivel:
+  máximo · est: 120k · verifica: `test/map.test.mjs`
+- [ ] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
+  nivel: máximo · est: 130k · verifica: `npm run coverage -w @specmate/cli`. Después, `security` (bloqueante) sobre T013 y T014.
 - [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
 
 ## Fase 3 · PR 3: el resto (no empieza sin AC-10)

@@ -1,0 +1,18 @@
+
+:root{color-scheme:light dark;--bg:#f7f9fb;--surface:#e3e9f0;--text:#10192b;--muted:#3b475c;--accent:#0b4a8f;--sec:#b33c00;--onsec:#fff;--tint:#ffe9d6}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1420;--surface:#1a2434;--text:#e6edf7;--muted:#b5c2d6;--accent:#8ec1ff;--sec:#ffab73;--onsec:#0d1420;--tint:#2b3648}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 1.125rem/1.6 Inter,sans-serif}
+section{position:relative;isolation:isolate;overflow:clip;min-height:35rem;display:grid;align-items:center;background:var(--surface)}
+.map{position:absolute;inset:0 auto 0 0;width:122%;height:100%;z-index:-2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.map path{vector-effect:non-scaling-stroke}
+.minor{stroke:var(--bg);stroke-width:5}.mid{stroke:var(--bg);stroke-width:9}.major{stroke:color-mix(in srgb,var(--accent) 34%,var(--bg));stroke-width:12}
+.park{fill:color-mix(in srgb,var(--accent) 13%,var(--surface))}.water{fill:color-mix(in srgb,var(--accent) 30%,var(--surface))}.rail{stroke:color-mix(in srgb,var(--text) 35%,var(--surface));stroke-width:2;stroke-dasharray:8 6}
+.names text{fill:var(--muted);stroke:var(--surface);stroke-width:5px;paint-order:stroke;font:600 17px Inter,sans-serif;text-anchor:middle;dominant-baseline:central}
+.pin{position:absolute;left:61%;top:50%;width:3.4rem;translate:-50% -100%;z-index:-1;fill:var(--sec);filter:drop-shadow(0 6px 8px #0005)}.pin circle{fill:var(--onsec)}
+.w{width:min(100% - 2rem,68rem);margin-inline:auto;padding-block:3.5rem}
+.card{width:min(100%,27rem);background:var(--bg);padding:2.4rem;border-radius:2px;box-shadow:0 18px 50px -18px #0006}
+h2{font:400 2.4rem/1.1 "Archivo Black",sans-serif;letter-spacing:-.02em;margin:0 0 1.1rem}address{font-style:normal;font-size:1.45rem;font-weight:500;line-height:1.3;margin-bottom:1.6rem;text-wrap:balance}
+.go{display:inline-block;padding:1rem 1.5rem;border:2px solid;border-radius:2px;font-weight:700;line-height:1.2;color:inherit;text-decoration:none}.go::after{content:"";position:absolute;inset:0}
+.go:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.osm{position:absolute;right:0;bottom:0;z-index:1;padding:.15rem .6rem;background:var(--bg);color:var(--muted);font-size:.8rem;text-decoration:none}
+@media(max-width:60rem){section{min-height:0;align-items:end}.map{inset:0;width:100%;height:21rem}.pin{left:50%;top:10.5rem}.w{padding-block:17.5rem 2.5rem}.card{padding:1.6rem}h2{font-size:1.9rem}address{font-size:1.25rem}}
