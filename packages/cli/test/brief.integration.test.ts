@@ -143,8 +143,11 @@ describe('the brief, with everything confirmed (FR-009, FR-010, AC-3, AC-10)', (
     expect(written.name).toEqual({ text: 'Peluquería Inventada', source: 'Harvi', confirmedBy: BY });
     expect(written.exampleNotice).toBeUndefined();
     const text = JSON.stringify(written);
-    // Neither the references nor steps 2 to 4 (category, differentiator, audience, action, tone) are published (D1-B).
-    for (const absent of ['lindo.example', 'psicologia', 'Atención sin turno', 'Vecinos del barrio', '"close"'])
+    // Of steps 2 to 4 only the differentiator and the action are published (US-27 FR-002, FR-003, over D1-B).
+    expect(written.differentiator).toEqual({ text: 'Atención sin turno', source: 'textos/a.txt', confirmedBy: BY });
+    expect(written.action).toEqual({ value: 'whatsapp', source: 'tabla de rubros', confirmedBy: BY });
+    // Neither the category, the audience, the tone nor the references are.
+    for (const absent of ['lindo.example', 'psicologia', 'Vecinos del barrio', '"close"'])
       expect(text, absent).not.toContain(absent);
     expect(written).not.toHaveProperty('sections');
     expect(json.steps.references).toEqual(ALL.references);
@@ -398,6 +401,8 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
       name: { text: 'Peluquería Inventada', ...from },
       tagline: { text: 'Cortes cerca tuyo', ...from },
       about: { text: 'Una peluquería de barrio inventada para los tests.', ...from },
+      differentiator: { text: 'Atención sin turno', source: 'textos/a.txt', confirmedBy: BY },
+      action: { value: 'whatsapp', source: 'tabla de rubros', confirmedBy: BY },
       contact: { whatsapp: { display: '+54 351 555-0100', e164: '+543515550100', ...from } },
       hours: [{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '09:00', closes: '18:00', ...from }],
       profiles: [{ url: 'https://social.example/inventada', ...from }],

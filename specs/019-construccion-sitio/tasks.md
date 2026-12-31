@@ -10,7 +10,7 @@ estimacion_total: ~1,25M tok · ~5 sesiones · ~2.800 líneas
 T007. Son unidades disjuntas: T008 toca solo la plantilla y nunca `site.ts`, y T005 a T007 tocan solo el CLI, después de
 que T002 congeló el contrato del brief. **Verifica**: `security`, nivel máximo, sobre T002, T005 a T007 y T009 (T010), y
 `qa` con una sola corrida completa (T014).
-**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). T005 a T010 hechas en la rama, con `security` aprobada y M1 a M4 corregidos. Los PR 2 y 3 van en uno solo (developer, 2026-12-30). Siguen T011 a T014.
+**Estado**: tareas aprobadas por el developer (2026-12-13: "sí, aprobado, comencemos"). PR 1 (T001 a T004 y las correcciones de las revisiones) mergeado como #120 (`42c025c`, 2026-12-14). T005 a T010 hechas en la rama, con `security` aprobada y M1 a M4 corregidos. Los PR 2 y 3 van en uno solo (developer, 2026-12-30). T011 a T015 hechas; PR 4 mergeado como #126 (`fad0995`).
 
 Formato: `- [ ] T### [P] [US#] <entregable> — <ruta> · cierra: AC-n · nivel: <…> · est: <…> · verifica: <comando>`.
 Todas van con test primero (constitución IV): un test rojo por regla y uno por comando existente que se toca. Plantilla:
@@ -351,14 +351,14 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 6 · Cierre
 
-- [ ] T014 Verificación contra los AC y los gates (`qa`, una sola corrida completa):
+- [x] T014 Verificación contra los AC y los gates (`qa`, una sola corrida completa):
   - `npm test` entero, `npm run build`, `npm run lint`, `npm audit --omit=dev` y la proyección al día;
   - 100 % de ramas en `composition.ts`, `content.ts` y `brief.ts`;
   - los 4 controles sobre la a medida de prueba;
   - un veredicto por cada AC del 1 al 10, y AC-11 con la salida de T013 o reportado como pendiente.
 
   Ruta: `qa` · cierra: AC-1 a AC-10 · nivel: estándar · est: 80k · 1 h · verifica: `Veredicto: aprobado` en el reporte
-  · **corrida, sin el veredicto final** (2026-12-30). `qa` pidió cambios; los tres bloqueantes están corregidos y falta su recontrol:
+  · **hecha** (2026-12-30): `Veredicto: aprobado` en el recontrol. En la primera pasada `qa` pidió cambios, con tres bloqueantes, ya corregidos. PR 4 mergeado como #126 (`fad0995`):
   - **AC-9:** una sección a medida que rompe una regla de estilo no rompía el build. Ahora `sections-plugin.mjs` lo frena
     nombrando archivo y línea (rojo 2, verde 80/80 en `sections-*`), y la skill corre además `verify:section`.
   - **Cobertura:** nadie medía `brief.ts`. Umbral del 100 % y `brief.test.ts` (8 tests); sale una rama imposible.

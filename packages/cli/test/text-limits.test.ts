@@ -4,8 +4,9 @@
 // at or under the template's is enough. The template travels to each client repo, which has no CLI, so the check lives
 // here, where both exist.
 import { describe, expect, it } from 'vitest';
-import { TEXT_LIMITS } from '../../../templates/site/src/lib/site.ts';
+import { ACTIONS as SITE_ACTIONS, TEXT_LIMITS } from '../../../templates/site/src/lib/site.ts';
 import { BUSINESS_TEXT_MAX, emptyBusiness, setData } from '../src/domain/business-data.ts';
+import { ACTIONS as CLI_ACTIONS, TEXT_MAX } from '../src/domain/business-profile.ts';
 import { CONTENT_TEXT_MAX } from '../src/domain/content.ts';
 
 /** Each CLI cap and the template limit of the brief text it becomes. */
@@ -63,6 +64,14 @@ describe('text limits of the CLI and the brief schema', () => {
     for (const [cli, template] of Object.entries(PAIRS) as [keyof typeof PAIRS, keyof typeof TEXT_LIMITS][]) {
       expect(BUSINESS_TEXT_MAX[cli], `${cli} vs TEXT_LIMITS.${template}`).toBeLessThanOrEqual(TEXT_LIMITS[template]);
     }
+  });
+
+  it('the differentiator of the profile fits its brief text (US-27)', () => {
+    expect(TEXT_MAX).toBeLessThanOrEqual(TEXT_LIMITS.differentiator);
+  });
+
+  it('every action of the profile is one the site knows (US-27)', () => {
+    expect([...CLI_ACTIONS].sort()).toEqual([...SITE_ACTIONS].sort());
   });
 
   it('every CLI cap has its pair', () => {

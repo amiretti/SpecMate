@@ -12,6 +12,7 @@ import { SpecmateError } from '../domain/errors.ts';
 
 const FILE = 'composition.json';
 const CUSTOM_KEY = /^a-medida\/([A-Z][A-Za-z0-9]*)$/;
+const DRAWING_FILE = /^([a-z][a-z0-9-]*)\.svg$/;
 const VARIANT_FILE = /^([A-Z][A-Za-z0-9]*)\.astro$/;
 
 async function load(file: string): Promise<Record<string, unknown>> {
@@ -44,6 +45,17 @@ export const nodeSiteComposition: SiteComposition = {
         .sort();
     }
     return result;
+  },
+
+  async drawings(siteDir) {
+    let entries: Dirent[];
+    try {
+      entries = await readdir(path.join(siteDir, 'src', 'assets', 'drawings'), { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+    return entries.filter((file) => file.isFile()).flatMap((file) => DRAWING_FILE.exec(file.name)?.[1] ?? []);
   },
 
   async typesWithData(siteDir, relevamiento) {

@@ -7,7 +7,14 @@
 // them, naming file and line (FR-009).
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { compositionSource, loadComposition, variantFile } from '../src/lib/sections.ts';
+import {
+  compositionSource,
+  DRAWINGS,
+  drawingFile,
+  loadComposition,
+  loadDrawing,
+  variantFile,
+} from '../src/lib/sections.ts';
 import { customFindings } from '../test/lib/section-rules.mjs';
 
 const ID = 'virtual:specmate/sections';
@@ -21,6 +28,9 @@ export function sectionsPlugin({ root, compositionFile }) {
     load(id) {
       if (id !== RESOLVED) return undefined;
       const entries = loadComposition(compositionFile);
+      const drawing = loadDrawing(compositionFile);
+      if (drawing !== undefined && !existsSync(path.join(root, drawingFile(drawing))))
+        throw new Error(`composition.json: drawing "${drawing}" does not exist in ${DRAWINGS}`);
       const source = compositionSource(entries, (file) => existsSync(path.join(root, file)));
       const broken = entries
         .filter((entry) => entry.custom)

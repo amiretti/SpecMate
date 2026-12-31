@@ -11,6 +11,7 @@ import {
   compositionFile,
   confirmChanges,
   customSections,
+  drawingFor,
   effectiveComposition,
   emptyComposition,
   orderComposition,
@@ -242,6 +243,19 @@ describe('the composition file and its checks (FR-002, FR-003, AC-2)', () => {
         { key: 'contact/Banda', reason: 'objetivo: presupuesto' },
       ],
     });
+  });
+
+  it('carries the drawing of the trade only when the site has its file (US-27)', () => {
+    const entries = effectiveComposition(started(['hero', 'contact'], 'quote'));
+    expect(drawingFor('taller-mecanico', ['restaurante', 'taller-mecanico'])).toBe('taller-mecanico');
+    expect(drawingFor('taller-mecanico', [])).toBeUndefined();
+    expect(drawingFor('other:taller-mecanico', ['taller-mecanico'])).toBeUndefined();
+    expect(drawingFor(undefined, ['taller-mecanico'])).toBeUndefined();
+    expect(compositionFile(entries, 'taller-mecanico')).toEqual({
+      ...compositionFile(entries),
+      drawing: 'taller-mecanico',
+    });
+    expect(Object.keys(compositionFile(entries))).toEqual(['$schemaVersion', 'sections']);
   });
 
   it('every variant must have its file in the site library, base variants included', () => {

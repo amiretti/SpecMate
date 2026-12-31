@@ -19,9 +19,17 @@ const from = (source: string) => ({ source, confirmedBy: by });
 const profile = (category = 'restaurante'): Profile => ({
   version: 1,
   fields: Object.fromEntries(
-    FIELD_NAMES.map((name) => [name, sure(name === 'business.category' ? category : 'x', 'info.md')]),
+    FIELD_NAMES.map((name) => [
+      name,
+      sure({ 'business.category': category, 'goal.action': 'quote' }[name as string] ?? 'x', 'info.md'),
+    ]),
   ) as Profile['fields'],
 });
+/** What every brief of these profiles publishes from them (US-27). */
+const published = {
+  differentiator: { text: 'x', source: 'info.md', confirmedBy: by },
+  action: { value: 'quote', source: 'info.md', confirmedBy: by },
+};
 const business = (fields: Business['fields'] = {}): Business => ({
   version: 1,
   fields: {
@@ -66,6 +74,7 @@ describe('buildBrief', () => {
       name: { text: 'Lo de Prueba', ...from('info.md') },
       tagline: { text: 'Pastas de verdad', ...from('Harvi') },
       about: { text: 'Desde 1990.', ...from('info.md') },
+      ...published,
       contact: { email: { address: 'hola@prueba.example', ...from('info.md') } },
       allowedOrigins: [],
     });
@@ -107,6 +116,16 @@ describe('buildBrief', () => {
       logo: { light: 'src/assets/brand/logo-claro.svg', alt: 'Lo de Prueba', ...from('logo.svg') },
     });
     expect(brief.contact).toEqual({ phone: { ...phone, ...from('info.md') } });
+  });
+
+  it('publishes the differentiator and the action with where they came from, and not the rest of the profile (US-27)', () => {
+    const own = profile();
+    own.fields['business.differentiator'] = { state: 'confirmed', value: 'Por unidad', confirmedBy: by };
+    own.fields['goal.action'] = { state: 'confirmed', value: 'visit', source: 'table', confirmedBy: by };
+    const brief = buildBrief(inputs({ profile: own }));
+    expect(brief.differentiator).toEqual({ text: 'Por unidad', source: 'Harvi', confirmedBy: by });
+    expect(brief.action).toEqual({ value: 'visit', source: 'tabla de rubros', confirmedBy: by });
+    expect(Object.keys(brief)).not.toEqual(expect.arrayContaining([expect.stringMatching(/category|audience|tone/)]));
   });
 
   it('publishes the credential the category requires, not one left from another nor one that does not apply', () => {

@@ -4,7 +4,9 @@
 registry (US-20, ADR-0040 point 3). A page is its composition: `composition.json` at the root of the site repo
 (`{ "$schemaVersion": 1, "sections": [{ key, reason, custom? }] }`, written by `specmate compose`; US-25), or the file named by
 `SITE_COMPOSITION` (tests and variants, which may be a bare list of keys); without either it is `DEFAULT_COMPOSITION`,
-the `Clasica` variant of each type (US-23, US-24).
+the `Clasica` variant of each type (US-23, US-24). `drawing`, optional, names the drawing of the trade
+(`src/assets/drawings/<drawing>.svg`, US-27), shown when the client confirmed no cover photo; without its file the build
+fails naming it.
 
 ## The contract of a variant
 
@@ -16,7 +18,7 @@ the `Clasica` variant of each type (US-23, US-24).
 - **Only confirmed data** (US-23 S3): render nothing, not even an empty section or heading, when
   `hasSection(<type>, site)` is false. The address and "Cómo llegar" only with `site.address` (`directionsUrl`), the
   service area with `site.areaServed` (ADR-0035). Contact hrefs only from `contactLinks` (`src/lib/contact.ts`).
-- **Data per type:** hero `name`, `tagline`, `exampleNotice`, and the photo `image` (`{file, alt}`), shown through
+- **Data per type:** hero `name`, `tagline`, `differentiator` and the main button (`mainAction`, `src/lib/action.ts`), `exampleNotice`, and the photo `image` (`{file, alt}`), shown through
   `coverImage` only when there is one: the variant must look right without it; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
   with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`; contact `contactLinks`,
   `profiles`; faq `faq` (`{question, answer}`); team `team` (`{name, role, bio?, photo?: {file, alt}}`); gallery

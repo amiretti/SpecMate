@@ -15,13 +15,18 @@ export interface ContactLink {
 /** Phone numbers must not wrap mid-number: non-breaking spaces (U+00A0) and hyphens (U+2011). */
 export const noBreak = (text: string): string => text.replaceAll(' ', ' ').replaceAll('-', '‑');
 
-export function contactLinks(site: Site): ContactLink[] {
+/** `asks`: what the WhatsApp message says the visitor wants (the main button, src/lib/action.ts). */
+export function contactLinks(site: Site, asks = 'hacer un pedido'): ContactLink[] {
   const { phone, whatsapp, email } = site.contact;
   const links: ContactLink[] = [];
   if (phone)
     links.push({ channel: 'phone', href: `tel:${phone.e164}`, display: noBreak(phone.display), external: false });
   if (whatsapp) {
-    const text = encodeURIComponent(`Hola, quiero hacer un pedido a ${site.name}.`);
+    const text = encodeURIComponent(
+      asks === 'hacer un pedido'
+        ? `Hola, quiero hacer un pedido a ${site.name}.`
+        : `Hola, quiero ${asks} en ${site.name}.`,
+    );
     links.push({
       channel: 'whatsapp',
       href: `https://wa.me/${whatsapp.e164.replace(/\D/g, '')}?text=${text}`,

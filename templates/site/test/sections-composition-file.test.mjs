@@ -4,10 +4,12 @@
 // invalid file fails the build naming composition.json and the index. Builds are real Astro builds of a throwaway
 // copy of the template.
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { DEFAULT_COMPOSITION, loadComposition, parseComposition } from '../src/lib/sections.ts';
+import { sectionsPlugin } from '../scripts/sections-plugin.mjs';
+import { DEFAULT_COMPOSITION, loadComposition, parseComposition, parseDrawing } from '../src/lib/sections.ts';
 import { buildSite, VARIANTS } from './lib/build.mjs';
 import { removeCopy, templateCopy } from './lib/template-copy.mjs';
 
@@ -170,5 +172,37 @@ describe('the build reads composition.json at the site root (FR-002, AC-1, AC-3)
     const built = build('override', ['hero/Clasica', 'contact/Clasica']);
     assert.equal(built.status, 0, built.output);
     assert.deepEqual(mainIds(await readFile(path.join(copy, 'out-override', 'index.html'), 'utf8')), ['contacto']);
+  });
+});
+
+// US-27 (data-model.md; T003): the drawing of the trade is a design choice of the composition, optional.
+describe('composition.json: drawing', () => {
+  const file = (rest) => ({ $schemaVersion: 1, sections: [{ key: 'hero/Clasica', reason: 'r' }], ...rest });
+
+  it('names a drawing of src/assets/drawings/, or none', () => {
+    assert.equal(parseDrawing(file({ drawing: 'taller-mecanico' })), 'taller-mecanico');
+    assert.equal(parseDrawing(file({})), undefined);
+    assert.equal(parseDrawing(['hero/Clasica']), undefined);
+    assert.equal(parseComposition(file({ drawing: 'taller-mecanico' })).length, 1);
+  });
+
+  it('a name that is not one fails naming it: it becomes a path', () => {
+    for (const drawing of ['../x', 'a/b', 'A', '', 7, null, 'x.svg'])
+      assert.throws(() => parseComposition(file({ drawing })), /composition\.json: drawing/);
+  });
+
+  it('a drawing without a file fails the build naming it', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'drawing-'));
+    try {
+      const compositionFile = path.join(root, 'composition.json');
+      await writeFile(compositionFile, JSON.stringify({ $schemaVersion: 1, sections: [], drawing: 'nave' }));
+      const load = () => sectionsPlugin({ root, compositionFile }).load('\0virtual:specmate/sections');
+      assert.throws(load, { message: 'composition.json: drawing "nave" does not exist in src/assets/drawings/' });
+      await mkdir(path.join(root, 'src', 'assets', 'drawings'), { recursive: true });
+      await writeFile(path.join(root, 'src', 'assets', 'drawings', 'nave.svg'), '<svg/>');
+      assert.equal(load(), 'export default [];\n');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

@@ -317,9 +317,14 @@ export function requireFiles(entries: readonly CompositionEntry[], available: Av
       );
 }
 
+/** The drawing of the trade (US-27), when the site has one for the confirmed category: `available` are its files. */
+export const drawingFor = (category: string | undefined, available: readonly string[]): string | undefined =>
+  available.find((name) => name === category);
+
 /** The content of composition.json (data-model.md). */
-export const compositionFile = (entries: readonly CompositionEntry[]) => ({
+export const compositionFile = (entries: readonly CompositionEntry[], drawing?: string) => ({
   $schemaVersion: 1 as const,
+  ...(drawing === undefined ? {} : { drawing }),
   sections: entries.map((entry) => ({
     key: keyOf(entry),
     reason: entry.reason,
