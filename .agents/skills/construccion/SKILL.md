@@ -19,7 +19,7 @@ archivos del cliente en esta sesión: para eso están los comandos y el subagent
 
 ## 1. Estado
 
-Corré `specmate brief $0 --check` y `specmate content $0 --clients <carpeta>`.
+Corré `specmate brief $0 --check` y `specmate content $0`.
 
 - Si falta un dato del relevamiento, nombralo y mandá a Harvi a `/relevamiento $0`: acá no se completa.
 - Si `--check` solo dice que el brief cambió, seguí: se vuelve a armar en §5.
@@ -42,7 +42,7 @@ Corré `specmate brief $0 --check` y `specmate content $0 --clients <carpeta>`.
 
 ## 3. Confirmación del contenido
 
-Mostrá lo que imprime `specmate content $0 --clients <carpeta>`: cada ítem con su fuente y su cita, y cada foto con su
+Mostrá lo que imprime `specmate content $0`: cada ítem con su fuente y su cita, y cada foto con su
 descripción. Todo junto, en un solo resumen.
 
 - Harvi acepta: `confirm <destino><n>`, `confirm <destino>` o `confirm all`, con `--clients <carpeta>` si hay fotos.
@@ -78,6 +78,7 @@ otra tarea. No la escribas acá.
 2. `specmate brief $0`. Después, en la carpeta del sitio: `npm ci` (solo la primera vez) y `npm run build`.
 3. Corré los controles sobre ese sitio, de a uno: `npm run check:<control>` con `behavior`, `a11y`, `lighthouse`,
    `html`, `links`, `secrets`, `origins` y `deps`. **No** uses `npm run controls`: mide los ejemplos de la plantilla.
+   Si la composición lleva una sección a medida, sumá `npm run verify:section -- a-medida/<Nombre> --from src/sections`.
 4. Un control en rojo no se saltea ni se afloja. Si lo causa el contenido, volvé a §3; si lo causa una variante, elegí otra
    en §4; si es de la plantilla, reportalo. Como mucho **dos** vueltas: después parás y se lo llevás a Harvi (ADR-0033).
 
