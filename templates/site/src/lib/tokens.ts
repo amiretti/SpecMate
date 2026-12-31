@@ -133,6 +133,34 @@ const inks = (rows: ReadonlyArray<readonly [string, string]>): Array<readonly [s
   );
 };
 
+/**
+ * Text still to be read (US-27 T017): `--color-text-dim`, `--color-on-tint-dim` and `--color-on-inverse-dim`, each text
+ * color as close to its ground as it still reads (AA). A pair with no room to spare stays as it is.
+ */
+const dims = (rows: ReadonlyArray<readonly [string, string]>): Array<readonly [string, string]> => {
+  const colors = Object.fromEntries(rows);
+  const mix = (fore: string, back: string, share: number): string =>
+    `#${[1, 3, 5]
+      .map((at) => {
+        const [f, b] = [fore, back].map((hex) => Number.parseInt(hex.slice(at, at + 2), 16)) as [number, number];
+        return Math.round(b + (f - b) * share)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')}`;
+  return (
+    [
+      ['text', 'bg'],
+      ['on-tint', 'tint'],
+      ['on-inverse', 'inverse'],
+    ] as const
+  ).map(([name, ground]) => {
+    const [fore, back] = [colors[name], colors[ground]] as [string, string];
+    const step = Array.from({ length: 20 }, (_, i) => mix(fore, back, (i + 1) / 20));
+    return [`${name}-dim`, step.find((color) => contrast(color, back) >= READABLE) ?? fore] as const;
+  });
+};
+
 export function buildTokensCss(tokens: unknown): string {
   if (!isRecord(tokens)) throw new Error('tokens.json: tokens must be a JSON object');
   noExtras(tokens, ['$comment', 'color', 'font', 'space', 'radius', 'contentWidth', 'focusWidth'], '');
@@ -176,7 +204,7 @@ export function buildTokensCss(tokens: unknown): string {
 :root {
   color-scheme: light dark;
 
-${colorLines([...light, ...inks(light)], '  ')}
+${colorLines([...light, ...inks(light), ...dims(light)], '  ')}
 
   --font-body: ${family};
   --font-heading: ${headingStack(familyHeading)};
@@ -192,7 +220,7 @@ ${spaceValues.map(([n, v]) => `  --space-${n}: ${v};`).join('\n')}
 
 @media (prefers-color-scheme: dark) {
   :root {
-${colorLines([...dark, ...inks(dark)], '    ')}
+${colorLines([...dark, ...inks(dark), ...dims(dark)], '    ')}
   }
 }
 `;

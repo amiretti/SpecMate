@@ -41,8 +41,8 @@ const compositionsOf = (types) =>
   types.reduce((all, type) => all.flatMap((keys) => variantsOf(type).map((key) => [...keys, key])), [[]]);
 
 describe('the table has one row per variant (plan decision 3)', () => {
-  it('names the 37 variants of the library and nothing else', () => {
-    assert.equal(ALL.length, 37);
+  it('names the 39 variants of the library and nothing else', () => {
+    assert.equal(ALL.length, 39);
     assert.deepEqual(Object.keys(RHYTHM).sort(), [...ALL].sort());
   });
 
@@ -159,7 +159,14 @@ describe('what moves with the scroll (FR-007, AC-7)', () => {
         )
       )
         moving.push(key);
-    assert.deepEqual(moving.sort(), ['gallery/Cinta', 'team/Escena', 'team/Letras', 'testimonials/Apilados']);
+    assert.deepEqual(moving.sort(), [
+      'gallery/Cinta',
+      'gallery/Escena',
+      'services/Iluminada',
+      'team/Escena',
+      'team/Letras',
+      'testimonials/Apilados',
+    ]);
     assert.deepEqual(ALL.filter((key) => !key.startsWith('hero/') && scrolls([key])[0]).sort(), moving);
   });
 });

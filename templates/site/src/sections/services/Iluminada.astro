@@ -1,0 +1,145 @@
+---
+// Servicios Iluminada (US-27 T017): each list of services as lines as large as the page, one under the other, that light up
+// from side to side as they are read. The shorter the services, the larger; the ones still to come are dim, never below
+// AA (`--color-text-dim`, tokens.ts). With reduced motion, on paper or without scroll timelines every line is lit. The
+// paragraphs are notes under the list, as in Lateral. Each free section of the brief is its own section, in brief order.
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+type Free = Site['sections'][number];
+type List = Extract<Free, { items: unknown }>;
+type Note = Extract<Free, { body: unknown }>;
+
+const { site } = Astro.props;
+const groups: Array<{ list: List } | { notes: Note[] }> = [];
+for (const section of site.sections) {
+  const last = groups.at(-1);
+  if ('items' in section) groups.push({ list: section });
+  else if (last && 'notes' in last) last.notes.push(section);
+  else groups.push({ notes: [section] });
+}
+/** The longest line and how many there are: many or long ones are set smaller, so the list is never a page of its own. */
+const sizeOf = (items: readonly string[]) => {
+  const longest = Math.max(...items.map((item) => [...item].length));
+  if (items.length > 8 || longest > 48) return 's';
+  return longest > 28 || items.length > 6 ? 'm' : 'l';
+};
+---
+
+{
+  groups.map((group) =>
+    'list' in group ? (
+      <section id={group.list.id} aria-labelledby={`titulo-${group.list.id}`}>
+        <div class="container">
+          <h2 id={`titulo-${group.list.id}`}>{group.list.title}</h2>
+          <ul class={sizeOf(group.list.items)}>
+            {group.list.items.map((item) => (
+              <li>
+                <span class="line">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ) : (
+      <div class="container notes">
+        {group.notes.map((note) => (
+          <section class="note" id={note.id} aria-labelledby={`titulo-${note.id}`}>
+            <h2 id={`titulo-${note.id}`}>{note.title}</h2>
+            <p>{note.body}</p>
+          </section>
+        ))}
+      </div>
+    ),
+  )
+}
+
+<style>
+  h2 {
+    font-size: var(--font-size-statement);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-heading);
+    font-size: var(--text);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.05em;
+    line-height: 1.02;
+  }
+  li {
+    --near: 0.09em;
+    padding-block: var(--near);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .l {
+    --text: clamp(2.3rem, 8.2vw, 7.4rem);
+  }
+  .m {
+    --text: clamp(1.8rem, 5.4vw, 4.6rem);
+  }
+  .s {
+    --text: clamp(1.35rem, 3vw, 2.4rem);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .s li {
+    --near: 0.28em;
+  }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-3) var(--space-4);
+    padding-block: var(--space-3) var(--section-space, var(--space-4));
+    border-block-start: 1px solid var(--color-rule);
+  }
+  .notes:first-child {
+    padding-block-start: var(--section-space, var(--space-4));
+    border-block-start: 0;
+  }
+  .note {
+    padding-block: 0;
+  }
+  .note h2 {
+    margin-block-end: var(--space-1);
+    line-height: 1.2;
+  }
+  .note p {
+    max-inline-size: 48ch;
+    margin: 0;
+  }
+
+  /* On a screen only: paper prints no backgrounds, and the letters are painted with one. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (background-clip: text) {
+      .line {
+        --edge: color-mix(in srgb, var(--color-secondary) 60%, var(--color-text));
+        color: transparent;
+        background-image: linear-gradient(90deg, var(--color-text) 45%, var(--edge) 50%, var(--color-text-dim) 55%);
+        background-size: 220% 100%;
+        background-position: 0 0;
+        background-clip: text;
+        box-decoration-break: clone;
+        animation-name: light;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: cover 20% cover 48%;
+      }
+    }
+    @keyframes light {
+      from {
+        background-position: 100% 0;
+      }
+      to {
+        background-position: 0 0;
+      }
+    }
+  }
+</style>

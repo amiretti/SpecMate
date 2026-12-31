@@ -70,7 +70,8 @@ fails naming it.
   content it shines; with less, with reduced motion or without support it is still and whole. `team/Escena` (2 to 6 people,
   each with a photo) holds the section while the scroll changes the person; the CLI proposes it when it applies.
   `team/Letras` is the same scene when somebody's photo is missing: the initial is the portrait, over a color each.
-  `testimonials/Apilados` (2 to 6, none long) piles one panel over the other; `testimonials/Carrusel` takes any number and
+  `testimonials/Apilados` (2 to 6, none long) piles one panel over the other;
+  `services/Iluminada` lights each service as it is read; `gallery/Escena` (3 photos or more) opens the first one to the page; `testimonials/Carrusel` takes any number and
   scrolls on its own, so it may go next to a scene.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
@@ -78,6 +79,7 @@ fails naming it.
   site crossfades, and what two pages share travels between them (`view-transition-name`). "Cómo llegar" is always
   `src/components/Directions.astro`: a new tab, and the choice of app on a phone. A link inside a paragraph has to be told
   apart without its color alone (WCAG 1.4.1): weight, or a button.
+- **Text still to be read** (US-27): `--color-text-dim`, the text color of any ground as dim as AA allows (`tokens.ts`).
 - **A brand color as text** (US-27): `--color-accent-ink` and `--color-secondary-ink`, never `--color-accent` or
   `--color-secondary`, which are only checked as a background with their pair. The build gives the brand color where it
   reads at 4.5:1 on the page, and the text color otherwise.

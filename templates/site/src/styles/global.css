@@ -71,6 +71,7 @@ html {
   --color-surface: var(--color-tint);
   --color-text: var(--color-on-tint);
   --color-text-muted: var(--color-on-tint);
+  --color-text-dim: var(--color-on-tint-dim);
   --color-accent: var(--color-on-tint);
   --color-accent-ink: var(--color-on-tint);
   --color-secondary-ink: var(--color-on-tint);
@@ -84,6 +85,7 @@ html {
   --color-surface: var(--color-inverse);
   --color-text: var(--color-on-inverse);
   --color-text-muted: var(--color-on-inverse);
+  --color-text-dim: var(--color-on-inverse-dim);
   --color-accent: var(--color-on-inverse);
   --color-accent-ink: var(--color-on-inverse);
   --color-secondary-ink: var(--color-on-inverse);

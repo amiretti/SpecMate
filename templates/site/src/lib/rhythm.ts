@@ -28,6 +28,7 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'hero/Centrada': { layout: 'stack', scale: 'display', ground: 'base' },
   'hero/Clasica': { layout: 'split', scale: 'display', ground: 'base' },
   'services/Clasica': { layout: 'stack', scale: 'large' },
+  'services/Iluminada': { layout: 'stack', scale: 'large', likes: 'inverse' },
   'services/Lateral': { layout: 'split', scale: 'large' },
   'services/Tarjetas': { layout: 'grid', scale: 'large' },
   'about/Clasica': { layout: 'stack', scale: 'regular' },
@@ -40,6 +41,7 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'team/Letras': { layout: 'feature', scale: 'large', likes: 'base' },
   'gallery/Cinta': { layout: 'feature', scale: 'large', ground: 'base' },
   'gallery/Clasica': { layout: 'grid', scale: 'large' },
+  'gallery/Escena': { layout: 'feature', scale: 'large', likes: 'inverse' },
   'gallery/Mosaico': { layout: 'grid', scale: 'large' },
   'prices/Carta': { layout: 'list', scale: 'large', ground: 'base' },
   'prices/Clasica': { layout: 'list', scale: 'large' },
@@ -105,7 +107,14 @@ export function rhythm(keys: readonly string[], { map = false }: { map?: boolean
 }
 
 /** The variants that tie an animation to the scroll, besides the cover, whose drawing turns (FR-007). */
-const SCENES: ReadonlySet<string> = new Set(['gallery/Cinta', 'team/Escena', 'team/Letras', 'testimonials/Apilados']);
+const SCENES: ReadonlySet<string> = new Set([
+  'gallery/Cinta',
+  'gallery/Escena',
+  'services/Iluminada',
+  'team/Escena',
+  'team/Letras',
+  'testimonials/Apilados',
+]);
 
 /**
  * Which sections of a page move with the scroll, in order (US-27 FR-007): never two in a row. The cover gives way to
