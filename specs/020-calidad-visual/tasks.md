@@ -25,12 +25,17 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 
 ## Fase 1 · PR 1: los datos
 
-- [ ] T002 [US1] `brief.differentiator` y `brief.action` en el esquema (**commit propio**, zona crítica), según
+- [x] T002 [US1] `brief.differentiator` y `brief.action` en el esquema (**commit propio**, zona crítica), según
   `data-model.md`; tabla del botón en `src/lib/action.ts`. Rutas: `templates/site/src/lib/{site,action}.ts` y sus tests ·
   cierra: AC-3, AC-13 · nivel: máximo · est: 80k · verifica: `node --test templates/site/test/brief-action.test.mjs`
-- [ ] T003 [US1] El CLI publica los dos datos confirmados, y `compose confirm` escribe `drawing` desde la tabla de rubros.
+  · **hecha**: rojo (el módulo no existía), verde. La lista de acciones vive en `site.ts`, que el CLI carga solo. El mensaje de
+  WhatsApp del botón dice lo que pide la acción.
+- [x] T003 [US1] El CLI publica los dos datos confirmados, y `compose confirm` escribe `drawing` desde la tabla de rubros.
   Rutas: `packages/cli/src/domain/{brief,composition}.ts`, `templates/site/src/lib/sections.ts` y sus tests · cierra: AC-2 ·
   nivel: máximo · est: 80k · verifica: `npm run coverage -w @specmate/cli`
+  · **hecha**: CLI 1042 y 2 skip, 100 % de ramas en `brief.ts` y `composition.ts`. Dos tests fijaban que el diferencial y la
+  acción no se publicaban (D1-B): actualizados por la decisión de §7. Costo asumido: un repo de cliente creado con la
+  plantilla anterior no acepta las claves nuevas; todavía no hay ninguno publicado.
 - [ ] T004 Revisión `security` (bloqueante) de T002 y T003 · nivel: máximo · est: 40k · verifica: `Veredicto: aprobado`
 
 ## Fase 2 · PR 2: base y piloto
