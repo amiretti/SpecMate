@@ -110,7 +110,7 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
       return field && label ? [{ label, value: field.value, ...provenance(field) }] : [];
     });
   if (credentials.length > 0) brief.credentials = credentials;
-  const logo = inputs.logo ? logoForBrief(inputs.logo) : undefined;
+  const logo = logoForBrief(inputs.logo);
   if (logo) brief.logo = logo;
   brief.allowedOrigins = [];
   // The cover, team, gallery, prices, testimonials, free and a-medida sections: only the confirmed ones (US-25 FR-007).

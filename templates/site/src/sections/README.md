@@ -51,7 +51,7 @@ What the library does not have is written for one site, lives in its repo and is
 - **Content:** only `site.custom.<Nombre>` (`brief.custom`, confirmed): `{ title, text }` or `{ title, items }`; render
   both forms, and nothing when it is missing. A key of `brief.custom` that names no a-medida section of the composition
   breaks the build (`checkCustomContent`, run by `Base.astro`).
-- **Rules:** the same as a variant, plus `literal text`: a text written in the section fails, with file and line, wherever
+- **Rules** (the build runs them and fails naming file and line): the same as a variant, plus `literal text`: a text written in the section fails, with file and line, wherever
   it is: the markup, `{'texto'}`, a constant, an attribute people see or hear (`alt`, `title`, `aria-label`…), a prop of
   a component, or the CSS (`content`, a list marker, a custom property). So does a number shown as is (`{35}`) or held in
   a list or an object. When in doubt it fails: write a class name in its `class`, not in a constant. It does not see what
