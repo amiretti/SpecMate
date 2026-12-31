@@ -19,5 +19,21 @@ export function nameLines(name: string): NameLines {
   };
 }
 
-/** A scene gives each person a screen: from 2 people to 6. */
-export const fitsScene = (people: number): boolean => people >= 2 && people <= 6;
+/** The lines the role and the bio take on the narrowest phone, at the most. */
+const linesOf = ({ role, bio = '' }: { role: string; bio?: string | undefined }): number =>
+  Math.ceil([...role].length / 22) + Math.ceil([...bio].length / 26);
+const FEW = 4;
+const MOST = 8;
+
+/**
+ * A scene gives each person a screen, where the page holds still: from 2 people to 6, and only if what is said of each
+ * one fits whole, because nobody could scroll to the rest. `talks` asks for the taller room. packages/cli/src/domain/
+ * scenes.ts has the same limits (a test compares them).
+ */
+export function sceneOf(
+  members: ReadonlyArray<{ role: string; bio?: string | undefined }>,
+): 'brief' | 'talks' | undefined {
+  if (members.length < 2 || members.length > 6) return undefined;
+  const lines = Math.max(...members.map(linesOf));
+  return lines <= FEW ? 'brief' : lines <= MOST ? 'talks' : undefined;
+}

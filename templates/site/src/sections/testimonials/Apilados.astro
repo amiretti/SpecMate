@@ -12,7 +12,7 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.testimonials;
-const pile = canPile(site.testimonials.map((item) => item.text));
+const pile = canPile(site.testimonials);
 ---
 
 {

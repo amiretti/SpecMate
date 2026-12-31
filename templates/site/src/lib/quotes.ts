@@ -7,6 +7,11 @@ export const quoteSize = (text: string): 'l' | 'm' | 's' => {
   return length <= 70 ? 'l' : length <= 150 ? 'm' : 's';
 };
 
+/** What is said of the author, in the two lines a panel has for it. */
+const CONTEXT_MAX = 60;
+
 /** They pile up only when each one fits a screen: 2 to 6, none of them long. */
-export const canPile = (texts: readonly string[]): boolean =>
-  texts.length >= 2 && texts.length <= 6 && texts.every((text) => quoteSize(text) !== 's');
+export const canPile = (quotes: ReadonlyArray<{ text: string; context?: string | undefined }>): boolean =>
+  quotes.length >= 2 &&
+  quotes.length <= 6 &&
+  quotes.every(({ text, context = '' }) => quoteSize(text) !== 's' && [...context].length <= CONTEXT_MAX);

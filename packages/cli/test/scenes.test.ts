@@ -32,12 +32,30 @@ describe('the variant that suits the content', () => {
     ['team', '6 people with photo', { team: people(6) }, 'Escena'],
     ['team', 'one without', { team: people(3, 1) }, 'Letras'],
     ['team', 'nobody with photo', { team: people(3, 3) }, 'Letras'],
+    [
+      'team',
+      'a bio that fits',
+      { team: people(2).map((p) => ({ ...p, role: 'x'.repeat(22), bio: 'x'.repeat(182) })) },
+      'Escena',
+    ],
+    [
+      'team',
+      'a long bio',
+      { team: people(2).map((p) => ({ ...p, role: 'x'.repeat(22), bio: 'x'.repeat(183) })) },
+      undefined,
+    ],
     ['team', 'one person', { team: people(1) }, undefined],
     ['team', '7 people', { team: people(7) }, undefined],
     ['gallery', '3 photos', { gallery: photos(3) }, 'Escena'],
     ['gallery', '2 photos', { gallery: photos(2) }, undefined],
     ['testimonials', '2 short', { testimonials: quotes(2, 150) }, 'Apilados'],
     ['testimonials', 'a long one', { testimonials: quotes(2, 151) }, 'Carrusel'],
+    [
+      'testimonials',
+      'a long context',
+      { testimonials: quotes(2).map((q) => ({ ...q, context: 'x'.repeat(61) })) },
+      'Carrusel',
+    ],
     ['testimonials', '7', { testimonials: quotes(7) }, 'Carrusel'],
     ['testimonials', 'one', { testimonials: quotes(1) }, undefined],
     ['services', '3 short', { sections: services(3, 48) }, 'Iluminada'],
@@ -59,6 +77,40 @@ describe('the variant that suits the content', () => {
       reason: 'falta la foto de alguien del equipo',
     });
     expect(pickVariants(FULL, ['team', 'prices'], { team: ['Clasica'] })).toEqual({});
+  });
+});
+
+describe('the limits are the ones of the template', () => {
+  const lib = (file: string) => import(new URL(`../../../templates/site/src/lib/${file}`, import.meta.url).href);
+
+  it('picks a scene for a team only when the section would be one', async () => {
+    const { sceneOf } = await lib('team.ts');
+    for (const n of [1, 2, 6, 7])
+      for (const role of [10, 22, 23, 80])
+        for (const bio of [0, 100, 156, 157, 182, 183, 400]) {
+          const team = people(n).map((p) => ({ ...p, role: 'x'.repeat(role), bio: 'x'.repeat(bio) }));
+          expect([n, role, bio, pick('team', { team }) === 'Escena']).toEqual([
+            n,
+            role,
+            bio,
+            sceneOf(team) !== undefined,
+          ]);
+        }
+  });
+
+  it('piles the testimonials only when the section would pile them', async () => {
+    const { canPile } = await lib('quotes.ts');
+    for (const n of [2, 6, 7])
+      for (const length of [150, 151])
+        for (const context of [0, 60, 61]) {
+          const testimonials = quotes(n, length).map((q) => ({ ...q, context: 'x'.repeat(context) }));
+          expect([n, length, context, pick('testimonials', { testimonials }) === 'Apilados']).toEqual([
+            n,
+            length,
+            context,
+            canPile(testimonials),
+          ]);
+        }
   });
 });
 

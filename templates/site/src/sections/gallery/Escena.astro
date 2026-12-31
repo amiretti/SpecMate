@@ -92,7 +92,8 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
     padding-block-start: var(--space-3);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  /* Not on a low screen: the photos around would cover the title. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
     @supports (animation-timeline: view()) {
       .scene {
         padding-block-start: 0;

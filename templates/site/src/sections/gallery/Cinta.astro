@@ -66,7 +66,7 @@ const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: var(--space-2);
   }
   figure {
@@ -77,6 +77,12 @@ const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
     inline-size: 100%;
     block-size: auto;
     border-radius: var(--radius);
+  }
+  /* A photo alone takes the width, and no more than the screen. */
+  li:only-child img {
+    --most: 56svh;
+    max-block-size: var(--most);
+    object-fit: cover;
   }
   figcaption {
     margin-block-start: var(--space-1);

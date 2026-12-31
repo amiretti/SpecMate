@@ -120,6 +120,7 @@ describe('Servicios Iluminada y Galería Escena (Chromium)', { concurrency: fals
   for (const [width, height] of [
     [1280, 800],
     [360, 740],
+    [360, 600],
   ])
     it(`${width}x${height}: the first photo grows until it is the stage, under the header`, () =>
       open('three', { width, height }, async (page) => {
@@ -145,11 +146,16 @@ describe('Servicios Iluminada y Galería Escena (Chromium)', { concurrency: fals
                 const { left, right } = range.getBoundingClientRect();
                 return left < 0 || right > innerWidth;
               }).length,
+              title: (() => {
+                const h2 = document.querySelector('#galeria h2').getBoundingClientRect();
+                return document.elementFromPoint(h2.left + 4, (h2.top + h2.bottom) / 2)?.tagName;
+              })(),
               sideways: document.documentElement.scrollWidth - innerWidth,
             };
           }, part);
         const [start, end] = [await at(0.02), await at(0.95)];
         assert.deepEqual([start.held, start.corners, start.middle, start.cut], [true, 0, true, 0]);
+        assert.equal(start.title, 'H2', 'no photo over the title');
         assert.deepEqual([end.held, end.corners, end.middle], [true, 2, true]);
         assert.ok(start.sideways <= 0 && end.sideways <= 0);
       }));

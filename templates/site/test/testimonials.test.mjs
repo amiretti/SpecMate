@@ -34,7 +34,18 @@ const LONG = quote(
   'Llevé el auto por un ruido que ya habían mirado en otros dos talleres. '.repeat(5).trim(),
   'Sofía Ríos',
 );
-const QUOTES = { four: FOUR, one: FOUR.slice(0, 1), long: [...FOUR.slice(0, 2), LONG] };
+/** The longest that piles up, with where they come from. */
+const FULL = Array.from({ length: 3 }, (_, i) =>
+  quote(
+    'Me explicaron qué tenía el auto, me pasaron el presupuesto por escrito y lo tuve listo el mismo día que habían dicho, sin sorpresas ni vueltas de más.'.slice(
+      0,
+      150,
+    ),
+    ['Pedro Sosa', 'Lucía Mena', 'Ramón Vega'][i],
+    'dueño de una flota de reparto',
+  ),
+);
+const QUOTES = { four: FOUR, full: FULL, one: FOUR.slice(0, 1), long: [...FOUR.slice(0, 2), LONG] };
 
 describe('Testimonios Apilados y Carrusel', { concurrency: false }, () => {
   let copy;
@@ -127,6 +138,15 @@ describe('Testimonios Apilados y Carrusel', { concurrency: false }, () => {
         assert.deepEqual(seen.read, [0, 1, 2, 3]);
         assert.ok(seen.covered, 'they pile up');
         assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+      }));
+
+  for (const [width, height] of [
+    [360, 600],
+    [1280, 650],
+  ])
+    it(`Apilados, ${width}x${height}: the longest that pile up are read whole too`, () =>
+      open('Apilados-full', { width, height }, async (page) => {
+        assert.deepEqual((await readWhole(page)).read, [0, 1, 2]);
       }));
 
   for (const [key, options, why] of [

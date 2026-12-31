@@ -15,10 +15,10 @@ import { serve } from './lib/serve.mjs';
 import { removeCopy, templateCopy } from './lib/template-copy.mjs';
 
 const photo = section.brief.team.find((member) => member.photo).photo;
-const person = (name, withPhoto = true) => ({
+const person = (name, withPhoto = true, bio = 'Atiende el taller.') => ({
   name,
   role: 'Mecánica',
-  bio: 'Atiende el taller.',
+  bio,
   ...(withPhoto ? { photo } : {}),
   source: 'equipo.txt',
   confirmedBy: 'Harvi',
@@ -38,10 +38,15 @@ const VARIANTS = {
     ],
   },
 };
+const BIO = 'Repara motores y cajas de autos, y atiende a quien llega. '.repeat(8);
+const long = (n) => `${BIO.slice(0, n - 1).trim()}.`;
 const TEAMS = {
   two: [person('Carla Ríos'), person('Maximiliano Echeverría Goicoechea')],
   three: ['Ana Paz', 'Bruno Sol', 'Elsa'].map((name) => person(name)),
   mixed: [person('Carla Ríos'), person('Diego Luna', false)],
+  // A line, two or three, and more than a scene can hold: the longest a bio may be (TEXT_LIMITS).
+  words: [90, 160].map((n, i) => person(['Ana Paz', 'Bruno Sol'][i], true, long(n))),
+  essay: [person('Ana Paz'), person('Bruno Sol', true, long(400))],
   one: [person('Carla Ríos')],
   seven: ['Ana', 'Beto', 'Caro', 'Dani', 'Elsa', 'Fede', 'Gabi'].map((name) => person(name)),
 };
@@ -153,6 +158,44 @@ for (const [variant, { still }] of Object.entries(VARIANTS))
           for (const right of rights) assert.ok(right <= width, `${right} of ${width}`);
         });
     });
+
+    it('what is said of each person is whole on the screen when it is their turn, on any screen', async () => {
+      for (const [width, height] of [
+        [320, 740],
+        [360, 640],
+        [1280, 650],
+      ])
+        await open('words', { width, height }, async (page) => {
+          for (const [i, part] of [0.1, 0.97].entries()) {
+            await at(page, part);
+            const { cut, name } = await page.evaluate((k) => {
+              const li = document.querySelectorAll('#equipo li')[k];
+              const boxOf = (node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return range.getBoundingClientRect();
+              };
+              const [text, box] = [boxOf(li.querySelector('.who p')), li.querySelector('.who').getBoundingClientRect()];
+              return {
+                cut: Math.round(Math.max(text.bottom - box.bottom, text.bottom - innerHeight, box.top - text.top)),
+                name: Math.round(boxOf(li.querySelector('h3 .line:last-child .roll')).bottom - text.top),
+              };
+            }, i);
+            assert.ok(cut <= 1, `${width}x${height}, person ${i}: ${cut} px cut`);
+            assert.ok(name <= 24, `${width}x${height}, person ${i}: the name over the words, ${name} px`);
+          }
+        });
+    });
+
+    for (const [name, options, why] of [
+      ['essay', {}, 'a long bio'],
+      ['three', { width: 740, height: 360 }, 'a low screen'],
+    ])
+      it(`${why}: everybody at once, still, and nothing is cut`, () =>
+        open(name, options, async (page) => {
+          const seen = await everybody(page);
+          assert.deepEqual([seen.positions, seen.hidden, seen.moving], [seen.people, 0, 0]);
+        }));
 
     const everybody = (page) =>
       page.evaluate(() => {

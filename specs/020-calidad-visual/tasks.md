@@ -105,3 +105,7 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   nivel: máximo · est: 120k · verifica: manual
 - [ ] T012 Skills `scroll-motion` y `construccion`, `src/sections/README.md`, y `qa` final. · nivel: estándar · est: 80k ·
   verifica: `Veredicto: aprobado`
+  Primera vuelta de `qa` (81f79c4): `cambios-pedidos`. B1, una bio larga se cortaba en las escenas de Equipo: ahora solo hay escena si
+  lo que se dice de cada uno entra entero (`sceneOf`, con el mismo límite en el CLI), y en una pantalla baja todo queda quieto. B2,
+  AC-12: `test/library-one.test.mjs` mide las 39 variantes de los 11 tipos con un solo ítem. B3, AC-14: los tres sitios reconstruidos,
+  con los 8 controles y AC-1 y AC-3 a AC-8 medidos a 360 y 1280 px (`specmate-t013/ac14/`, fuera del repo).

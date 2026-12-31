@@ -5,7 +5,7 @@ import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
 // person opens in a circle over the one before, the letter turns and the name rolls. Any other team, reduced motion or a
 // browser without scroll timelines get everybody at once, still. In CSS alone, and no text depends on opacity.
 import type { Site } from '../../lib/site.ts';
-import { fitsScene, nameLines } from '../../lib/team.ts';
+import { nameLines, sceneOf } from '../../lib/team.ts';
 
 interface Props {
   site: Site;
@@ -14,12 +14,12 @@ interface Props {
 const { site } = Astro.props;
 const id = SECTION_IDS.team;
 const members = site.team.map((member) => ({ ...member, ...nameLines(member.name) }));
-const scene = fitsScene(members.length);
+const scene = sceneOf(members);
 ---
 
 {
   hasSection('team', site) && (
-    <section id={id} class:list={[scene && ['scene', `of-${members.length}`]]} aria-labelledby={`titulo-${id}`}>
+    <section id={id} class:list={[scene && ['scene', scene, `of-${members.length}`]]} aria-labelledby={`titulo-${id}`}>
       <div class="stage">
         <h2 id={`titulo-${id}`}>Equipo</h2>
         <ul>
@@ -136,7 +136,8 @@ const scene = fitsScene(members.length);
     line-height: 1.3;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  /* Not on a low screen: the name and the words would not fit under the header. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
     @supports (animation-timeline: view()) {
       .scene {
         /* Each person takes a screen and a quarter of scroll. */
@@ -145,8 +146,14 @@ const scene = fitsScene(members.length);
         --side: max(var(--space-2), calc((100vw - var(--content-width)) / 2));
         block-size: calc(var(--n) * var(--hold) + 30svh);
         padding: 0;
+        /* The room for the words, in lines of text: as many as sceneOf (team.ts) lets in. */
+        --rows: 4.4;
+        --words-size: calc(var(--rows) * var(--line-height) * var(--font-size-base));
         view-timeline-name: --team;
         view-timeline-axis: block;
+      }
+      .talks {
+        --rows: 8.4;
       }
       .of-2 {
         --n: 2;
@@ -225,7 +232,9 @@ const scene = fitsScene(members.length);
       }
       .scene h3 {
         position: absolute;
-        inset: auto var(--space-2) calc(var(--space-5) * 2.4) var(--side);
+        /* Above the words, with room for the tails of its own letters. */
+        --tail: 0.16em;
+        inset: auto var(--space-2) calc(var(--space-3) + var(--words-size) + var(--space-2) + var(--tail)) var(--side);
         letter-spacing: -0.055em;
         font-size: var(--letter);
         line-height: 0.84;
@@ -258,7 +267,7 @@ const scene = fitsScene(members.length);
       .scene .who {
         position: absolute;
         inset: auto var(--space-2) var(--space-3) var(--side);
-        block-size: calc(var(--space-5) * 1.7);
+        block-size: var(--words-size);
       }
       /* As tall as its cut, so it rolls out of it whole. */
       .scene .who .roll {
@@ -306,14 +315,15 @@ const scene = fitsScene(members.length);
           --top: 6%;
           --out: -5vw;
         }
-        .scene h3 {
-          inset-block-end: calc(var(--space-5) * 2.5);
+        /* The words are set wider here, in fewer lines. */
+        .talks {
+          --rows: 5.6;
         }
         .scene .xl {
-          --letter: min(15vw, calc(var(--content-width) * 0.21));
+          --letter: min(15vw, 24svh, calc(var(--content-width) * 0.21));
         }
         .scene .l {
-          --letter: min(11vw, calc(var(--content-width) * 0.155));
+          --letter: min(11vw, 20svh, calc(var(--content-width) * 0.155));
         }
         .scene .m {
           --letter: min(7.4vw, calc(var(--content-width) * 0.105));

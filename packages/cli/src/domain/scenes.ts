@@ -24,12 +24,16 @@ const listOf = (brief: Record<string, unknown>, key: string): Record<string, unk
   const value = brief[key];
   return Array.isArray(value) ? value.filter(isRecord) : [];
 };
-const lengthOf = (value: unknown): number => [...String(value)].length;
+const lengthOf = (value: unknown): number => [...String(value ?? '')].length;
 
 /** From 2 to 6: each person, or each testimonial, takes a screen. */
 const fitsScreens = (n: number): boolean => n >= 2 && n <= 6;
-/** The longest testimonial that fits a panel, as canPile in the template's src/lib/quotes.ts. */
+/** The longest testimonial that fits a panel, and its context, as canPile in the template's src/lib/quotes.ts. */
 const QUOTE_MAX = 150;
+const CONTEXT_MAX = 60;
+/** What is said of a person fits their screen, where nobody could scroll to the rest: sceneOf in src/lib/team.ts. */
+const wordsFit = (member: Record<string, unknown>): boolean =>
+  Math.ceil(lengthOf(member.role) / 22) + Math.ceil(lengthOf(member.bio) / 26) <= 8;
 /** The services that fit a page as large lines, and the longest one. */
 const LINES = { min: 3, max: 8, length: 48 };
 
@@ -37,7 +41,7 @@ const LINES = { min: 3, max: 8, length: 48 };
 const OPTIONS: Partial<Record<SectionType, (brief: Record<string, unknown>) => Option[]>> = {
   team: (brief) => {
     const team = listOf(brief, 'team');
-    if (!fitsScreens(team.length)) return [];
+    if (!fitsScreens(team.length) || !team.every(wordsFit)) return [];
     return team.every((member) => member.photo !== undefined)
       ? [{ variant: 'Escena', reason: 'todo el equipo tiene foto', moves: true }]
       : [{ variant: 'Letras', reason: 'falta la foto de alguien del equipo', moves: true }];
@@ -50,7 +54,8 @@ const OPTIONS: Partial<Record<SectionType, (brief: Record<string, unknown>) => O
     const quotes = listOf(brief, 'testimonials');
     if (quotes.length < 2) return [];
     const strip: Option = { variant: 'Carrusel', reason: 'varios testimonios, de a uno' };
-    return fitsScreens(quotes.length) && quotes.every((quote) => lengthOf(quote.text) <= QUOTE_MAX)
+    return fitsScreens(quotes.length) &&
+      quotes.every((quote) => lengthOf(quote.text) <= QUOTE_MAX && lengthOf(quote.context) <= CONTEXT_MAX)
       ? [{ variant: 'Apilados', reason: 'pocos testimonios y cortos: se leen de a uno', moves: true }, strip]
       : [strip];
   },

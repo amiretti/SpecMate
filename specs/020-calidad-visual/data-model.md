@@ -50,8 +50,8 @@ Cada variante que mueve algo declara su recurso y desde cuántos ítems luce; co
 | Recurso | Dónde rinde | Desde | En el celular |
 |---|---|---|---|
 | Tarjetas apiladas | Testimonios (en precios no: se comparan) | 2, ninguno largo | Se apilan igual |
-| Tarjetas que se deslizan (swipe) | Testimonios, equipo, galería | 3 | Con el dedo (`scroll-snap`, sin barra a la vista, y una tarjeta que asoma); flechas y puntos solo donde el navegador los da |
-| Pin and scrub | Equipo, galería | 3 | Se deslizan |
+| Tarjetas que se deslizan (swipe) | Testimonios | 2 | Con el dedo (`scroll-snap`, sin barra a la vista, y una tarjeta que asoma); flechas y puntos solo donde el navegador los da |
+| Pin and scrub | Equipo (hasta 6, y solo si lo que se dice de cada uno entra entero), galería | 2 en equipo, 3 en galería | Igual; en una pantalla baja, quietos |
 | Foto que crece | Portada, foto destacada | 1 foto | Igual |
 | Texto que se ilumina | Nosotros, el diferencial | un párrafo | Igual |
 
