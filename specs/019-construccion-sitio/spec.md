@@ -1,7 +1,7 @@
 ---
 id: US-25
 titulo: Construir el sitio de un cliente desde su relevamiento y una composición
-estado: aprobada
+estado: hecha
 origen: https://github.com/amiretti/SpecMate/issues/105
 analisis: no requerido (mapa del estado actual en el Registro de la sesión; las reglas salen de ADR-0032, ADR-0040 y ADR-0041)
 depende_de: [US-23, US-24]

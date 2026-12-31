@@ -1,0 +1,56 @@
+---
+spec: spec.md
+plan: plan.md
+estimacion_total: ~1,3M tok · ~5 sesiones · ~2.500 líneas
+---
+
+# Tareas: US-27, calidad visual de la biblioteca de secciones
+
+**Escribe**: el lead, inline, salvo T005 a T007 y T010 (`frontend`). **Verifica**: `security` sobre T002 y T003 (T004); `qa`
+una vez por entrega (T009, T012). **Estado**: plan aprobado por el developer (2026-12-31: "sí").
+
+Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · verifica`. Test primero (constitución IV).
+
+## Fase 0 · Dirección
+
+- [x] T001 [US1] Bosquejo de `taller-demo`: dos direcciones distintas (primera pantalla y dos secciones), HTML y CSS
+  estáticos con sus tokens, fuera de la plantilla, con capturas a 360 y 1280 px. Sin contenido inventado. · cierra:
+  decisión 1 · nivel: máximo · est: 100k · verifica: Harvi elige una. **Bloquea T005 a T012.**
+  · **hecha** (2026-12-31). Harvi eligió **B, "la pieza en la mano"** ("creo que me gusta más b"), sobre A (portada naranja
+  con un auto en el elevador). Referencia en `boceto/`: fondo claro, un disco de freno enorme cortado por el borde, una sola
+  pieza en el color secundario, Servicios sobre fondo oscuro y un precio destacado.
+  - **Para el piloto:** el diferencial tiene que pesar más que en el boceto, donde es un párrafo chico.
+  - **Tipografía:** los títulos usan Arial Black, que muchos celulares no traen (ADR-0030 pide autoalojar). Proponer una
+    libre parecida y mostrársela a Harvi antes de usarla.
+
+## Fase 1 · PR 1: los datos
+
+- [ ] T002 [US1] `brief.differentiator` y `brief.action` en el esquema (**commit propio**, zona crítica), según
+  `data-model.md`; tabla del botón en `src/lib/action.ts`. Rutas: `templates/site/src/lib/{site,action}.ts` y sus tests ·
+  cierra: AC-3, AC-13 · nivel: máximo · est: 80k · verifica: `node --test templates/site/test/brief-action.test.mjs`
+- [ ] T003 [US1] El CLI publica los dos datos confirmados, y `compose confirm` escribe `drawing` desde la tabla de rubros.
+  Rutas: `packages/cli/src/domain/{brief,composition}.ts`, `templates/site/src/lib/sections.ts` y sus tests · cierra: AC-2 ·
+  nivel: máximo · est: 80k · verifica: `npm run coverage -w @specmate/cli`
+- [ ] T004 Revisión `security` (bloqueante) de T002 y T003 · nivel: máximo · est: 40k · verifica: `Veredicto: aprobado`
+
+## Fase 2 · PR 2: base y piloto
+
+- [ ] T005 [US1] Ritmo y escala: `src/lib/rhythm.ts`, `Sections.astro` y `global.css`; una fila por variante; sin `rise`
+  general. Prueba con todas las composiciones de la tabla de rubros. · cierra: AC-4, AC-5, AC-7 · nivel: máximo · est: 100k ·
+  verifica: `node --test templates/site/test/rhythm.test.mjs`
+- [ ] T006 [US1] Portada y header: `hero/Banda` según la dirección elegida, botón, dibujo `taller-mecanico` y enlace a
+  Servicios. · cierra: AC-1, AC-6, AC-8 · nivel: máximo · est: 130k · verifica: `test/first-screen.test.mjs` a 360 y 1280 px
+- [ ] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
+  verifica: `npm run verify:section` sobre cada una
+- [ ] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
+  mucho dos vueltas. · cierra: AC-10 · nivel: máximo · est: 80k · verifica: manual
+- [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
+
+## Fase 3 · PR 3: el resto (no empieza sin AC-10)
+
+- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`. · cierra: AC-11, AC-12 · nivel: estándar ·
+  est: 300k · verifica: las 33 pasan `verify:section`
+- [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
+  nivel: máximo · est: 120k · verifica: manual
+- [ ] T012 Skills `scroll-motion` y `construccion`, `src/sections/README.md`, y `qa` final. · nivel: estándar · est: 80k ·
+  verifica: `Veredicto: aprobado`
