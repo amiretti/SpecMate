@@ -69,7 +69,7 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   máximo · est: 120k · verifica: `test/map.test.mjs`
 - [x] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
   nivel: máximo · est: 130k · verifica: `npm run coverage -w @specmate/cli`. Después, `security` (bloqueante) sobre T013 y T014.
-- [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
+- [x] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
   Primera vuelta: `cambios-pedidos` (AC-7, dos secciones seguidas que se mueven; AC-9, sin registro). Corregido: `scrolls` de
   `src/lib/rhythm.ts`, y `npm run verify:section` (2026-12-31) en las 18 variantes tocadas, 4/4 cada una: `about/Clasica`,
   `contact/{Banda,Clasica,Filas}`, `faq/Columnas`, `gallery/Cinta`, `hero/{Banda,Centrada,Clasica}`, `hours/Clasica`,
@@ -80,9 +80,9 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 **Alcance decidido por Harvi (2026-12-31): "B"**, todas las variantes al nivel de `team/Escena`, ~1,3M tokens (el piloto costó
 ~1,6M contra 500k previstos). Cada escena se muestra antes en un boceto en movimiento y se construye solo si la aprueba.
 
-- [ ] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
+- [x] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
   (2026-12-31: "B sí"). Si falta la foto de alguno, vale para todos. · nivel: máximo · est: 60k · verifica: `test/team.test.mjs`
-- [ ] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
+- [x] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
   Respuesta (2026-12-31): "me encantaron todos los efecto... el único que me hace un poco de ruido es el de precios... por lo
   general la vista de precios es un poco más estática (con efectos en hovers y quizás podemos aplicar alguno como magnification
   o blur pero no se si conviene mostrar paneles que se apilan aquí. el efecto me encanta, pero lo usaría en otra section".

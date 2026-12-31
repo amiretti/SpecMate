@@ -37,6 +37,7 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'team/Clasica': { layout: 'grid', scale: 'regular' },
   'team/Directorio': { layout: 'list', scale: 'regular' },
   'team/Escena': { layout: 'feature', scale: 'large', likes: 'inverse' },
+  'team/Letras': { layout: 'feature', scale: 'large', likes: 'base' },
   'gallery/Cinta': { layout: 'feature', scale: 'large', ground: 'base' },
   'gallery/Clasica': { layout: 'grid', scale: 'large' },
   'gallery/Mosaico': { layout: 'grid', scale: 'large' },
@@ -102,7 +103,7 @@ export function rhythm(keys: readonly string[], { map = false }: { map?: boolean
 }
 
 /** The variants that tie an animation to the scroll, besides the cover, whose drawing turns (FR-007). */
-const SCENES: ReadonlySet<string> = new Set(['gallery/Cinta', 'team/Escena']);
+const SCENES: ReadonlySet<string> = new Set(['gallery/Cinta', 'team/Escena', 'team/Letras']);
 
 /**
  * Which sections of a page move with the scroll, in order (US-27 FR-007): never two in a row. The cover gives way to

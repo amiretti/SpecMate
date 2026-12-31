@@ -68,6 +68,7 @@ fails naming it.
 - **Scenes** (US-27 FR-007): a variant that moves is a resource, never an obligation, and says in its header from how much
   content it shines; with less, with reduced motion or without support it is still and whole. `team/Escena` (2 to 6 people,
   each with a photo) holds the section while the scroll changes the person; the CLI proposes it when it applies.
+  `team/Letras` is the same scene when somebody's photo is missing: the initial is the portrait, over a color each.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
   grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the

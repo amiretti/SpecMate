@@ -6,6 +6,7 @@ import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
 // 2 to 6 people with a photo each; any other team, reduced motion or a browser without scroll timelines get everybody at
 // once, still. In CSS alone, and no text depends on opacity.
 import type { Site } from '../../lib/site.ts';
+import { fitsScene, nameLines } from '../../lib/team.ts';
 
 interface Props {
   site: Site;
@@ -14,21 +15,13 @@ interface Props {
 const { site } = Astro.props;
 const id = SECTION_IDS.team;
 const members = await Promise.all(
-  site.team.map(async (member) => {
-    const [first = '', ...rest] = member.name.trim().split(/\s+/);
-    const lines = rest.length > 0 ? [first, rest.join(' ')] : [first];
-    const longest = Math.max(...lines.map((line) => [...line].length));
-    return {
-      ...member,
-      lines,
-      // The longer the longest line of the name, the smaller it is set, so it always fits.
-      size: longest <= 6 ? 'xl' : longest <= 9 ? 'l' : longest <= 14 ? 'm' : 's',
-      image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
-      initials: lines.map((line) => line.match(/\p{L}/u)?.[0] ?? '').join(''),
-    };
-  }),
+  site.team.map(async (member) => ({
+    ...member,
+    ...nameLines(member.name),
+    image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
+  })),
 );
-const scene = members.length >= 2 && members.length <= 6 && members.every((member) => member.image);
+const scene = fitsScene(members.length) && members.every((member) => member.image);
 ---
 
 {

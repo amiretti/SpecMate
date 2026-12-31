@@ -85,17 +85,30 @@ describe('the base composition: a table, without a model (FR-001, decision 1)', 
     expect(baseComposition(RESTAURANTE, undefined, all).entries.every((e) => e.variant === 'Clasica')).toBe(true);
   });
 
-  it('gives the team its scene only when it can shine: 2 to 6 people, each with a photo, and a site that has it', () => {
+  it('gives the team its scene when it can shine: 2 to 6 people and a site that has it; with letters if a photo is missing', () => {
     const photo = { file: 'x', alt: 'x' };
     const team = (n: number, without = 0) => Array.from({ length: n }, (_, i) => (i < without ? {} : { photo }));
-    expect([2, 6].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([true, true]);
-    expect([1, 7].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([false, false]);
-    expect(teamScene(team(3, 1), ['Clasica', 'Escena'])).toBe(false);
-    expect(teamScene(team(3), ['Clasica'])).toBe(false);
-    expect(teamScene(undefined, undefined)).toBe(false);
-    const entry = (scene: boolean) => baseComposition(['hero', 'team'], 'visit', all, scene).entries[1];
-    expect(entry(true)).toEqual({ type: 'team', variant: 'Escena', reason: 'todo el equipo tiene foto' });
-    expect(entry(false)?.variant).toBe('Clasica');
+    const library = ['Clasica', 'Escena', 'Letras'];
+    const variant = (...args: Parameters<typeof teamScene>) => teamScene(...args)?.variant;
+    expect([2, 6].map((n) => variant(team(n), library))).toEqual(['Escena', 'Escena']);
+    expect([1, 7].map((n) => variant(team(n), library))).toEqual([undefined, undefined]);
+    expect([1, 7].map((n) => variant(team(n, n), library))).toEqual([undefined, undefined]);
+    expect(teamScene(team(3, 1), library)).toEqual({
+      variant: 'Letras',
+      reason: 'falta la foto de alguien del equipo',
+    });
+    expect(variant(team(3, 3), library)).toBe('Letras');
+    expect(variant(team(3), ['Clasica'])).toBe(undefined);
+    expect(variant(team(3, 1), ['Clasica', 'Escena'])).toBe(undefined);
+    expect(variant(undefined, undefined)).toBe(undefined);
+    const entry = (scene?: ReturnType<typeof teamScene>) =>
+      baseComposition(['hero', 'team'], 'visit', all, scene).entries[1];
+    expect(entry(teamScene(team(2), library))).toEqual({
+      type: 'team',
+      variant: 'Escena',
+      reason: 'todo el equipo tiene foto',
+    });
+    expect(entry(undefined)?.variant).toBe('Clasica');
   });
 
   it('a section without confirmed data does not enter: it is missing (edge case of the spec)', () => {

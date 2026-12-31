@@ -89,33 +89,39 @@ export const sectionName = (entry: { type: string; variant: string }) =>
   entry.type === CUSTOM_TYPE ? keyOf(entry) : entry.type;
 const variantFile = (type: string, variant: string) => ['src', 'sections', type, `${variant}.astro`].join('/');
 
-const TEAM_SCENE = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
+interface TeamScene {
+  variant: string;
+  reason: string;
+}
+const WITH_PHOTOS: TeamScene = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
+const WITH_LETTERS: TeamScene = { variant: 'Letras', reason: 'falta la foto de alguien del equipo' };
 
 /**
- * Whether the team shines in team/Escena (US-27 T015): 2 to 6 people, each with a confirmed photo, and a site whose
- * library has the variant. A resource, not a rule: with any other team the base stays, and Harvi may change either.
+ * The scene where the team shines (US-27 T015, T016): 2 to 6 people, and a site whose library has the variant. With a
+ * confirmed photo each it is team/Escena; if one is missing, team/Letras for everybody. A resource, not a rule: with any
+ * other team the base stays, and Harvi may change either.
  */
-export const teamScene = (team: unknown, available: readonly string[] = []): boolean =>
-  Array.isArray(team) &&
-  team.length >= 2 &&
-  team.length <= 6 &&
-  team.every((member) => isRecord(member) && member.photo !== undefined) &&
-  available.includes(TEAM_SCENE.variant);
+export function teamScene(team: unknown, available: readonly string[] = []): TeamScene | undefined {
+  if (!Array.isArray(team) || team.length < 2 || team.length > 6) return undefined;
+  const photos = team.every((member) => isRecord(member) && member.photo !== undefined);
+  const scene = photos ? WITH_PHOTOS : WITH_LETTERS;
+  return available.includes(scene.variant) ? scene : undefined;
+}
 
 /** The base composition: the table, never a model (FR-001, decision 1). */
 export function baseComposition(
   sections: readonly SectionType[],
   action: Action | undefined,
   hasData: (type: SectionType) => boolean,
-  /** Whether the team can have its scene (`teamScene`). */
-  scene = false,
+  /** The scene of the team, if it has one (`teamScene`). */
+  scene?: TeamScene,
 ): BaseComposition {
   const byAction = action === undefined ? undefined : ACTION_VARIANTS[action];
   const entries: CompositionEntry[] = [];
   for (const type of sections) {
     if (!hasData(type)) continue;
     if (type === 'team' && scene) {
-      entries.push({ type, ...TEAM_SCENE });
+      entries.push({ type, ...scene });
       continue;
     }
     entries.push(
