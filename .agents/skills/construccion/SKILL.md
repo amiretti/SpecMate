@@ -65,7 +65,7 @@ Lo que falta queda como faltante: **nunca** inventes un texto, un precio ni una 
 3. Proponé solo cambios que el material justifique (muchas fotos, un solo testimonio, precios con detalle), con un motivo
    de hasta 200 caracteres. Sin un motivo concreto, dejá la base. Cargalos con el mismo heredoc:
    `{"changes":[{"type":"gallery","variant":"Cinta","reason":"6 fotos confirmadas: una tira luce más que una grilla"}]}`
-   `services/Iluminada`, `gallery/{Cinta,Escena}`, `team/{Escena,Letras}` y `testimonials/Apilados` se mueven con el scroll y nunca van seguidas: el build falla nombrándolas.
+   `services/Iluminada`, `gallery/{Cinta,Escena}`, `team/{Escena,Letras}` y `testimonials/Apilados` se mueven con el scroll y nunca van seguidas: la base ya las reparte, y `confirm` se niega nombrándolas.
 4. Mostrale a Harvi la composición con sus motivos. Ajustes: `set <tipo> <Variante>`, `order <t>,<t>,...`,
    `remove <tipo>`. Cuando acepta, `specmate compose $0 confirm all`, que escribe `composition.json`.
 

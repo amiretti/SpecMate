@@ -205,6 +205,8 @@ export interface SiteComposition {
    * throws a SpecmateError with the schema's message when the brief does not pass it.
    */
   typesWithData(siteDir: string, relevamiento: unknown): Promise<string[]>;
+  /** What the site's own src/lib/rhythm.ts says against the sections that move, by key and in order; undefined if nothing. */
+  scrollProblem(siteDir: string, keys: readonly string[]): Promise<string | undefined>;
   /** The names of the a-medida sections in composition.json; none without the file. Fails if it cannot be read. */
   customSections(siteDir: string): Promise<string[]>;
   /** Replaces composition.json atomically; never writes through a link. */

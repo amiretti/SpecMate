@@ -55,7 +55,7 @@ export const RUBROS: readonly Rubro[] = [
     composition: [
       'hero/Banda',
       'services/Tarjetas',
-      'prices/Clasica',
+      'prices/Tarjetas',
       'about/Columnas',
       'team/Directorio',
       'testimonials/Clasica',

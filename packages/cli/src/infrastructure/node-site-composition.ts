@@ -73,6 +73,20 @@ export const nodeSiteComposition: SiteComposition = {
     return (SECTION_TYPES as string[]).filter((type) => hasSection(type, site) === true);
   },
 
+  async scrollProblem(siteDir, keys) {
+    const file = path.join(siteDir, 'src', 'lib', 'rhythm.ts');
+    // A site made before the rule has no file to ask.
+    if (!(await lstat(file).catch(() => undefined))) return undefined;
+    const { scrolls } = await load(file);
+    if (typeof scrolls !== 'function') return undefined;
+    try {
+      scrolls(keys);
+      return undefined;
+    } catch (error) {
+      return (error as Error).message;
+    }
+  },
+
   async customSections(siteDir) {
     const file = path.join(siteDir, FILE);
     let text: string;

@@ -8,6 +8,7 @@
 // apart. Its content is `custom.<Nombre>` of steps.content.
 import type { Action } from './business-profile.ts';
 import { SpecmateError } from './errors.ts';
+import type { Picks } from './scenes.ts';
 import { isSectionType, SECTION_TYPES, type SectionType } from './sections.ts';
 import { textProblem } from './text-safety.ts';
 
@@ -89,45 +90,22 @@ export const sectionName = (entry: { type: string; variant: string }) =>
   entry.type === CUSTOM_TYPE ? keyOf(entry) : entry.type;
 const variantFile = (type: string, variant: string) => ['src', 'sections', type, `${variant}.astro`].join('/');
 
-interface TeamScene {
-  variant: string;
-  reason: string;
-}
-const WITH_PHOTOS: TeamScene = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
-const WITH_LETTERS: TeamScene = { variant: 'Letras', reason: 'falta la foto de alguien del equipo' };
-
-/**
- * The scene where the team shines (US-27 T015, T016): 2 to 6 people, and a site whose library has the variant. With a
- * confirmed photo each it is team/Escena; if one is missing, team/Letras for everybody. A resource, not a rule: with any
- * other team the base stays, and Harvi may change either.
- */
-export function teamScene(team: unknown, available: readonly string[] = []): TeamScene | undefined {
-  if (!Array.isArray(team) || team.length < 2 || team.length > 6) return undefined;
-  const photos = team.every((member) => isRecord(member) && member.photo !== undefined);
-  const scene = photos ? WITH_PHOTOS : WITH_LETTERS;
-  return available.includes(scene.variant) ? scene : undefined;
-}
-
 /** The base composition: the table, never a model (FR-001, decision 1). */
 export function baseComposition(
   sections: readonly SectionType[],
   action: Action | undefined,
   hasData: (type: SectionType) => boolean,
-  /** The scene of the team, if it has one (`teamScene`). */
-  scene?: TeamScene,
+  /** The variants that suit the confirmed content (`pickVariants`). The one the main action asks for goes first. */
+  picks: Picks = {},
 ): BaseComposition {
   const byAction = action === undefined ? undefined : ACTION_VARIANTS[action];
   const entries: CompositionEntry[] = [];
   for (const type of sections) {
     if (!hasData(type)) continue;
-    if (type === 'team' && scene) {
-      entries.push({ type, ...scene });
-      continue;
-    }
     entries.push(
       byAction?.type === type && action !== undefined
         ? { type, variant: byAction.variant, reason: `objetivo: ${ACTION_LABELS[action]}` }
-        : { type, variant: BASE_VARIANT, reason: BASE_REASON },
+        : { type, ...(picks[type] ?? { variant: BASE_VARIANT, reason: BASE_REASON }) },
     );
   }
   const missing = SECTION_TYPES.filter((type) => sections.includes(type) && !hasData(type));

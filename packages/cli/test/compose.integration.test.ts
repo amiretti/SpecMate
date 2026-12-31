@@ -82,7 +82,7 @@ it('a section with content confirmed enters the composition; only found, it stay
   await fx.cleanup();
   await setup({ ...given, content: { version: 1, prices: [{ ...item, state: 'confirmed', confirmedBy: BY }] } });
   const res = compose();
-  expect(res.out).toContain('prices/Clasica');
+  expect(res.out).toContain('prices/Tarjetas · los precios a la vista, para comparar');
   expect(res.out).not.toContain('Missing');
 });
 
@@ -154,6 +154,23 @@ describe('the agent proposes, Harvi confirms (FR-001 option C, FR-010, AC-1, AC-
         { key: 'contact/Clasica', reason: 'variante base' },
       ],
     });
+  });
+
+  it('two sections in a row that move with the scroll are not confirmed: it names them (US-27 FR-007)', async () => {
+    await setup();
+    await copyFile(path.join(TEMPLATE, 'src', 'lib', 'rhythm.ts'), path.join(fx.site, 'src', 'lib', 'rhythm.ts'));
+    expect(compose(['confirm', 'all']).status).toBe(0);
+    const before = await compositionJson();
+    await writeFile(
+      path.join(fx.site, 'src', 'lib', 'rhythm.ts'),
+      "export const scrolls = (keys) => { throw new Error(keys[1] + ' and ' + keys[2] + ' both move'); };",
+    );
+    const res = compose(['confirm', 'all']);
+    expect(res.status).toBe(1);
+    expect(res.err).toContain('about/Clasica and hours/Clasica both move');
+    expect(await compositionJson()).toEqual(before);
+    await writeFile(path.join(fx.site, 'src', 'lib', 'rhythm.ts'), 'export const RHYTHM = {};');
+    expect(compose(['confirm', 'all']).status).toBe(0);
   });
 
   it('confirm with nothing proposed writes the base', async () => {
