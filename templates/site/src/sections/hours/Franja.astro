@@ -1,6 +1,7 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Horarios Franja (US-23): a full-width inverse band, title beside a ruled list of days and times.
+// Horarios Franja (US-23; US-27 T010): a dark band where the times are the largest thing, side by side, each under its
+// days; with many they wrap and every row fills the band.
 import { hoursText, type Site } from '../../lib/site.ts';
 
 interface Props {
@@ -13,12 +14,12 @@ const id = SECTION_IDS.hours;
 
 {
   hasSection('hours', site) && (
-    <section id={id} aria-labelledby={`titulo-${id}`} class="franja">
-      <div class="container layout">
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
         <h2 id={`titulo-${id}`}>Horarios</h2>
-        <ul class="rows">
+        <ul>
           {site.hours.map((h) => (
-            <li class="row">
+            <li>
               <span class="day">{h.label}</span>
               <span class="time">{hoursText(h)}</span>
             </li>
@@ -30,40 +31,37 @@ const id = SECTION_IDS.hours;
 }
 
 <style>
-  .franja {
-    background: var(--color-inverse);
-    color: var(--color-on-inverse);
+  h2 {
+    font-size: var(--font-size-statement);
   }
-  .layout {
+  ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3) var(--space-5);
-    align-items: flex-start;
-  }
-  .franja h2 {
-    color: var(--color-on-inverse);
-    margin: 0;
-    flex: 1 1 calc(var(--space-5) * 2);
-  }
-  .rows {
-    flex: 2 1 calc(var(--space-5) * 4);
+    gap: var(--space-3) var(--space-4);
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
-    padding-block: var(--space-1);
-    border-block-end: var(--focus-width) solid var(--color-on-inverse);
+  li {
+    --least: min(100%, 24rem);
+    flex: 1 1 var(--least);
+    display: grid;
+    gap: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--focus-width) solid var(--color-text);
     overflow-wrap: anywhere;
   }
-  .row:last-child {
-    border-block-end: 0;
-  }
   .day {
-    font-weight: 600;
+    font-size: var(--font-size-lead);
+  }
+  .time {
+    --text: clamp(1.9rem, 4.6vw, 3.4rem);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
   }
 </style>

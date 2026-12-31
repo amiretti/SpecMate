@@ -1,7 +1,7 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Preguntas frecuentes Acordeon (US-23 S1): each confirmed question as a native details/summary (no JavaScript);
-// nothing without FAQ.
+// Preguntas frecuentes Acordeon (US-23 S1; US-27 T010): each confirmed question as large as a title, in a native
+// details/summary (no JavaScript); opening one closes the other. Its mark turns from a plus into a minus. Nothing without FAQ.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -18,10 +18,11 @@ const id = SECTION_IDS.faq;
       <div class="container">
         <h2 id={`titulo-${id}`}>Preguntas frecuentes</h2>
         <div class="list">
-          {site.faq.map((item) => (
-            <details>
+          {site.faq.map((item, i) => (
+            <details name="faq" open={i === 0}>
               <summary>
                 <h3>{item.question}</h3>
+                <span class="mark" aria-hidden="true" />
               </summary>
               <p>{item.answer}</p>
             </details>
@@ -34,39 +35,79 @@ const id = SECTION_IDS.faq;
 
 <style>
   .list {
-    border-block-start: var(--focus-width) solid var(--color-text-muted);
+    border-block-start: var(--focus-width) solid var(--color-text);
   }
   details {
-    border-block-end: var(--focus-width) solid var(--color-text-muted);
-    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--color-rule);
   }
   summary {
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-2);
+    display: grid;
+    --cols: minmax(0, 1fr) auto;
+    grid-template-columns: var(--cols);
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
     list-style: none;
+    cursor: pointer;
   }
   summary::-webkit-details-marker {
     display: none;
   }
-  summary::after {
-    content: '+';
-    font-weight: bold;
-    color: var(--color-accent);
-  }
-  details[open] > summary::after {
-    content: '\2212';
-  }
-  summary:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus);
-    outline-offset: var(--space-1);
-  }
-  summary h3 {
+  h3 {
     margin: 0;
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 0.9);
+    font-synthesis: none;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
-  details p {
-    margin: var(--space-2) 0 0;
+  /* The plus: two bars; the upright one lies down when the question opens. */
+  .mark {
+    position: relative;
+    --size: 2.75rem;
+    inline-size: var(--size);
+    block-size: var(--size);
+    --round: 50%;
+    border-radius: var(--round);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .mark::before,
+  .mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 36%;
+    block-size: var(--focus-width);
+    background: currentColor;
+  }
+  .mark::after {
+    rotate: 90deg;
+  }
+  [open] .mark::after {
+    rotate: 0deg;
+  }
+  p {
+    margin: 0;
+    padding-block-end: var(--space-4);
+    max-inline-size: 60ch;
+    font-size: var(--font-size-lead);
+    text-wrap: pretty;
+  }
+  @media (hover: hover) {
+    summary:hover h3 {
+      color: var(--color-accent-ink);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mark::after {
+      transition: rotate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    h3 {
+      transition: color 160ms;
+    }
   }
 </style>
