@@ -1,7 +1,9 @@
 ---
 import { photoImage } from '../../lib/photos.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Equipo Directorio (US-24): a plain two-column list without cards, name and role on the left, bio on the right, with a rule between members; a small photo only when confirmed.
+// Equipo Directorio (US-24; US-27 T007): each member beside a square portrait, without cards: the confirmed photo or,
+// without one, the initials of the name (decorative) at the same size, so nobody looks missing. A bio that starts with
+// the role already says it: the role is marked there, once.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -13,11 +15,19 @@ const id = SECTION_IDS.team;
 const members = await Promise.all(
   site.team.map(async (member) => ({
     ...member,
+    initials: member.name
+      .split(/\s+/)
+      .map((word) => word.match(/\p{L}/u)?.[0] ?? '')
+      .filter((_, i, all) => i === 0 || i === all.length - 1)
+      .join('')
+      .toLocaleUpperCase('es'),
+    rest: member.bio?.toLocaleLowerCase('es').startsWith(`${member.role.toLocaleLowerCase('es')} `)
+      ? member.bio.slice(member.role.length)
+      : undefined,
     image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
   })),
 );
 ---
-
 
 {
   hasSection('team', site) && (
@@ -27,28 +37,40 @@ const members = await Promise.all(
         <ul class="members">
           {members.map((member) => (
             <li>
-              <div class="who">
-                {member.image && (
-                  <picture>
-                    {member.image.sources.map((source) => (
-                      <source type={source.type} srcset={source.srcset} />
-                    ))}
-                    <img
-                      src={member.image.src}
-                      alt={member.image.alt}
-                      width={member.image.width}
-                      height={member.image.height}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </picture>
+              {member.image ? (
+                <picture>
+                  {member.image.sources.map((source) => (
+                    <source type={source.type} srcset={source.srcset} />
+                  ))}
+                  <img
+                    class="portrait"
+                    src={member.image.src}
+                    alt={member.image.alt}
+                    width={member.image.width}
+                    height={member.image.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+              ) : (
+                <div class="portrait initials" data-initials={member.initials} aria-hidden="true" />
+              )}
+              <div class="text">
+                <h3>{member.name}</h3>{' '}
+                {member.rest ? (
+                  <p>
+                    <strong>{member.bio?.slice(0, member.role.length)}</strong>
+                    {member.rest}
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      <strong>{member.role}</strong>
+                    </p>{' '}
+                    {member.bio && <p>{member.bio}</p>}
+                  </>
                 )}
-                <div class="text">
-                  <h3>{member.name}</h3>
-                  <p class="role">{member.role}</p>
-                </div>
               </div>
-              {member.bio && <p class="bio">{member.bio}</p>}
             </li>
           ))}
         </ul>
@@ -59,42 +81,60 @@ const members = await Promise.all(
 
 <style>
   .members {
+    --portrait: calc(var(--space-5) * 1.5);
     list-style: none;
     margin: 0;
     padding: 0;
-  }
-  .members li {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--space-2) var(--space-4);
-    padding-block: var(--space-3);
-    border-block-start: var(--focus-width) solid var(--color-text-muted);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-4);
   }
-  .who {
-    display: flex;
-    align-items: center;
+  li {
+    display: grid;
+    grid-template-columns: var(--portrait) minmax(0, 1fr);
     gap: var(--space-2);
+    align-items: start;
   }
-  .members img {
+  .portrait {
     display: block;
-    inline-size: var(--space-5);
-    block-size: var(--space-5);
+    inline-size: var(--portrait);
+    block-size: var(--portrait);
     object-fit: cover;
     border-radius: var(--radius);
   }
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 1.25);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .initials::before {
+    content: attr(data-initials);
+  }
   .text {
-    min-inline-size: 0;
     overflow-wrap: anywhere;
   }
-  .text h3 {
-    margin: 0;
+  h3 {
+    margin-block: 0 var(--space-1);
+    font-size: var(--font-size-statement);
+    line-height: 1.2;
   }
-  .role {
+  p {
     margin: 0;
-    color: var(--color-text-muted);
+    text-wrap: pretty;
   }
-  .bio {
-    margin: 0;
-    overflow-wrap: anywhere;
+  @media (min-width: 60rem) {
+    .members {
+      --portrait: calc(var(--space-5) * 2.25);
+    }
+    li {
+      gap: var(--space-3);
+    }
   }
 </style>

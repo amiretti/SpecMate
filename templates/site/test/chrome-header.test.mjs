@@ -106,14 +106,15 @@ describe('the header in the browser, with the real CSP (S1, S3)', { concurrency:
     });
   }
 
-  it('animates the sections with no preference and not with prefers-reduced-motion: reduce (S3)', async () => {
+  // US-27 (FR-007, plan decision 6): the sections no longer rise into place; the one effect of a page is on its cover
+  // (test/first-screen.test.mjs), and a cover without a drawing has none.
+  it('no section moves on scroll, and with prefers-reduced-motion: reduce nothing does (S3, US-27)', async () => {
     const moving = await open(1280, { reducedMotion: 'no-preference' });
-    const names = await moving.page.$$eval('main > section', (all) =>
-      all.map((s) => getComputedStyle(s).animationName),
-    );
-    assert.ok(
-      names.some((name) => name !== 'none'),
-      `some section moves: ${names}`,
+    const names = await moving.page.$$eval('main section', (all) => all.map((s) => getComputedStyle(s).animationName));
+    assert.ok(names.length > 0, 'the page has sections');
+    assert.deepEqual(
+      names.filter((name) => name !== 'none'),
+      [],
     );
     await moving.context.close();
     const still = await open(1280, { reducedMotion: 'reduce' });

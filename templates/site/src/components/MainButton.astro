@@ -1,0 +1,60 @@
+---
+// The main button of the page (US-27 FR-003, FR-006): the confirmed action, in the secondary color with its pair, or
+// nothing when there is no confirmed datum to link to (src/lib/action.ts).
+import { mainAction } from '../lib/action.ts';
+import type { Site } from '../lib/site.ts';
+import Directions from './Directions.astro';
+
+interface Props {
+  site: Site;
+  /** Where in the page: it makes the id of the map apps unique (Directions.astro). */
+  place?: string;
+}
+
+const { site, place = 'portada' } = Astro.props;
+const action = mainAction(site);
+// The text of a phone link does not break between lines (html-validate, tel-non-breaking).
+const label = action?.href.startsWith('tel:') ? action.label.replaceAll(' ', '\u00a0') : action?.label;
+---
+
+{
+  action &&
+    (site.action === 'visit' ? (
+      <Directions site={site} id={`mapas-${place}`} main />
+    ) : (
+      <a class="main-button" href={action.href} rel={action.external ? 'noopener noreferrer' : undefined}>
+        {label}
+      </a>
+    ))
+}
+
+<style>
+  .main-button {
+    display: inline-block;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+    font-size: calc(var(--font-size-base) * 1.06);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .main-button:hover {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .main-button {
+      transition-property: background-color, color, scale;
+      transition-duration: 160ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .main-button:active {
+      scale: 0.97;
+    }
+  }
+</style>

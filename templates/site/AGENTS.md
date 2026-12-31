@@ -66,7 +66,7 @@ monorepo.
   Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
   usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que
   una composición lleva una variante por tipo, y un tipo repetido rompe el build. Una variante no renderiza nada si
-  `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`).
+  `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`; "Servicios" va a la primera sección libre).
   Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief.
   **Sección a medida** (US-25 FR-008, FR-009; ADR-0032 §5): lo que la biblioteca no tiene vive en el repo del cliente,
   `src/sections/a-medida/<Nombre>.astro`, con clave `a-medida/<Nombre>` y `custom: true` en la composición (en la forma de
@@ -97,12 +97,19 @@ monorepo.
   `inverse`; `test/chrome-footer.test.mjs`). Los enlaces `tel:`, `wa.me` y `mailto:` salen solo de `contactLinks`
   (`src/lib/contact.ts`), que usan la sección de contacto y el footer.
 - **Movimiento solo en CSS** (US-21): toda `animation` o `transition` va dentro de
-  `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Las
-  secciones suben al entrar en pantalla con `animation-timeline: view()` y sin tocar la opacidad, para que el contraste
-  no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
+  `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Una
+  página tiene como mucho un recurso de scroll (US-27 FR-007): el de la portada (la parte `turns` del dibujo) o, si está,
+  `gallery/Cinta`, y ninguno toca la opacidad, para que el contraste no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
   navegador lo descarta.
+- **Ritmo** (US-27, `src/lib/rhythm.ts`): cada variante tiene su fila `{ layout, scale, ground? }` y `Sections.astro` pone
+  cada sección en un contenedor con `data-layout`, `data-ground` y `data-scale`. La portada es la única `display` y dos
+  secciones seguidas nunca repiten las tres cosas. `global.css` redefine los tokens de color con el par de cada fondo.
+- **Dibujo del rubro** (US-27): `src/assets/drawings/<drawing>.svg`, en línea y decorativo, solo sin foto de portada
+  confirmada. `src/lib/drawings.ts` (`readDrawing`) lo revisa en cada build: archivo regular, sin links, 8 KB como mucho y
+  solo formas y atributos de su lista, con colores por tokens; cualquier otra cosa rompe el build.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
-  valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
+  valores sueltos en el CSS escrito a mano; fuentes autoalojadas. Las medidas nuevas se derivan de los tokens con
+  `calc()` en `global.css`. Archivo Black se carga solo si `font.familyHeading` nombra Arial Black (`headingStack`).
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
   (`{ origin, reason }`, https exacto) en `relevamiento.json`; vacía en las 3 variantes.
 - `_headers` versionado con CSP, HSTS (sin `includeSubDomains` por defecto), `nosniff`,

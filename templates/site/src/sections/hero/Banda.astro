@@ -1,5 +1,10 @@
 ---
-// Portada Banda (US-23): the title on a full-width inverse band, the photo hanging below it when there is one.
+// Portada Banda (US-23; redesigned in US-27, direction B): a full-width light band, the text on one side and a picture
+// that leaves the page through the edge on the other: the confirmed photo; without it, the drawing of the trade; and
+// without a drawing, the initial of the name in the heading font. The differentiator is the loudest line after the name.
+import Drawing from 'virtual:specmate/drawing';
+import MainButton from '../../components/MainButton.astro';
+import { ownDifferentiator } from '../../lib/hero.ts';
 import { coverImage } from '../../lib/photos.ts';
 import { SECTION_IDS } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
@@ -8,35 +13,52 @@ interface Props {
   site: Site;
 }
 
+/** Longer than these, the text steps down a size so the cover still fits the first screen. */
+const LONG_NAME = 20;
+const LONG_DIFFERENTIATOR = 110;
+
 const { site } = Astro.props;
 const cover = site.image && (await coverImage(site.image, __SITE_ROOT__));
+const differentiator = ownDifferentiator(site);
 ---
 
 <section class="banda" aria-labelledby={SECTION_IDS.hero}>
-  <div class:list={['banda-top', cover && 'banda-top-photo']}>
-    <div class="container banda-inner">
-      <h1 id={SECTION_IDS.hero}>{site.name}</h1>
-      <p class="banda-tagline">{site.tagline}</p>
-      {site.exampleNotice && <p class="banda-notice">{site.exampleNotice}</p>}
-    </div>
+  <div class="container text">
+    <h1 id={SECTION_IDS.hero} class:list={{ long: site.name.length > LONG_NAME }}>{site.name}</h1>
+    <p class="tagline">{site.tagline}</p>
+    {
+      differentiator && (
+        <p class:list={['differentiator', { long: differentiator.length > LONG_DIFFERENTIATOR }]}>
+          {differentiator}
+        </p>
+      )
+    }
+    <MainButton site={site} />
+    {site.exampleNotice && <p class="example">{site.exampleNotice}</p>}
   </div>
   {
-    cover && (
-      <div class="container banda-photo">
-        <picture>
-          {cover.sources.map((source) => (
-            <source type={source.type} srcset={source.srcset} sizes="100vw" />
-          ))}
-          <img
-            class="banda-image"
-            src={cover.src}
-            alt={cover.alt}
-            width={cover.width}
-            height={cover.height}
-            loading="eager"
-            fetchpriority="high"
-          />
-        </picture>
+    cover ? (
+      <picture class="visual">
+        {cover.sources.map((source) => (
+          <source type={source.type} srcset={source.srcset} sizes="(min-width: 60rem) 50vw, 100vw" />
+        ))}
+        <img
+          class="photo"
+          src={cover.src}
+          alt={cover.alt}
+          width={cover.width}
+          height={cover.height}
+          loading="eager"
+          fetchpriority="high"
+        />
+      </picture>
+    ) : Drawing ? (
+      <div class="visual" aria-hidden="true">
+        <Drawing class="drawing" />
+      </div>
+    ) : (
+      <div class="visual slab" aria-hidden="true">
+        <span class="initial">{[...site.name][0]}</span>
       </div>
     )
   }
@@ -44,41 +66,123 @@ const cover = site.image && (await coverImage(site.image, __SITE_ROOT__));
 
 <style>
   .banda {
-    padding-block: 0;
-  }
-  .banda-top {
-    background: var(--color-inverse);
-    color: var(--color-on-inverse);
-    padding-block: var(--space-5);
-  }
-  .banda-top-photo {
-    padding-block-end: calc(var(--space-5) * 2);
-  }
-  .banda-inner {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
     display: grid;
-    gap: var(--space-2);
+    grid-template-rows: auto 1fr;
+    padding-block: 0;
+    /* The first screen under the header, up to a point: a very tall window does not stretch the cover. */
+    min-block-size: calc(min(100svh, var(--space-5) * 12.5) - var(--header-size));
   }
-  .banda-top h1 {
-    color: var(--color-on-inverse);
+  .text {
+    padding-block: var(--space-2) var(--space-3);
+  }
+  h1 {
     margin: 0;
+    font-size: var(--font-size-hero);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
   }
-  .banda-tagline,
-  .banda-notice {
-    margin: 0;
-    max-width: var(--content-width);
+  h1.long {
+    font-size: var(--font-size-h1);
   }
-  .banda-notice {
+  .tagline {
+    max-inline-size: 30ch;
+    margin-block: var(--space-1) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-lead);
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .differentiator {
+    max-inline-size: 24ch;
+    margin-block: var(--space-2) var(--space-3);
+    color: var(--color-accent-ink);
+    font-size: var(--font-size-statement);
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .differentiator.long {
+    max-inline-size: 38ch;
+    font-size: var(--font-size-lead);
+  }
+  .example {
+    max-inline-size: 40ch;
+    margin-block: var(--space-2) 0;
+    color: var(--color-text-muted);
     font-size: var(--font-size-small);
-    border-inline-start: var(--focus-width) solid var(--color-on-inverse);
-    padding-inline-start: var(--space-2);
   }
-  .banda-photo {
-    margin-top: calc(var(--space-5) * -1);
-    padding-bottom: var(--space-4);
+  .visual {
+    position: relative;
+    display: block;
+    min-block-size: calc(var(--space-5) * 3.75);
   }
-  .banda-image {
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius);
+  .photo {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .drawing {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: calc(var(--space-5) * -2.4);
+    inline-size: calc(var(--space-5) * 7.4);
+  }
+  .slab {
+    display: grid;
+    place-items: center;
+    overflow: clip;
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  .initial {
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-display) * 9);
+    font-weight: 700;
+    line-height: 1;
+  }
+  @media (min-width: 40rem) and (max-width: 59.99rem) {
+    .drawing {
+      inline-size: calc(var(--space-5) * 10);
+    }
+  }
+  @media (min-width: 60rem) {
+    .banda {
+      grid-template-rows: 1fr;
+      align-items: center;
+    }
+    /* The text keeps to its half of the content; the picture has from the middle of the page to the edge. */
+    .text {
+      padding-block: var(--space-4) var(--space-5);
+    }
+    .text > * {
+      max-inline-size: calc(var(--content-width) * 0.47);
+    }
+    .tagline {
+      margin-block-start: var(--space-2);
+    }
+    .differentiator {
+      margin-block: var(--space-3) var(--space-4);
+    }
+    .visual {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: 50%;
+    }
+    .drawing {
+      inset-block-start: var(--space-3);
+      inset-inline: calc(var(--space-2) * -1) auto;
+      inline-size: calc(var(--content-width) * 0.88);
+    }
+    .initial {
+      font-size: calc(var(--font-size-display) * 13);
+    }
   }
 </style>

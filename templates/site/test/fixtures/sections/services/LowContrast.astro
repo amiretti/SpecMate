@@ -3,13 +3,13 @@
 // text is the soft tint on the page background, a pair with almost no contrast. Isolated verification must fail
 // check:a11y (axe color-contrast) naming the variant.
 interface Props {
-  site: { tagline: string };
+  site: { tagline: string; sections: { id: string }[] };
 }
 
 const { site } = Astro.props;
 ---
 
-<section class="low" aria-labelledby="titulo-variante-low-contrast">
+<section class="low" id={site.sections[0]?.id} aria-labelledby="titulo-variante-low-contrast">
   <div class="container">
     <h2 id="titulo-variante-low-contrast">Servicios</h2>
     <p>{site.tagline}</p>

@@ -1,0 +1,134 @@
+---
+// "Cómo llegar" (US-27, first round of the pilot), always in a new tab. With a mouse it is one link to Google Maps; on a
+// touch screen it is a button that asks which app to open, in a popover: HTML alone, no JavaScript. Apple Maps only
+// shows on an Apple phone. One of the two is rendered (display: none hides the other from assistive technology too).
+import { directionsApps } from '../lib/directions.ts';
+import type { Site } from '../lib/site.ts';
+
+interface Props {
+  site: Site;
+  /** Unique in the page: the popover's id. */
+  id: string;
+  /** The main button of the page, or a quiet one. */
+  main?: boolean;
+}
+
+const { site, id, main = false } = Astro.props;
+const apps = directionsApps(site);
+const [google] = apps;
+---
+
+{
+  google && (
+    <span class="directions">
+      <a class:list={['go', 'with-mouse', { main }]} href={google.href} target="_blank" rel="noopener noreferrer">
+        Cómo llegar
+      </a>
+      <button class:list={['go', 'with-touch', { main }]} type="button" popovertarget={id}>
+        Cómo llegar
+      </button>
+      <span class="apps" id={id} popover role="group" aria-label="Abrir la dirección en">
+        {apps.map((app) => (
+          <a class:list={{ apple: app.name === 'Apple Maps' }} href={app.href} target="_blank" rel="noopener noreferrer">
+            {app.name}
+          </a>
+        ))}
+      </span>
+    </span>
+  )
+}
+
+<style>
+  .go {
+    display: inline-block;
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid currentColor;
+    border-radius: var(--radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .main {
+    border-color: var(--color-secondary);
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+    font-size: calc(var(--font-size-base) * 1.06);
+  }
+  .with-touch {
+    display: none;
+  }
+  /* A sheet at the foot of the screen, where the thumb is; what is behind goes out of focus. */
+  .apps {
+    position: fixed;
+    inset: auto 0 0;
+    inline-size: 100%;
+    max-inline-size: none;
+    margin: 0;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    border: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  .apps:popover-open {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .apps::backdrop {
+    background: color-mix(in srgb, var(--color-inverse) 55%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .apps a {
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    font-weight: 700;
+    text-align: center;
+  }
+  .apps .apple {
+    display: none;
+  }
+  @supports (-webkit-touch-callout: none) {
+    .apps .apple {
+      display: block;
+    }
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .with-mouse {
+      display: none;
+    }
+    .with-touch {
+      display: inline-block;
+    }
+  }
+  @media (hover: hover) {
+    .go:hover {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .go {
+      transition-property: background-color, border-color, color, scale;
+      transition-duration: 160ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .go:active {
+      scale: 0.97;
+    }
+    .apps:popover-open {
+      transition-property: translate;
+      transition-duration: 260ms;
+      transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @starting-style {
+      .apps:popover-open {
+        translate: 0 100%;
+      }
+    }
+  }
+</style>

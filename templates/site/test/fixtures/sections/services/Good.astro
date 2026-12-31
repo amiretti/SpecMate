@@ -3,13 +3,13 @@
 // in test/fixtures/sections/ and enters a build only in a throwaway copy of the template (test/lib/template-copy.mjs),
 // so it types the part of the site it reads instead of importing it by a path that only holds in the copy.
 interface Props {
-  site: { tagline: string };
+  site: { tagline: string; sections: { id: string }[] };
 }
 
 const { site } = Astro.props;
 ---
 
-<section class="good" aria-labelledby="titulo-variante-good">
+<section class="good" id={site.sections[0]?.id} aria-labelledby="titulo-variante-good">
   <div class="container">
     <h2 id="titulo-variante-good">Lo que hacemos</h2>
     <p>{site.tagline}</p>

@@ -28,9 +28,11 @@ const fromValue = at === -1 ? path.join(root, 'src', 'sections') : args[at + 1];
 const from = fromValue && !fromValue.startsWith('--') ? path.resolve(fromValue) : undefined;
 const entry = (at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)])[0] ?? '';
 
-/** The <main> of the home page of a build, which a section changes when it renders something. */
+/** The <main> of the home page of a build without empty containers: a section changes it when it renders something. */
 const mainOf = async (dir) =>
-  (await readFile(path.join(dir, 'index.html'), 'utf8')).match(/<main\b[\s\S]*<\/main>/)?.[0] ?? '';
+  (await readFile(path.join(dir, 'index.html'), 'utf8'))
+    .match(/<main\b[\s\S]*<\/main>/)?.[0]
+    .replace(/<div\b[^>]*\bdata-ground=[^>]*>\s*<\/div>/g, '') ?? '';
 
 /** Prints `message` for the variant and ends with exit code 1. */
 function fail(name, message) {

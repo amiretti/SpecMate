@@ -3,13 +3,13 @@
 // (script-src 'none') refuses. Isolated verification must fail check:behavior (the browser reports the refusal as a
 // console error) naming the variant.
 interface Props {
-  site: { tagline: string };
+  site: { tagline: string; sections: { id: string }[] };
 }
 
 const { site } = Astro.props;
 ---
 
-<section aria-labelledby="titulo-variante-inline-script">
+<section id={site.sections[0]?.id} aria-labelledby="titulo-variante-inline-script">
   <div class="container">
     <h2 id="titulo-variante-inline-script">Servicios</h2>
     <p>{site.tagline}</p>

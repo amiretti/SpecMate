@@ -25,17 +25,45 @@ fails naming it.
   `gallery` (`{file, alt, caption?}`); prices `prices` (`{concept, price, detail?}`, the price as written);
   testimonials `testimonials` (`{text, author, context?}`, the author already published as "Marta G."; never the full
   surname). Only confirmed items, possibly none; none of the last four goes to the JSON-LD.
+- **Rhythm** (US-27, `src/lib/rhythm.ts`): every variant has a row in `RHYTHM`, `{ layout, scale, ground? }`, and a
+  test requires it. `Sections.astro` puts each section in a container with `data-ground` (`base`, `tint` or `inverse`),
+  computed so that no two in a row look the same, and `data-scale`; the cover is the only `display`. `global.css`
+  repaints `--color-text`, `--color-text-muted`, `--color-surface`, `--color-accent`, `--color-on-accent` and
+  `--color-focus` with the pair of the ground, and gives the title size and the space of the scale: a variant uses those
+  and never `--color-bg`, so it is readable on any ground. One that paints its own band or tinted cards declares a fixed
+  `ground`.
+- **The cover** (US-27): the differentiator through `ownDifferentiator` (`src/lib/hero.ts`; none when it repeats the
+  tagline), the button through `components/MainButton.astro`, and without a confirmed photo the drawing of the trade
+  (`virtual:specmate/drawing`, undefined without one). A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
+  shapes colored with `var(--color-…)`; `src/lib/drawings.ts` lists what it may hold and the build refuses the rest. It is
+  decorative and never stands for the place, the team or a job of the client. Its `class="turns"` part turns with the
+  scroll and its `class="still"` part stays put.
+- **Little and much** (US-27 FR-008): one thing leads each section, and one datum fills it. A variant picks its size from
+  the length or the number of the confirmed data (a short `about` is a statement, a long one is set in columns; one price
+  leads and the others go beside it or below), never with added copy. A confirmed text is never rewritten: a "desde" may
+  be smaller than its number, but the element still reads exactly as the brief. The initials that stand for a missing
+  portrait are decorative (`data-initials`, `aria-hidden`). A line between items is `1px solid var(--color-rule)`.
 - **Photos** (US-24): a team or gallery photo is shown through `photoImage(photo, 'team' | 'gallery', __SITE_ROOT__)`
   of `src/lib/photos.ts`, which gives the `<source>`s (AVIF and WebP under `/photos/`, each at most 250 KB), the
   fallback `src`, `alt`, `width` and `height`; the variant writes its own `<picture>` so its scoped styles reach the
   image. Never from the photo's `file` path. A member without a confirmed photo shows without one.
 - **Styles:** a scoped `<style>` with tokens only (`/tokens.css`): no loose colors or sizes, no `style=`, `is:global`,
   `:global(`, imported stylesheets or `<link>` (`test/lib/section-rules.mjs`). Global helpers of `global.css` such as
-  `.container` may be used. Every `main > section` already rises into view (`global.css`); any other motion goes inside
-  `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. No
+  `.container` may be used. Any motion goes inside
+  `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. A page
+  has one scroll effect at most (US-27 FR-007): the cover's, or `gallery/Cinta` when it is there. No
   horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
   scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
   build them in CSS are in the `scroll-motion` skill.
+- **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
+  pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
+  grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the
+  site crossfades, and what two pages share travels between them (`view-transition-name`). "Cómo llegar" is always
+  `src/components/Directions.astro`: a new tab, and the choice of app on a phone. A link inside a paragraph has to be told
+  apart without its color alone (WCAG 1.4.1): weight, or a button.
+- **A brand color as text** (US-27): `--color-accent-ink` and `--color-secondary-ink`, never `--color-accent` or
+  `--color-secondary`, which are only checked as a background with their pair. The build gives the brand color where it
+  reads at 4.5:1 on the page, and the text color otherwise.
 - **Verify alone:** `npm run verify:section -- <type>/<Variant>` (rules, then `a11y`, `behavior`, `html` and `weight`
   ≤ 30 KB on the invented brief `test/fixtures/sites/section.mjs`, which confirms data for every type; its photos are drawn
   into the copy by `writeFixturePhotos`).

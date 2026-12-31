@@ -1,6 +1,7 @@
 // Rules (US-25 T011, found by looking at the three invented sites on a phone; WCAG 2.2 SC 1.4.10): on a phone no
 // section variant makes the page scroll sideways (320 and 360 px), and a phone number or a price is read whole, on one
-// line, never cut between digits. The brief is the invented one of verify:section with its three
+// line, never cut between digits. A "desde" may go over its number (US-27, prices/Tarjetas): the element then reads as
+// the confirmed price, whole, and the number is the part that stays on one line. The brief is the invented one of verify:section with its three
 // channels, and prices with thousands. The k-th variant of each type is built together, in a copy of the template.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -64,13 +65,20 @@ describe('every section variant on a phone (Chromium)', { concurrency: false }, 
         const plain = (text) => text.replaceAll('\u00a0', ' ').replaceAll('\u2011', '-');
         const seen = [];
         const cut = [];
+        const pieces = texts.map((text) => [text, text]);
+        for (const from of document.querySelectorAll('main .price > .from')) {
+          const text = plain(from.parentElement.textContent).trim();
+          if (!texts.includes(text)) continue;
+          seen.push(text);
+          pieces.push([text.slice(from.textContent.length + 1), text]);
+        }
         const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           const node = walker.currentNode;
-          for (const text of texts) {
+          for (const [text, whole] of pieces) {
             const at = plain(node.data).indexOf(text);
             if (at < 0) continue;
-            seen.push(text);
+            seen.push(whole);
             const range = document.createRange();
             range.setStart(node, at);
             range.setEnd(node, at + text.length);

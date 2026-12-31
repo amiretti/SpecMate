@@ -10,14 +10,17 @@ interface Props {
   links: { href: string; label: string }[];
 }
 
+/** More links than these do not fit one line beside the name on a tablet, so the menu stays folded until 60rem. */
+const MANY = 6;
+
 const { site, links } = Astro.props;
 ---
 
 <header class="site-header">
   <div class="container inner">
     <a class="brand" href="/">{site.logo && <Logo logo={site.logo} />}<span>{site.name}</span></a>
-    <nav aria-label="Secciones">
-      <ul class="bar">
+    <nav aria-label="Secciones" class:list={{ many: links.length > MANY }}>
+      <ul class="bar" data-effect="magnify">
         {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
       </ul>
       <details class="menu">
@@ -35,17 +38,17 @@ const { site, links } = Astro.props;
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-surface);
+    background: var(--color-bg);
     color: var(--color-text);
     padding-block: var(--space-1);
-    border-block-end: var(--focus-width) solid var(--color-tint);
+    border-block-end: calc(var(--focus-width) / 3) solid var(--color-surface);
   }
 
   .inner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    min-block-size: calc(var(--header-size) - var(--space-1) * 2 - var(--focus-width) / 3);
     gap: var(--space-1) var(--space-2);
   }
 
@@ -53,9 +56,12 @@ const { site, links } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    min-inline-size: 0;
+    view-transition-name: brand;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
   }
 
   ul {
@@ -71,8 +77,9 @@ const { site, links } = Astro.props;
 
   nav a {
     display: block;
-    padding: var(--space-1) var(--space-2);
-    text-decoration: none;
+    padding: var(--space-1);
+    font-size: var(--font-size-small);
+    font-weight: 550;
   }
 
   nav a:hover,
@@ -86,28 +93,44 @@ const { site, links } = Astro.props;
   }
 
   summary {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1);
     font-weight: 600;
+    white-space: nowrap;
+    list-style: none;
     cursor: pointer;
   }
 
-  .menu[open] ul {
-    padding-block: var(--space-1);
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Under the bar, over the page: opening the menu moves nothing. */
+  .menu ul {
+    position: absolute;
+    inset-block-start: var(--header-size);
+    inset-inline: 0;
+    max-block-size: calc(100svh - var(--header-size));
+    overflow-y: auto;
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    background: var(--color-bg);
+    border-block-end: var(--focus-width) solid var(--color-text);
+  }
+
+  .menu a {
+    padding: var(--space-1);
+    font-size: var(--font-size-base);
   }
 
   nav {
     margin-inline-start: auto;
   }
 
-  nav:has(.menu[open]) {
-    flex-basis: 100%;
-  }
-
   @media (min-width: 48rem) {
     .bar {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-1);
+      justify-content: flex-end;
+      gap: 0 var(--space-1);
     }
 
     .menu {
@@ -115,8 +138,18 @@ const { site, links } = Astro.props;
     }
   }
 
+  @media (min-width: 48rem) and (max-width: 59.99rem) {
+    .many .bar {
+      display: none;
+    }
+
+    .many .menu {
+      display: block;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    nav a,
+    .menu a,
     summary {
       transition:
         background-color 0.2s ease,

@@ -1,8 +1,9 @@
 ---
+import Directions from '../../components/Directions.astro';
 import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
 // Ubicación Lateral (US-23, ADR-0035, L6): title on the left, details on the right behind an accent rule. The address
 // and "Cómo llegar" only with a confirmed address; with only a service area the title is "Zona de atención".
-import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+import { addressText, type Site } from '../../lib/site.ts';
 
 interface Props {
   site: Site;
@@ -10,7 +11,6 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.location;
-const directions = directionsUrl(site);
 ---
 
 {
@@ -22,13 +22,9 @@ const directions = directionsUrl(site);
           {site.address && (
             <>
               <address class="address">{addressText(site.address)}</address>
-              {directions && (
-                <p class="go">
-                  <a href={directions} rel="noopener noreferrer">
-                    Cómo llegar →
-                  </a>
-                </p>
-              )}
+              <p class="go">
+<Directions site={site} id="mapas-ubicacion" />
+</p>
             </>
           )}
           {site.areaServed.length > 0 && (

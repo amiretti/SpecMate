@@ -94,6 +94,45 @@ function noExtras(node: Record<string, unknown>, allowed: readonly string[], pat
   }
 }
 
+const ARIAL_BLACK = /(?:^|,)\s*(["']?)arial black\1\s*(?:,|$)/i;
+
+/** Whether a font stack names Arial Black, the one family the template has its own copy of (US-27 plan decision 10). */
+export const namesArialBlack = (family: string): boolean => ARIAL_BLACK.test(family);
+
+/**
+ * The heading stack the page uses: Archivo Black, self-hosted and as wide, before an Arial Black many phones do not
+ * have. Any other stack stays as it is. scripts/sections-plugin.mjs loads the font only for a site that needs it.
+ */
+export const headingStack = (family: string): string =>
+  namesArialBlack(family) ? `"Archivo Black", ${family}` : family;
+
+/** WCAG 2.2 relative luminance of a `#rrggbb` color. */
+const luminance = (hex: string): number => {
+  const channel = (at: number): number => {
+    const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+};
+const contrast = (a: string, b: string): number => {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+/** WCAG 2.2 AA for text of any size. */
+const READABLE = 4.5;
+
+/**
+ * The brand colors as text on the page (US-27 T008): `--color-accent-ink` and `--color-secondary-ink`. The contract only
+ * checks a color with its pair, so a brand color that does not read on the page gives way to the text color. Any other
+ * ground sets both to its own text color (global.css).
+ */
+const inks = (rows: ReadonlyArray<readonly [string, string]>): Array<readonly [string, string]> => {
+  const { bg, text, ...colors } = Object.fromEntries(rows) as Record<'bg' | 'text' | 'accent' | 'secondary', string>;
+  return (['accent', 'secondary'] as const).map(
+    (name) => [`${name}-ink`, contrast(colors[name], bg) >= READABLE ? colors[name] : text] as const,
+  );
+};
+
 export function buildTokensCss(tokens: unknown): string {
   if (!isRecord(tokens)) throw new Error('tokens.json: tokens must be a JSON object');
   noExtras(tokens, ['$comment', 'color', 'font', 'space', 'radius', 'contentWidth', 'focusWidth'], '');
@@ -137,10 +176,10 @@ export function buildTokensCss(tokens: unknown): string {
 :root {
   color-scheme: light dark;
 
-${colorLines(light, '  ')}
+${colorLines([...light, ...inks(light)], '  ')}
 
   --font-body: ${family};
-  --font-heading: ${familyHeading};
+  --font-heading: ${headingStack(familyHeading)};
 ${sizeValues.map(([n, v]) => `  --font-size-${n}: ${v};`).join('\n')}
   --line-height: ${lineHeight};
 
@@ -153,7 +192,7 @@ ${spaceValues.map(([n, v]) => `  --space-${n}: ${v};`).join('\n')}
 
 @media (prefers-color-scheme: dark) {
   :root {
-${colorLines(dark, '    ')}
+${colorLines([...dark, ...inks(dark)], '    ')}
   }
 }
 `;

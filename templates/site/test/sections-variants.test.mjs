@@ -122,8 +122,10 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
             prices: site.prices.flatMap((p) => [p.concept, p.price, ...(p.detail ? [p.detail] : [])]),
             testimonials: site.testimonials.flatMap((t) => [t.text, t.author, ...(t.context ? [t.context] : [])]),
           }[type];
+          // A part of a text may be set apart in the same line of text (the "desde" of a price, US-27 T007).
+          const read = section.replace(/<\/?(?:span|strong)\b[^>]*>/g, '');
           for (const piece of expected)
-            assert.ok(section.includes(escapeHtml(piece)), `"${piece}" in #${SECTION_IDS[type]}`);
+            assert.ok(read.includes(escapeHtml(piece)), `"${piece}" in #${SECTION_IDS[type]}`);
           const hrefs = tags(section, 'a').map((a) => a.href);
           if (type === 'location') assert.ok(hrefs.includes(directionsUrl(site)), '"Cómo llegar" to the directions');
           if (type === 'contact') {
