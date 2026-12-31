@@ -76,7 +76,8 @@ otra tarea. No la escribas acá.
 ## 5. Build y controles
 
 **Todo sitio con dirección lleva su mapa** (US-27, ADR-0043). Si `specmate brief $0` avisa que falta, pedile a Harvi la latitud y
-la longitud del negocio, corré `specmate data $0 set geo <latitud> <longitud>` y `specmate map $0`, y mostrale el enlace para
+la longitud del negocio, corré `specmate data $0 set geo <latitud> <longitud>`, `specmate data $0 confirm geo` cuando
+las acepte y `specmate map $0`, y mostrale el enlace para
 mirar el punto: lo confirma Harvi. Un sitio no se da por terminado con ese aviso, salvo que Harvi decida dejarlo sin mapa.
 
 1. Si el inventario tiene un archivo de tokens y `specmate tokens $0` no está confirmado, mostrale a Harvi el mapeo y el

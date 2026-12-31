@@ -1,7 +1,7 @@
 ---
 id: US-27
 titulo: Que un sitio armado con la biblioteca se vea diseñado para ese negocio
-estado: aprobada          # developer, 2026-12-31: "sí", con las dos decisiones de §7
+estado: hecha             # PR #127, #128 y #129; AC-10 y AC-15 aprobados por Harvi (2026-12-31)
 origen: https://github.com/amiretti/SpecMate/issues/125
 analisis: no requerido (el estado actual sale de los tres sitios de T013 de US-25 y de la captura de taller-demo)
 depende_de: [US-25]

@@ -486,10 +486,15 @@ export function mapGaps(step: MapStep | undefined, { fields }: Business): string
  * Every site with an address has its map (Harvi, 2026-12-31). It does not keep the brief from being built, because the
  * streets come from a public service that may not answer (ADR-0043), but it is said each time until there is one.
  */
-export const mapNotice = (step: MapStep | undefined, { fields }: Business): string | undefined =>
-  step || fields.address?.state !== 'confirmed'
-    ? undefined
-    : `the location has no map: ${fields.geo ? '' : 'give where it is with specmate data set geo <latitude> <longitude>, confirm it, and '}run specmate map`;
+export function mapNotice(step: MapStep | undefined, { fields }: Business): string | undefined {
+  if (step || fields.address?.state !== 'confirmed') return undefined;
+  const steps = [
+    ...(fields.geo ? [] : ['give where it is with specmate data set geo <latitude> <longitude>']),
+    ...(fields.geo?.state === 'confirmed' ? [] : ['confirm it with specmate data confirm geo']),
+    'run specmate map',
+  ];
+  return `the location has no map: ${steps.join(', ')}`;
+}
 
 /**
  * Where Harvi checks the point before confirming it (ADR-0043 point 6): the same coordinates marked on the public map,
