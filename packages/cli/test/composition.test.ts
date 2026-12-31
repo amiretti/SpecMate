@@ -21,6 +21,7 @@ import {
   requireData,
   requireFiles,
   setVariant,
+  suggestions,
   withBase,
 } from '../src/domain/composition.ts';
 import type { SectionType } from '../src/domain/sections.ts';
@@ -82,6 +83,18 @@ describe('the base composition: a table, without a model (FR-001, decision 1)', 
 
   it('without a confirmed action every variant is Clasica', () => {
     expect(baseComposition(RESTAURANTE, undefined, all).entries.every((e) => e.variant === 'Clasica')).toBe(true);
+  });
+
+  it('says when an earlier choice hides the variant that suits the content; the choice stays (US-27 AC-15)', () => {
+    const pick = { variant: 'Tarjetas', reason: 'los precios a la vista, para comparar' };
+    const base = baseComposition(['hero', 'about', 'prices', 'contact'], 'visit', all, { prices: pick });
+    const start = withBase(emptyComposition(), base).step;
+    expect(suggestions(start)).toEqual([]);
+    const chosen = setVariant(setVariant(start, 'prices', 'Carta', AVAILABLE, BY), 'about', 'Columnas', AVAILABLE, BY);
+    expect(suggestions(chosen)).toEqual([{ type: 'prices', chosen: 'Carta', ...pick }]);
+    expect(keys(chosen)).toContain('prices/Carta');
+    expect(suggestions(removeFromComposition(chosen, 'prices'))).toEqual([]);
+    expect(suggestions(setVariant(chosen, 'prices', 'Tarjetas', AVAILABLE, BY))).toEqual([]);
   });
 
   it('takes the variant that suits the content, unless the main action asks for another one (US-27 T017)', () => {

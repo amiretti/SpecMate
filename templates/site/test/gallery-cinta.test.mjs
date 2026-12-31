@@ -14,7 +14,14 @@ import { removeCopy, templateCopy } from './lib/template-copy.mjs';
 const HEIGHT = 800;
 const STEPS = [0, 0.25, 0.5, 0.75, 1];
 /** Sections before and after the gallery, so the page scrolls past it even when it is shorter than the viewport. */
-const COMPOSITION = ['hero/Clasica', 'about/Clasica', 'gallery/Cinta', 'prices/Clasica', 'testimonials/Clasica'];
+const COMPOSITION = [
+  'hero/Clasica',
+  'services/Clasica',
+  'about/Clasica',
+  'gallery/Cinta',
+  'prices/Clasica',
+  'testimonials/Clasica',
+];
 
 describe('gallery/Cinta pins the section and scrubs the strip with the page scroll (S7, Chromium)', {
   concurrency: false,

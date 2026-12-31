@@ -103,6 +103,11 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   La biblioteca tiene 39 variantes (33 al escribir la spec, más las seis escenas).
 - [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
   nivel: máximo · est: 120k · verifica: manual
+  **AC-15, vuelta 1 (Harvi, 2026-12-31): no.** "los sitios no me gustan... dónde están todas las opciones que me diste de sevicios que
+  van apareciendo, precios que se resaltan, tarjetas que se apilan? Aparte no veo los mapas en el fondo de la sección de ubicación". Causa:
+  los demos guardaban variantes elegidas el 30/12, antes de las escenas, y dos no tenían coordenadas. Corregido en los tres sitios, y en el
+  framework: `compose` muestra qué elección anterior tapa una propuesta mejor, y `brief` avisa cada vez que un sitio con dirección no
+  tiene mapa.
 - [ ] T012 Skills `scroll-motion` y `construccion`, `src/sections/README.md`, y `qa` final. · nivel: estándar · est: 80k ·
   verifica: `Veredicto: aprobado`
   Primera vuelta de `qa` (81f79c4): `cambios-pedidos`. B1, una bio larga se cortaba en las escenas de Equipo: ahora solo hay escena si

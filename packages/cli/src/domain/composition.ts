@@ -161,6 +161,27 @@ export function effectiveComposition(step: CompositionStep): CompositionEntry[] 
   });
 }
 
+export interface Suggestion {
+  type: string;
+  chosen: string;
+  variant: string;
+  reason: string;
+}
+
+/**
+ * The sections where a confirmed choice is not what the table picks for the content of today (scenes.ts), with its reason:
+ * a choice made before there was that content, or that variant, would otherwise go on hiding it (US-27 AC-15).
+ */
+export function suggestions(step: CompositionStep): Suggestion[] {
+  const now = effectiveComposition(step);
+  return baseEntries(step).flatMap(({ type, variant, reason }) => {
+    const chosen = now.find((entry) => entry.type === type);
+    return chosen && chosen.variant !== variant && reason !== BASE_REASON
+      ? [{ type, chosen: chosen.variant, variant, reason }]
+      : [];
+  });
+}
+
 function checkVariant(type: EntryType, variant: unknown, available: AvailableVariants, at: string): string {
   if (typeof variant !== 'string' || !COMPONENT_NAME.test(variant))
     throw fail(`${at} ${JSON.stringify(variant)} is not a component name`);

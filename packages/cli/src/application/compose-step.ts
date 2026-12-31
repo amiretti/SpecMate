@@ -20,8 +20,10 @@ import {
   removeFromComposition,
   requireData,
   requireFiles,
+  type Suggestion,
   sectionName,
   setVariant,
+  suggestions,
   type VariantChange,
   withBase,
 } from '../domain/composition.ts';
@@ -42,6 +44,8 @@ export interface ComposeResult {
   entries: CompositionEntry[];
   /** Changes proposed by the agent and not confirmed yet. */
   proposed: VariantChange[];
+  /** What the table would pick today for a section Harvi chose before: her choice stays, and is not hidden. */
+  suggested: Suggestion[];
   /** Confirmed sections left out for lack of confirmed data. */
   missing: SectionType[];
   /**
@@ -170,6 +174,7 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
   return {
     entries: effectiveComposition(next),
     proposed: next.changes.filter((c) => c.state === 'found'),
+    suggested: suggestions(next),
     missing,
     reset,
     file: deps.relevamiento.file(site),
