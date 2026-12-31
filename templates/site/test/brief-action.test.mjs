@@ -86,6 +86,13 @@ describe('the main button (AC-3)', () => {
     assert.match(message(button('book', all).href), /reservar/);
   });
 
+  it('a name with characters of a URL stays inside the message', () => {
+    const { href } = button('quote', all, { name: 'Pérez & Hijos #1 100%' });
+    assert.equal(message(href), 'Hola, quiero pedir un presupuesto en Pérez & Hijos #1 100%.');
+    assert.equal(new URL(href).hash, '');
+    assert.deepEqual([...new URL(href).searchParams.keys()], ['text']);
+  });
+
   it('without the first channel it takes the next confirmed one', () => {
     assert.equal(button('quote', { phone, email }).href, 'tel:+541155550101');
     assert.deepEqual(button('book', { email }), { label: 'Reservar', href: `mailto:${email}`, external: false });

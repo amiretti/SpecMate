@@ -36,7 +36,11 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   · **hecha**: CLI 1042 y 2 skip, 100 % de ramas en `brief.ts` y `composition.ts`. Dos tests fijaban que el diferencial y la
   acción no se publicaban (D1-B): actualizados por la decisión de §7. Costo asumido: un repo de cliente creado con la
   plantilla anterior no acepta las claves nuevas; todavía no hay ninguno publicado.
-- [ ] T004 Revisión `security` (bloqueante) de T002 y T003 · nivel: máximo · est: 40k · verifica: `Veredicto: aprobado`
+- [x] T004 Revisión `security` (bloqueante) de T002 y T003 · nivel: máximo · est: 40k · verifica: `Veredicto: aprobado`
+  · **hecha**: `Veredicto: aprobado`, 0 bloqueantes. Dos avisos corregidos (nombre con `&` y `#` en el mensaje; `data-model.md`).
+  **Condiciones para T006:** el dibujo es un archivo regular dentro de `src/assets/drawings/` (`lstat` y `realpath`, sin
+  links); un test rechaza scripts, `on*=`, `style` y enlaces externos en un dibujo; `set:html` sigue solo en `JsonLd.astro`; y
+  AC-3 se prueba sobre `dist/`, con el diferencial escapado.
 
 ## Fase 2 · PR 2: base y piloto
 

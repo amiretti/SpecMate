@@ -25,7 +25,7 @@ Dos claves opcionales. Un brief sin ellas sigue siendo válido (FR-011).
 | `visit` | Cómo llegar | `directionsUrl`; sin dirección confirmada, no hay botón |
 
 Cuando el destino es otro canal que el que nombra el texto (`call`, `whatsapp`), el texto es el del canal real
-(`contactLabel`), nunca uno falso.
+("Llamar", "Escribir por WhatsApp", "Enviar un correo"; `src/lib/action.ts`), nunca uno falso.
 
 ## Composición (`composition.json`)
 
