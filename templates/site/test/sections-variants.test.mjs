@@ -16,6 +16,7 @@ import { DEFAULT_COMPOSITION, SECTION_IDS } from '../src/lib/sections.ts';
 import { addressText, directionsUrl, hoursText } from '../src/lib/site.ts';
 import { CONTENT } from './fixtures/sites/content.mjs';
 import { HIDDEN } from './fixtures/sites/people.mjs';
+import { apart } from './lib/apart.mjs';
 import { buildSite, fixtureData, readPages, siteOf, VARIANTS, writeFixturePhotos } from './lib/build.mjs';
 import { tags, visibleText } from './lib/html.mjs';
 import { srcDir } from './lib/paths.mjs';
@@ -34,7 +35,7 @@ const VARIANTS_BY_TYPE = Object.fromEntries(types.map((type) => [type, variantsO
 const rounds = Math.max(...Object.values(VARIANTS_BY_TYPE).map((list) => list.length));
 /** Round k: the k-th variant of each type that has one, in page order. */
 const round = (k) =>
-  types.flatMap((type) => (VARIANTS_BY_TYPE[type][k] ? [`${type}/${VARIANTS_BY_TYPE[type][k]}`] : []));
+  apart(types.flatMap((type) => (VARIANTS_BY_TYPE[type][k] ? [`${type}/${VARIANTS_BY_TYPE[type][k]}`] : [])));
 
 /** The header label of each type of US-24 (S4). */
 const NAV_LABEL = { team: 'Equipo', gallery: 'Galería', prices: 'Precios', testimonials: 'Testimonios' };

@@ -82,6 +82,16 @@ describe('the section library control', () => {
     });
   }
 
+  it('a carousel that stops at each item may scroll sideways (US-27 T017); a snap in another rule does not count', async () => {
+    const dir = await library({
+      'gallery/Snap.astro': variant('  .x {\n    overflow-x: auto;\n    scroll-snap-type: x mandatory;\n  }'),
+      'gallery/Strip.astro': variant(
+        '  .x {\n    overflow-x: auto;\n  }\n  .y {\n    scroll-snap-type: x mandatory;\n  }',
+      ),
+    });
+    assert.deepEqual(await sectionFindings(dir), [{ file: 'gallery/Strip.astro', line: 9, rule: 'horizontal scroll' }]);
+  });
+
   it('a vertical scroll or clipped overflow is not a horizontal scroll', async () => {
     const dir = await library({
       'gallery/Clip.astro': variant('  .x {\n    overflow: clip;\n    overflow-y: auto;\n  }'),

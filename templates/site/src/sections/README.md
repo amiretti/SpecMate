@@ -62,13 +62,16 @@ fails naming it.
   `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. A variant
   that ties an animation to the scroll goes in `SCENES` of `src/lib/rhythm.ts` (US-27 FR-007): no two sections in a row
   move, so the cover gives way to it and two of them together fail the build, naming both. No
-  horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
+  horizontal scroll container (rule `horizontal scroll`), except a carousel that stops at each item (`scroll-snap-type: x
+  mandatory` in the same rule), which takes the focus and keeps a bar where the browser has no scroll buttons. The
   scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
   build them in CSS are in the `scroll-motion` skill.
 - **Scenes** (US-27 FR-007): a variant that moves is a resource, never an obligation, and says in its header from how much
   content it shines; with less, with reduced motion or without support it is still and whole. `team/Escena` (2 to 6 people,
   each with a photo) holds the section while the scroll changes the person; the CLI proposes it when it applies.
   `team/Letras` is the same scene when somebody's photo is missing: the initial is the portrait, over a color each.
+  `testimonials/Apilados` (2 to 6, none long) piles one panel over the other; `testimonials/Carrusel` takes any number and
+  scrolls on its own, so it may go next to a scene.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
   grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the

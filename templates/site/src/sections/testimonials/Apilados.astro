@@ -1,0 +1,145 @@
+---
+import { canPile, quoteSize } from '../../lib/quotes.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Testimonios Apilados (US-27 T017): one testimonial per panel, each in a color of the brand, that pile up while the page
+// scrolls: the next one covers the one just read. For 2 to 6 short ones (canPile); with any other, reduced motion or a low
+// screen they are panels one under the other. The author is shown as published ("Marta G.", src/lib/site.ts).
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.testimonials;
+const pile = canPile(site.testimonials.map((item) => item.text));
+---
+
+{
+  hasSection('testimonials', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Testimonios</h2>
+        <ul class:list={[{ pile }]}>
+          {site.testimonials.map((item) => (
+            <li>
+              <figure>
+                <blockquote class={quoteSize(item.text)}>
+                  <p>{item.text}</p>
+                </blockquote>
+                <figcaption>
+                  <span class="author">{item.author}</span>
+                  {item.context && <span class="context">{item.context}</span>}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  ul {
+    display: grid;
+    gap: var(--space-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    border-radius: var(--radius);
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  li:nth-child(4n + 2) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  li:nth-child(4n + 3) {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+  }
+  li:nth-child(4n + 4) {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+  }
+  figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    block-size: 100%;
+    margin: 0;
+    --pad: clamp(var(--space-3), 4vw, var(--space-5));
+    padding: var(--pad);
+  }
+  blockquote,
+  p {
+    margin: 0;
+  }
+  p {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  p::before {
+    content: "“";
+  }
+  p::after {
+    content: "”";
+  }
+  .l {
+    --text: clamp(2rem, 5.6vw, 4.6rem);
+  }
+  .m {
+    --text: clamp(1.6rem, 4vw, 3.2rem);
+  }
+  .s {
+    --text: clamp(1.25rem, 2.4vw, 1.8rem);
+  }
+  .author,
+  .context {
+    display: block;
+  }
+  .author {
+    font-weight: 700;
+  }
+
+  /* Only where a whole panel fits under the header. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
+    .pile {
+      --step: 1.1rem;
+      --panel: calc(100svh - var(--header-size) - 5 * var(--step) - var(--space-5));
+      grid-auto-rows: minmax(var(--panel), auto);
+      gap: var(--space-4);
+    }
+    .pile li {
+      --i: 0;
+      position: sticky;
+      inset-block-start: calc(var(--header-size) + var(--space-2) + var(--i) * var(--step));
+    }
+    .pile li:nth-child(2) {
+      --i: 1;
+    }
+    .pile li:nth-child(3) {
+      --i: 2;
+    }
+    .pile li:nth-child(4) {
+      --i: 3;
+    }
+    .pile li:nth-child(5) {
+      --i: 4;
+    }
+    .pile li:nth-child(6) {
+      --i: 5;
+    }
+  }
+</style>
