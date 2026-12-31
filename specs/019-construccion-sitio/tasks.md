@@ -324,18 +324,30 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   `node tools/project.mjs claude --check`
   · **hecha** (2026-12-30). El `client-reader` recibe uno de dos pedidos, el negocio o el contenido, y elige las fotos por
   número, portada incluida. El flujo con un modelo real se prueba en T013.
-- [ ] T013 [US4] AC-11 manual, según `quickstart.md` §4: Harvi abre los tres sitios a 360 y 1280 px y anota el
+- [x] T013 [US4] AC-11 manual, según `quickstart.md` §4: Harvi abre los tres sitios a 360 y 1280 px y anota el
   consumo de tokens de la sesión por sitio (tope de 450k; un ajuste, como mucho 60k). Ruta: developer · cierra: AC-11
   (SC-003) · nivel: — · est: 30 min de Harvi · verifica: manual. Tres sitios que se ven distintos, con el conteo pegado
   en el registro
-  · **en curso** (2026-12-30). Los tres clientes, ya relevados, están en `%TEMP%\specmate-t013` (`iniciar.ps1` abre Claude
+  · **hecho** (2026-12-30). Los tres clientes, ya relevados, están en `%TEMP%\specmate-t013` (`iniciar.ps1` abre Claude
   Code con `specmate` en el PATH; es una carpeta temporal).
   - `restaurante-demo`: **hecho** por `/construccion`, con los 8 controles en verde a la primera. Sin conteo de tokens de
-    la sesión (venía cargada); el `client-reader` usó 53k. Falta el visto bueno visual del developer.
+    la sesión (venía cargada); el `client-reader` usó 53k. El developer lo aprobó **en lo funcional**; lo estético va en US-27 (#125).
   - Corregido a partir de esa prueba (`a1e45a4`): las skills no recibían el slug (`$1` es el segundo argumento),
     descripciones de fotos vagas y una línea doble en `testimonials/Destacado`.
-  - Faltan `taller-demo` y `ferreteria-demo`, cada uno en una sesión limpia y con su conteo.
-  - Después: T014 (`qa`), ofrecer la revisión nativa y pedir luz verde para el push y el PR 4 (`Closes #105`).
+  - `taller-demo`: **hecho** por `/construccion`, con los 8 controles en verde a la primera. El developer lo aprobó **en lo
+    funcional**; en lo estético "deja mucho que desear" (US-27, #125). Consumo: 158k tokens de contexto final (sesión 111k, `client-reader`
+    46k) y US$ 1,45. No cuenta la relectura de caché (~1,7 M): el tope de ADR-0040 no aclara si entra.
+  - Corregido: la skill mostraba el contenido con `--clients`, que `specmate content <slug>` rechaza.
+  - Quedan para US-27 (#125): a 360 px `contact/Banda` parte el correo, y el menú no lleva a Servicios.
+  - `ferreteria-demo`: **construido** por `/construccion` en una sesión limpia, con 7 de los 8 controles en verde. `deps` falló
+    por dos avisos altos (`js-yaml` y `ws`) que vienen de las herramientas de control de la plantilla, no del contenido.
+    Consumo según `/cost`: 156k tokens sin la lectura de caché (1,6 M) y US$ 1,41; `client-reader`, 51k.
+    El developer lo aprobó **en lo funcional**; lo estético va en US-27 (#125).
+  - Corregido: `js-yaml` y `ws` actualizados en el lockfile de `templates/site`. Llevado a los tres sitios, que se
+    volvieron a construir y pasan los 8 controles cada uno.
+  - **Se ven distintos entre sí:** confirmado por el developer (2026-12-30: "sí, son diferentes"). Portada, orden y paleta
+    cambian en los tres; `about`, `hours` y `location` usan `Clasica` en todos.
+  - **Límite:** `restaurante-demo` queda sin el conteo total de la sesión; los otros dos dieron 158k y 156k.
 
 ## Fase 6 · Cierre
 
@@ -346,3 +358,11 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   - un veredicto por cada AC del 1 al 10, y AC-11 con la salida de T013 o reportado como pendiente.
 
   Ruta: `qa` · cierra: AC-1 a AC-10 · nivel: estándar · est: 80k · 1 h · verifica: `Veredicto: aprobado` en el reporte
+  · **corrida, sin el veredicto final** (2026-12-30). `qa` pidió cambios; los tres bloqueantes están corregidos y falta su recontrol:
+  - **AC-9:** una sección a medida que rompe una regla de estilo no rompía el build. Ahora `sections-plugin.mjs` lo frena
+    nombrando archivo y línea (rojo 2, verde 80/80 en `sections-*`), y la skill corre además `verify:section`.
+  - **Cobertura:** nadie medía `brief.ts`. Umbral del 100 % y `brief.test.ts` (8 tests); sale una rama imposible.
+  - **Lo que su guardia no le deja correr**, corrido por el lead: cobertura, exit 0; e2e, 6/6 en 698 s.
+  - **Suite completa:** herramientas 152; CLI 1029 y 2 skip; plantilla 1152 y 2 skip. `brief.test.ts` entró después: CLI
+    1037 y 2 skip.
+  - **Aviso abierto (AC-5):** `{given: "Marta Gómez"}` se acepta con un aviso, por diseño (#114); la spec dice que se rechaza.
