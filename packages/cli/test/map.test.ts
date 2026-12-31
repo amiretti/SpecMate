@@ -12,6 +12,7 @@ import {
   MAP_FILE,
   type MapStep,
   mapGaps,
+  mapNotice,
   parseMapStep,
   placeOf,
   streetsQuery,
@@ -649,6 +650,15 @@ describe('what of the map keeps the brief from being built', () => {
   it('nothing without a map, nor with one confirmed for these coordinates', () => {
     expect(mapGaps(undefined, emptyBusiness())).toEqual([]);
     expect(mapGaps(SURE, ready())).toEqual([]);
+  });
+
+  it('a site with an address and no map says so, and what to do; it is not a gap (Harvi: every site has its map)', () => {
+    const { fields } = ready();
+    const { geo: _, ...withoutGeo } = fields;
+    expect(mapNotice(undefined, ready())).toBe('the location has no map: run specmate map');
+    expect(mapNotice(undefined, { ...ready(), fields: withoutGeo })).toContain('specmate data set geo');
+    expect(mapNotice(FOUND, ready())).toBeUndefined();
+    expect(mapNotice(undefined, emptyBusiness())).toBeUndefined();
   });
 
   it('names what is missing', () => {

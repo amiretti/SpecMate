@@ -1,6 +1,7 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Preguntas frecuentes Clasica (US-23 S4): each confirmed question as a heading and its answer; nothing without FAQ.
+// Preguntas frecuentes Clasica (US-23 S4; US-27 T010): every confirmed question large on one side and its answer on the
+// other, all in sight; nothing without FAQ.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -16,13 +17,47 @@ const id = SECTION_IDS.faq;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Preguntas frecuentes</h2>
-        {site.faq.map((item) => (
-          <>
-            <h3>{item.question}</h3>
-            <p>{item.answer}</p>
-          </>
-        ))}
+        <div class="list">
+          {site.faq.map((item) => (
+            <div class="item">
+              <h3>{item.question}</h3>
+              <p>{item.answer}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )
 }
+
+<style>
+  .item {
+    display: grid;
+    gap: var(--space-1) var(--space-5);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-rule);
+  }
+  h3,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  h3 {
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 0.9);
+    font-synthesis: none;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    font-size: var(--font-size-lead);
+    text-wrap: pretty;
+  }
+  @media (min-width: 60rem) {
+    .item {
+      grid-template-columns: 1fr 1.15fr;
+      padding-block: var(--space-4);
+    }
+  }
+</style>

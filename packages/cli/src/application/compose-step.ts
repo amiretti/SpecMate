@@ -20,13 +20,15 @@ import {
   removeFromComposition,
   requireData,
   requireFiles,
+  type Suggestion,
   sectionName,
   setVariant,
-  teamScene,
+  suggestions,
   type VariantChange,
   withBase,
 } from '../domain/composition.ts';
 import { SpecmateError } from '../domain/errors.ts';
+import { pickVariants } from '../domain/scenes.ts';
 import { parseSectionsStep, type SectionType } from '../domain/sections.ts';
 import { briefInputs } from './brief-step.ts';
 import { type InventoryDeps, resolveSite } from './inventory-client-folder.ts';
@@ -42,6 +44,8 @@ export interface ComposeResult {
   entries: CompositionEntry[];
   /** Changes proposed by the agent and not confirmed yet. */
   proposed: VariantChange[];
+  /** What the table would pick today for a section Harvi chose before: her choice stays, and is not hidden. */
+  suggested: Suggestion[];
   /** Confirmed sections left out for lack of confirmed data. */
   missing: SectionType[];
   /**
@@ -81,11 +85,12 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     deps.siteComposition.drawings(site),
   ]);
   const action = profile.fields['goal.action'];
+  const types = sections.sections.map((s) => s.type);
   const base: BaseComposition = baseComposition(
-    sections.sections.map((s) => s.type),
+    types,
     action?.state === 'confirmed' ? (action.value as Parameters<typeof baseComposition>[1]) : undefined,
     hasData,
-    teamScene(brief.team, variants.team),
+    pickVariants(brief, types.filter(hasData), variants),
   );
   const { step, reset } = withBase(saved, base);
   const withContent = customWithContent(inputs.content);
@@ -98,6 +103,15 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     hasData,
     hasContent: (name: string) => withContent.includes(name),
   };
+}
+
+/** Two sections in a row that move with the scroll would fail the build: said now, by the site's own rule (US-27 FR-007). */
+async function requireStill(site: string, entries: readonly CompositionEntry[], deps: ComposeDeps): Promise<void> {
+  const problem = await deps.siteComposition.scrollProblem(
+    site,
+    entries.map((entry) => [entry.type, entry.variant].join('/')),
+  );
+  if (problem !== undefined) throw new SpecmateError(`compose: ${problem}`);
 }
 
 function parseProposal(text: string): unknown {
@@ -136,6 +150,7 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
       if (pending || request.target !== 'all') next = confirmChanges(step, request.target, by);
       requireData(effectiveComposition(next), hasData, hasContent);
       requireFiles(effectiveComposition(next), variants);
+      await requireStill(site, effectiveComposition(next), deps);
       break;
     }
   }
@@ -159,6 +174,7 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
   return {
     entries: effectiveComposition(next),
     proposed: next.changes.filter((c) => c.state === 'found'),
+    suggested: suggestions(next),
     missing,
     reset,
     file: deps.relevamiento.file(site),

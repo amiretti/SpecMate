@@ -8,6 +8,7 @@
 // apart. Its content is `custom.<Nombre>` of steps.content.
 import type { Action } from './business-profile.ts';
 import { SpecmateError } from './errors.ts';
+import type { Picks } from './scenes.ts';
 import { isSectionType, SECTION_TYPES, type SectionType } from './sections.ts';
 import { textProblem } from './text-safety.ts';
 
@@ -89,39 +90,22 @@ export const sectionName = (entry: { type: string; variant: string }) =>
   entry.type === CUSTOM_TYPE ? keyOf(entry) : entry.type;
 const variantFile = (type: string, variant: string) => ['src', 'sections', type, `${variant}.astro`].join('/');
 
-const TEAM_SCENE = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
-
-/**
- * Whether the team shines in team/Escena (US-27 T015): 2 to 6 people, each with a confirmed photo, and a site whose
- * library has the variant. A resource, not a rule: with any other team the base stays, and Harvi may change either.
- */
-export const teamScene = (team: unknown, available: readonly string[] = []): boolean =>
-  Array.isArray(team) &&
-  team.length >= 2 &&
-  team.length <= 6 &&
-  team.every((member) => isRecord(member) && member.photo !== undefined) &&
-  available.includes(TEAM_SCENE.variant);
-
 /** The base composition: the table, never a model (FR-001, decision 1). */
 export function baseComposition(
   sections: readonly SectionType[],
   action: Action | undefined,
   hasData: (type: SectionType) => boolean,
-  /** Whether the team can have its scene (`teamScene`). */
-  scene = false,
+  /** The variants that suit the confirmed content (`pickVariants`). The one the main action asks for goes first. */
+  picks: Picks = {},
 ): BaseComposition {
   const byAction = action === undefined ? undefined : ACTION_VARIANTS[action];
   const entries: CompositionEntry[] = [];
   for (const type of sections) {
     if (!hasData(type)) continue;
-    if (type === 'team' && scene) {
-      entries.push({ type, ...TEAM_SCENE });
-      continue;
-    }
     entries.push(
       byAction?.type === type && action !== undefined
         ? { type, variant: byAction.variant, reason: `objetivo: ${ACTION_LABELS[action]}` }
-        : { type, variant: BASE_VARIANT, reason: BASE_REASON },
+        : { type, ...(picks[type] ?? { variant: BASE_VARIANT, reason: BASE_REASON }) },
     );
   }
   const missing = SECTION_TYPES.filter((type) => sections.includes(type) && !hasData(type));
@@ -174,6 +158,27 @@ export function effectiveComposition(step: CompositionStep): CompositionEntry[] 
     const { type, variant, reason } =
       step.changes.find((c) => sectionName(c) === name && c.state === 'confirmed') ?? entry;
     return [{ type, variant, reason }];
+  });
+}
+
+export interface Suggestion {
+  type: string;
+  chosen: string;
+  variant: string;
+  reason: string;
+}
+
+/**
+ * The sections where a confirmed choice is not what the table picks for the content of today (scenes.ts), with its reason:
+ * a choice made before there was that content, or that variant, would otherwise go on hiding it (US-27 AC-15).
+ */
+export function suggestions(step: CompositionStep): Suggestion[] {
+  const now = effectiveComposition(step);
+  return baseEntries(step).flatMap(({ type, variant, reason }) => {
+    const chosen = now.find((entry) => entry.type === type);
+    return chosen && chosen.variant !== variant && reason !== BASE_REASON
+      ? [{ type, chosen: chosen.variant, variant, reason }]
+      : [];
   });
 }
 

@@ -539,6 +539,14 @@ function formatCompose(result: ComposeResult): string {
           ),
         ]
       : []),
+    ...(result.suggested.length > 0
+      ? [
+          'Chosen before, and the content now suggests another one (specmate compose <slug> set <type> <Variant>):',
+          ...result.suggested.map(
+            ({ type, chosen, variant, reason }) => `  ${type}: ${chosen} → ${variant} · ${reason}`,
+          ),
+        ]
+      : []),
     ...(result.missing.length > 0
       ? [`Missing (confirmed in step 6, no confirmed data in the brief): ${result.missing.join(', ')}`]
       : []),
@@ -1074,11 +1082,12 @@ async function dataCommand(
   );
 }
 
-export function formatBrief({ ready, gaps, written, file }: BriefResult, check: boolean): string {
+export function formatBrief({ ready, gaps, notices, written, file }: BriefResult, check: boolean): string {
   const lines = [`Brief of ${file}`];
   if (written) lines.push(`Written: the brief in ${file}`);
   lines.push(ready ? 'Ready for the options' : 'Not ready for the options');
   if (gaps.length > 0) lines.push(`Pending: ${gaps.join(', ')}`);
+  for (const notice of notices) lines.push(`Notice: ${notice}`);
   if (!ready && !check) lines.push('Nothing was written');
   return lines.map(printable).join('\n');
 }

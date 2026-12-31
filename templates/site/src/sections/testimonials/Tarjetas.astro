@@ -1,7 +1,9 @@
 ---
+import { quoteSize } from '../../lib/quotes.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Testimonios Tarjetas (US-24): each confirmed testimonial as a card on the tint band, in a responsive grid. The author
-// is shown as published ("Marta G.", src/lib/site.ts); nothing without a confirmed testimonial.
+// Testimonios Tarjetas (US-24; US-27 T010): each confirmed testimonial on a block of color, all in sight; the blocks share
+// every row, whatever their number, and the one under the pointer rises. The author is shown as published ("Marta G.",
+// src/lib/site.ts); nothing without a confirmed testimonial.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -17,11 +19,11 @@ const id = SECTION_IDS.testimonials;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Testimonios</h2>
-        <ul class="cards">
+        <ul>
           {site.testimonials.map((item) => (
             <li>
               <figure>
-                <blockquote>
+                <blockquote class={quoteSize(item.text)}>
                   <p>{item.text}</p>
                 </blockquote>
                 <figcaption>
@@ -38,45 +40,90 @@ const id = SECTION_IDS.testimonials;
 }
 
 <style>
-  .cards {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--space-3);
   }
-  .cards li {
-    display: flex;
+  li {
+    --least: min(100%, 24rem);
+    flex: 1 1 var(--least);
+    border-radius: var(--radius);
+  }
+  li:nth-child(4n + 1) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  li:nth-child(4n + 2) {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+  }
+  li:nth-child(4n + 3) {
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  li:nth-child(4n + 4) {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+  }
+  figure {
+    --tall: 15rem;
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-4);
+    block-size: 100%;
+    min-block-size: var(--tall);
+    padding: var(--space-3);
   }
   figure {
     margin: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    background: var(--color-tint);
-    color: var(--color-on-tint);
-    border-block-start: var(--space-1) solid var(--color-accent);
-    border-radius: var(--radius);
-    overflow-wrap: anywhere;
   }
-  blockquote {
+  blockquote,
+  p {
     margin: 0;
   }
-  blockquote p {
-    margin: 0;
+  p {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    overflow-wrap: break-word;
+    text-wrap: balance;
   }
-  figcaption {
-    display: grid;
-    gap: var(--space-1);
+  p::before {
+    content: "“";
+  }
+  p::after {
+    content: "”";
+  }
+  .author,
+  .context {
+    display: block;
   }
   .author {
-    font-weight: bold;
+    font-weight: 700;
   }
-  .context {
-    font-size: var(--font-size-small);
+  .l {
+    --text: var(--font-size-h2);
+  }
+  .m {
+    --text: calc(var(--font-size-h2) * 0.8);
+  }
+  .s {
+    --text: var(--font-size-lead);
+    line-height: 1.35;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    li {
+      transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    li:hover {
+      translate: 0 calc(-1 * var(--space-1));
+    }
   }
 </style>

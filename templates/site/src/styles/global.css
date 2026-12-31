@@ -71,6 +71,7 @@ html {
   --color-surface: var(--color-tint);
   --color-text: var(--color-on-tint);
   --color-text-muted: var(--color-on-tint);
+  --color-text-dim: var(--color-on-tint-dim);
   --color-accent: var(--color-on-tint);
   --color-accent-ink: var(--color-on-tint);
   --color-secondary-ink: var(--color-on-tint);
@@ -84,6 +85,7 @@ html {
   --color-surface: var(--color-inverse);
   --color-text: var(--color-on-inverse);
   --color-text-muted: var(--color-on-inverse);
+  --color-text-dim: var(--color-on-inverse-dim);
   --color-accent: var(--color-on-inverse);
   --color-accent-ink: var(--color-on-inverse);
   --color-secondary-ink: var(--color-on-inverse);
@@ -254,8 +256,8 @@ section {
 }
 
 /* Two sections in a row on the page's own ground: a single space parts them too, unless the first ends in
-   a map or the second starts with one, which keeps its own place above the card. */
-[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge))
+   a map or a scene, or the second starts with one, which keeps its own place above the card. */
+[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge), :has(> .scene:not(:has(> .rest))))
   + [data-ground="base"]
   > section:first-child:not(.on-map) {
   padding-block-start: 0;
@@ -264,22 +266,6 @@ section {
 /* The free sections of one variant share its ground: a single space parts them, not two. */
 [data-ground] section + section {
   padding-block-start: 0;
-}
-
-.hero-grid {
-  display: grid;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-@media (min-width: 48rem) {
-  .hero-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.hero-image {
-  border-radius: var(--radius);
 }
 
 .notice {

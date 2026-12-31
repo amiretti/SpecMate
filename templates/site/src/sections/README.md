@@ -43,7 +43,7 @@ fails naming it.
   `src/lib/map.ts` reads it against its whole grammar (at most 40 KB) and compares its sha256 with the confirmed one, and the build refuses the rest.
 - **The cover** (US-27): the differentiator through `ownDifferentiator` (`src/lib/hero.ts`; none when it repeats the
   tagline), the button through `components/MainButton.astro`, and without a confirmed photo the drawing of the trade
-  (`virtual:specmate/drawing`, undefined without one). A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
+  (`virtual:specmate/drawing`, undefined without one), in every cover: `components/CoverArt.astro` shows it, or the initial. A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
   shapes colored with `var(--color-…)`; `src/lib/drawings.ts` lists what it may hold and the build refuses the rest. It is
   decorative and never stands for the place, the team or a job of the client. Its `class="turns"` part turns with the
   scroll and its `class="still"` part stays put.
@@ -62,18 +62,28 @@ fails naming it.
   `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. A variant
   that ties an animation to the scroll goes in `SCENES` of `src/lib/rhythm.ts` (US-27 FR-007): no two sections in a row
   move, so the cover gives way to it and two of them together fail the build, naming both. No
-  horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
+  horizontal scroll container (rule `horizontal scroll`), except a carousel that stops at each item (`scroll-snap-type: x
+  mandatory` in the same rule), which takes the focus and keeps a bar where the browser has no scroll buttons. The
   scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
   build them in CSS are in the `scroll-motion` skill.
 - **Scenes** (US-27 FR-007): a variant that moves is a resource, never an obligation, and says in its header from how much
   content it shines; with less, with reduced motion or without support it is still and whole. `team/Escena` (2 to 6 people,
   each with a photo) holds the section while the scroll changes the person; the CLI proposes it when it applies.
+  `team/Letras` is the same scene when somebody's photo is missing: the initial is the portrait, over a color each.
+  `testimonials/Apilados` (2 to 6, none long) piles one panel over the other;
+  `services/Iluminada` lights each service as it is read; `gallery/Escena` (3 photos or more) opens the first one to the page; `testimonials/Carrusel` takes any number and
+  scrolls on its own, so it may go next to a scene.
+- **No gaps** (US-27 FR-008; `test/library-fill.test.mjs`): items laid out in rows share every row, whatever their number
+  (`flex: 1 1` over a least width), so none is left alone in a row made for several.
+- **Keyframes** are not scoped by Astro: they start with the name of the variant (`team-escena-open`; rule `keyframes
+  name`), or a section would move with those of another one of the page.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
   grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the
   site crossfades, and what two pages share travels between them (`view-transition-name`). "Cómo llegar" is always
   `src/components/Directions.astro`: a new tab, and the choice of app on a phone. A link inside a paragraph has to be told
   apart without its color alone (WCAG 1.4.1): weight, or a button.
+- **Text still to be read** (US-27): `--color-text-dim`, the text color of any ground as dim as AA allows (`tokens.ts`).
 - **A brand color as text** (US-27): `--color-accent-ink` and `--color-secondary-ink`, never `--color-accent` or
   `--color-secondary`, which are only checked as a background with their pair. The build gives the brand color where it
   reads at 4.5:1 on the page, and the text color otherwise.

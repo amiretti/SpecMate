@@ -10,6 +10,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
 import { DEFAULT_COMPOSITION } from '../src/lib/sections.ts';
+import { apart } from './lib/apart.mjs';
 import { buildSite, writeFixture, writeFixturePhotos } from './lib/build.mjs';
 import { srcDir } from './lib/paths.mjs';
 import { serve } from './lib/serve.mjs';
@@ -23,7 +24,7 @@ const variantsOf = (type) =>
     .sort();
 const BY_TYPE = TYPES.map(variantsOf);
 const ROUNDS = Array.from({ length: Math.max(...BY_TYPE.map((list) => list.length)) }, (_, k) =>
-  BY_TYPE.flatMap((list) => (list[k] ? [list[k]] : [])),
+  apart(BY_TYPE.flatMap((list) => (list[k] ? [list[k]] : []))),
 );
 const PRICES = ['$ 18.500', 'desde $ 148.000', '$ 9.200'];
 const CONCEPTS = ['Vacío a la leña con papas', 'Provoleta con tomates asados', 'Flan'];
@@ -66,7 +67,7 @@ describe('every section variant on a phone (Chromium)', { concurrency: false }, 
         const seen = [];
         const cut = [];
         const pieces = texts.map((text) => [text, text]);
-        for (const from of document.querySelectorAll('main .price > .from')) {
+        for (const from of document.querySelectorAll('main .price .from')) {
           const text = plain(from.parentElement.textContent).trim();
           if (!texts.includes(text)) continue;
           seen.push(text);

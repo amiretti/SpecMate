@@ -8,7 +8,7 @@ import { parseProfileStep } from '../domain/business-profile.ts';
 import { type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
-import { parseMapStep } from '../domain/map.ts';
+import { mapNotice, parseMapStep } from '../domain/map.ts';
 import { parseDomainStep, siteUrlOf } from '../domain/site-domain.ts';
 import { parseSlug } from '../domain/slug.ts';
 import { type InventoryDeps, resolveSite } from './inventory-client-folder.ts';
@@ -33,6 +33,8 @@ export interface BriefResult {
   /** Ready for the options: nothing pending and the saved brief is the one the steps give. */
   ready: boolean;
   gaps: string[];
+  /** What does not stop the brief and should not be forgotten. */
+  notices: string[];
   written: boolean;
   file: string;
 }
@@ -96,7 +98,9 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
   // The file and not the step: the build reads the file, and only `compose confirm` writes it.
   const written = customWithContent(inputs.content).length > 0 ? await deps.siteComposition.customSections(site) : [];
   const gaps = [...briefGaps(inputs), ...customGaps(inputs.content, written)];
-  if (gaps.length > 0) return { ready: false, gaps, written: false, file };
+  const notice = mapNotice(inputs.map, inputs.business);
+  const notices = notice === undefined ? [] : [notice];
+  if (gaps.length > 0) return { ready: false, gaps, notices, written: false, file };
   await checkLogoCopies(site, inputs.logo, deps);
   await checkPhotoCopies(site, inputs.content, deps);
   if (inputs.map) await checkMapFile(site, inputs.map, deps);
@@ -107,10 +111,11 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
     return {
       ready: current,
       gaps: current ? [] : ['the saved brief is not the one the steps give: run specmate brief'],
+      notices,
       written: false,
       file,
     };
   }
   await deps.relevamiento.writeBrief(site, brief);
-  return { ready: true, gaps: [], written: true, file };
+  return { ready: true, gaps: [], notices, written: true, file };
 }

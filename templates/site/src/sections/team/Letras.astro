@@ -1,0 +1,370 @@
+---
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Equipo Letras (US-27 T016): the scene of a team that is missing a photo, for 2 to 6 people. Each one has a color of the
+// brand of their own and their initial, larger than the screen, as the portrait: with the scroll the color of the next
+// person opens in a circle over the one before, the letter turns and the name rolls. Any other team, reduced motion or a
+// browser without scroll timelines get everybody at once, still. In CSS alone, and no text depends on opacity.
+import type { Site } from '../../lib/site.ts';
+import { nameLines, sceneOf } from '../../lib/team.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.team;
+const members = site.team.map((member) => ({ ...member, ...nameLines(member.name) }));
+const scene = sceneOf(members);
+---
+
+{
+  hasSection('team', site) && (
+    <section id={id} class:list={[scene && ['scene', scene, `of-${members.length}`]]} aria-labelledby={`titulo-${id}`}>
+      <div class="stage">
+        <h2 id={`titulo-${id}`}>Equipo</h2>
+        <ul>
+          {members.map((member) => (
+            <li>
+              <span class="letter" data-initial={[...member.initials][0]} aria-hidden="true" />
+              <h3 class={member.size}>
+                {member.lines.map((line, i) => (
+                  <>
+                    {i > 0 && ' '}
+                    <span class="line">
+                      <span class="roll">{line}</span>
+                    </span>
+                  </>
+                ))}
+              </h3>{' '}
+              <div class="line who">
+                <p class="roll">
+                  <strong>{member.role}</strong> {member.bio}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  /* Everybody at once: what there is when nothing moves. */
+  .stage {
+    width: min(100% - 2 * var(--space-2), var(--content-width));
+    margin-inline: auto;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* A color of the brand each, with its pair; two people in a row never share one. */
+  li {
+    position: relative;
+    display: grid;
+    align-content: end;
+    --tall: 24rem;
+    min-block-size: var(--tall);
+    padding: var(--space-3);
+    overflow: clip;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  li:nth-child(4n + 2) {
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  li:nth-child(4n + 3) {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+  }
+  li:nth-child(4n + 4) {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+  }
+  /* The portrait: decorative, so it may be faint. */
+  .letter {
+    position: absolute;
+    inset: 0 0 auto auto;
+    --size: 24rem;
+    --cut: 12%;
+    font-family: var(--font-heading);
+    font-size: var(--size);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.08em;
+    line-height: 0.72;
+    translate: var(--cut) 0;
+    opacity: 0.16;
+    user-select: none;
+  }
+  .letter::before {
+    content: attr(data-initial);
+  }
+  .line,
+  .roll {
+    display: block;
+  }
+  h3 {
+    position: relative;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 1.4);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    overflow-wrap: anywhere;
+  }
+  .who {
+    position: relative;
+  }
+  p {
+    max-inline-size: 26rem;
+    margin: var(--space-1) 0 0;
+    text-wrap: pretty;
+  }
+  strong {
+    display: block;
+    font-size: var(--font-size-lead);
+    line-height: 1.3;
+  }
+
+  /* Not on a low screen: the name and the words would not fit under the header. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
+    @supports (animation-timeline: view()) {
+      .scene {
+        /* Each person takes a screen and a quarter of scroll. */
+        --hold: 125svh;
+        --stage: calc(100svh - var(--header-size));
+        --side: max(var(--space-2), calc((100vw - var(--content-width)) / 2));
+        block-size: calc(var(--n) * var(--hold) + 30svh);
+        padding: 0;
+        /* The room for the words, in lines of text: as many as sceneOf (team.ts) lets in. */
+        --rows: 4.4;
+        --words-size: calc(var(--rows) * var(--line-height) * var(--font-size-base));
+        view-timeline-name: --team;
+        view-timeline-axis: block;
+      }
+      .talks {
+        --rows: 8.4;
+      }
+      .of-2 {
+        --n: 2;
+      }
+      .of-3 {
+        --n: 3;
+      }
+      .of-4 {
+        --n: 4;
+      }
+      .of-5 {
+        --n: 5;
+      }
+      .of-6 {
+        --n: 6;
+      }
+      .scene .stage {
+        position: sticky;
+        inset-block-start: var(--header-size);
+        inline-size: 100%;
+        block-size: var(--stage);
+        margin: 0;
+        overflow: clip;
+        isolation: isolate;
+      }
+      /* Over the first person, whose color it takes; the next ones cover both. */
+      .scene h2 {
+        position: absolute;
+        z-index: 1;
+        inset: var(--space-3) auto auto var(--side);
+        margin: 0;
+        font-size: var(--font-size-statement);
+        color: var(--color-on-accent);
+      }
+      .scene ul {
+        display: block;
+      }
+      .scene li {
+        position: absolute;
+        inset: 0;
+        display: block;
+        min-block-size: 0;
+        padding: 0;
+        border-radius: 0;
+        --i: 0;
+        /* When this person starts to come in, and has come in: a share of the scroll the stage holds. */
+        --from: calc(100% * (var(--i) - 0.32) / var(--n));
+        --in: calc(100% * (var(--i) + 0.26) / var(--n));
+        --leave: calc(100% * (var(--i) + 0.76) / var(--n));
+        --gone: calc(100% * (var(--i) + 1.04) / var(--n));
+      }
+      .scene li + li {
+        z-index: 2;
+      }
+      .scene li:nth-child(2) {
+        --i: 1;
+      }
+      .scene li:nth-child(3) {
+        --i: 2;
+      }
+      .scene li:nth-child(4) {
+        --i: 3;
+      }
+      .scene li:nth-child(5) {
+        --i: 4;
+      }
+      .scene li:nth-child(6) {
+        --i: 5;
+      }
+      .scene .letter {
+        --size: 150vw;
+        --top: 4%;
+        --out: -14vw;
+        inset: var(--top) var(--out) auto auto;
+        translate: none;
+      }
+      .scene h3 {
+        position: absolute;
+        /* Above the words, with room for the tails of its own letters. */
+        --tail: 0.16em;
+        inset: auto var(--space-2) calc(var(--space-3) + var(--words-size) + var(--space-2) + var(--tail)) var(--side);
+        letter-spacing: -0.055em;
+        font-size: var(--letter);
+        line-height: 0.84;
+        white-space: nowrap;
+      }
+      .scene .xl {
+        --letter: 21vw;
+      }
+      .scene .l {
+        --letter: 14.5vw;
+      }
+      .scene .m {
+        --letter: 9.4vw;
+      }
+      .scene .s {
+        --letter: 5.6vw;
+      }
+      .scene :is(.xl, .l) .line + .line {
+        --step: 0.6em;
+        margin-inline-start: var(--step);
+      }
+      /* Room for the accents and the tails of the letters inside the cut. */
+      .scene .line {
+        overflow: clip;
+        --up: 0.1em;
+        --down: 0.2em;
+        padding: var(--up) var(--up) var(--down) 0;
+        margin-block: calc(-1 * var(--up)) calc(-1 * var(--down));
+      }
+      .scene .who {
+        position: absolute;
+        inset: auto var(--space-2) var(--space-3) var(--side);
+        block-size: var(--words-size);
+      }
+      /* As tall as its cut, so it rolls out of it whole. */
+      .scene .who .roll {
+        block-size: 100%;
+        margin: 0;
+      }
+
+      .scene :is(li + li, .letter, .roll) {
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --team;
+      }
+      .scene li + li {
+        animation-name: team-letras-open;
+        animation-range: contain var(--from) contain var(--in);
+      }
+      .scene .letter {
+        transform-origin: 50% 40%;
+        animation-name: team-letras-turn-in;
+        animation-range: contain var(--from) contain var(--gone);
+      }
+      .scene li:first-child .letter {
+        animation-range: entry 0% contain var(--gone);
+      }
+      .scene .roll {
+        animation-name: team-letras-roll-in, team-letras-roll-out;
+        animation-fill-mode: backwards, forwards;
+        animation-timeline: --team, --team;
+        animation-range:
+          contain calc(var(--from) + 14% / var(--n)) contain var(--in),
+          contain var(--leave) contain var(--gone);
+      }
+      .scene li:first-child .roll {
+        animation-range:
+          entry 60% contain 2%,
+          contain var(--leave) contain var(--gone);
+      }
+      .scene li:last-child .roll {
+        animation-name: team-letras-roll-in;
+      }
+
+      @media (min-width: 60rem) {
+        .scene .letter {
+          --size: min(92vw, 118svh);
+          --top: 6%;
+          --out: -5vw;
+        }
+        /* The words are set wider here, in fewer lines. */
+        .talks {
+          --rows: 5.6;
+        }
+        .scene .xl {
+          --letter: min(15vw, 24svh, calc(var(--content-width) * 0.21));
+        }
+        .scene .l {
+          --letter: min(11vw, 20svh, calc(var(--content-width) * 0.155));
+        }
+        .scene .m {
+          --letter: min(7.4vw, calc(var(--content-width) * 0.105));
+        }
+        .scene .s {
+          --letter: min(4.8vw, calc(var(--content-width) * 0.07));
+        }
+      }
+    }
+
+    @keyframes team-letras-open {
+      from {
+        clip-path: circle(0 at 82% 100%);
+      }
+      to {
+        clip-path: circle(150% at 82% 100%);
+      }
+    }
+    @keyframes team-letras-turn-in {
+      from {
+        rotate: -24deg;
+        scale: 0.6;
+      }
+      45% {
+        rotate: 0deg;
+        scale: 1;
+      }
+      to {
+        rotate: 14deg;
+        scale: 1.12;
+      }
+    }
+    @keyframes team-letras-roll-in {
+      from {
+        translate: 0 135%;
+      }
+    }
+    @keyframes team-letras-roll-out {
+      to {
+        translate: 0 -135%;
+      }
+    }
+  }
+</style>

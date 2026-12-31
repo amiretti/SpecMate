@@ -1,0 +1,44 @@
+---
+// What a cover shows when the client confirmed no photo (US-27 FR-009): the drawing of the trade, and without a drawing
+// the initial of the name in the heading font, on a disc of the secondary color. Decorative: it never stands for the
+// place, the team or a job of the client. The cover gives it its place and its size.
+import Drawing from 'virtual:specmate/drawing';
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+---
+
+<div class="art" aria-hidden="true">
+  {Drawing ? <Drawing class="drawing" /> : <span class="initial">{[...name][0]}</span>}
+</div>
+
+<style>
+  .art {
+    container-type: inline-size;
+  }
+  .drawing {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    /* A piece longer than the drawing goes on up to the edge of its cover, which cuts it. */
+    overflow: visible;
+  }
+  .initial {
+    --letter: 78cqi;
+    --round: 50%;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: var(--round);
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+    font-family: var(--font-heading);
+    font-size: var(--letter);
+    font-weight: 700;
+    font-synthesis: none;
+    line-height: 1;
+  }
+</style>

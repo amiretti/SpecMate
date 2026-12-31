@@ -1,7 +1,8 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Precios Clasica (US-24): each confirmed concept with its price as written in the brief and its detail; nothing without
-// a confirmed price.
+// Precios Clasica (US-24; US-27 T010): the price goes first, large, and what it pays for beside it, one per line across
+// the page; the line under the pointer takes the brand color. Each price reads as written in the brief. Nothing without a
+// confirmed price.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.prices;
+/** From here on a price is words, or a range: it wraps at a smaller size. */
+const WORDY = 16;
 ---
 
 {
@@ -17,11 +20,11 @@ const id = SECTION_IDS.prices;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Precios</h2>
-        <dl class="prices">
+        <dl>
           {site.prices.map((item) => (
-            <div>
+            <div class="entry">
               <dt>{item.concept}</dt>
-              <dd class="price">{item.price}</dd>
+              <dd class:list={['price', { wordy: item.price.length > WORDY }]}>{item.price}</dd>
               {item.detail && <dd class="detail">{item.detail}</dd>}
             </div>
           ))}
@@ -32,25 +35,69 @@ const id = SECTION_IDS.prices;
 }
 
 <style>
-  .prices {
+  dl {
     margin: 0;
+    border-block-start: var(--focus-width) solid var(--color-text);
   }
-  .prices div {
+  .entry {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 var(--space-2);
-    padding-block: var(--space-2);
-    border-block-end: var(--focus-width) solid var(--color-text-muted);
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-3);
+    border-block-end: 1px solid var(--color-rule);
   }
-  dt {
-    font-weight: bold;
-    overflow-wrap: anywhere;
-  }
+  dt,
   dd {
     margin: 0;
+    overflow-wrap: anywhere;
   }
-  .detail {
-    grid-column: 1 / -1;
-    color: var(--color-text-muted);
+  dt {
+    font-size: var(--font-size-lead);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  /* First in sight, after its concept in the reading order. */
+  .price {
+    order: -1;
+    --text: calc(var(--font-size-h2) * 1.15);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+  .wordy {
+    --text: calc(var(--font-size-h2) * 0.85);
+    white-space: normal;
+  }
+  @media (min-width: 48rem) {
+    .entry {
+      grid-template-columns: 1.1fr 1fr;
+      grid-template-rows: auto auto;
+      align-items: baseline;
+    }
+    .price {
+      --text: calc(var(--font-size-h2) * 1.35);
+      grid-row: span 2;
+    }
+    .wordy {
+      --text: var(--font-size-h2);
+    }
+    dt,
+    .detail {
+      grid-column: 2;
+    }
+  }
+  @media (hover: hover) {
+    .entry:hover {
+      color: var(--color-accent-ink);
+      border-color: currentColor;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .entry {
+      transition: color 200ms, border-color 200ms;
+    }
   }
 </style>

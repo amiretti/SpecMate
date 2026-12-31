@@ -1,6 +1,7 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Horarios Tarjetas (US-23): one tinted card per confirmed day, laid out in an auto-fitting grid.
+// Horarios Tarjetas (US-23; US-27 T010): a block of color per confirmed line of hours, the first one in the brand color;
+// they share the row whatever their number.
 import { hoursText, type Site } from '../../lib/site.ts';
 
 interface Props {
@@ -16,9 +17,9 @@ const id = SECTION_IDS.hours;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Horarios</h2>
-        <ul class="cards">
+        <ul>
           {site.hours.map((h) => (
-            <li class="card">
+            <li>
               <span class="day">{h.label}</span>
               <span class="time">{hoursText(h)}</span>
             </li>
@@ -30,29 +31,44 @@ const id = SECTION_IDS.hours;
 }
 
 <style>
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-5) * 3)), 1fr));
+  ul {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+  li {
+    --least: min(100%, 18rem);
+    --tall: 11rem;
+    flex: 1 1 var(--least);
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-3);
+    min-block-size: var(--tall);
+    padding: var(--space-3);
+    border-radius: var(--radius);
     background: var(--color-tint);
     color: var(--color-on-tint);
-    border-block-start: var(--focus-width) solid var(--color-accent);
-    border-radius: var(--radius);
-    padding: var(--space-3);
     overflow-wrap: anywhere;
   }
+  li:first-child {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
   .day {
+    font-size: var(--font-size-lead);
     font-weight: 600;
+    line-height: 1.3;
   }
   .time {
-    font-size: var(--font-size-h2);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: calc(var(--font-size-h2) * 1.1);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
   }
 </style>

@@ -12,8 +12,8 @@ import { listFiles } from './lib/scan.mjs';
 const tokens = JSON.parse(await readFile(path.join(srcDir, 'data', 'tokens.json'), 'utf8'));
 const clone = () => structuredClone(tokens);
 const declarations = (css) => [...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
-/** The declarations of the contract, without the ones the build derives from them (--color-*-ink, US-27). */
-const own = (css) => declarations(css ?? '').filter(([name]) => !name.endsWith('-ink'));
+/** The declarations of the contract, without the ones the build derives from them (--color-*-ink and --color-*-dim, US-27). */
+const own = (css) => declarations(css ?? '').filter(([name]) => !/-(?:ink|dim)$/.test(name));
 
 // Custom properties and values that US-09's tokens.css defined, plus the ones the section library adds (US-20,
 // ADR-0040 point 3): the example tokens.json keeps them.
@@ -330,6 +330,32 @@ describe('brand colors as text (--color-*-ink)', () => {
       inks((c) => Object.assign(c, { bg: '#ffffff', text: '#111111', accent: '#767676', secondary: '#777777' })),
       ['#767676', '#111111'],
     );
+  });
+
+  it('the dim text of each ground still reads, and stays as it is when its pair has no room (US-27 T017)', () => {
+    const channel = (hex, at) => {
+      const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+    const contrast = (a, b) => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (high + 0.05) / (low + 0.05);
+    };
+    for (const css of buildTokensCss(tokens).split('@media')) {
+      const color = (name) => css.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))[1];
+      for (const [name, ground] of [
+        ['text', 'bg'],
+        ['on-tint', 'tint'],
+        ['on-inverse', 'inverse'],
+      ]) {
+        const dim = contrast(color(`${name}-dim`), color(ground));
+        assert.ok(dim >= 4.5 && dim < contrast(color(name), color(ground)), `${name}: ${dim}`);
+      }
+    }
+    const tight = structuredClone(tokens);
+    Object.assign(tight.color.light, { bg: '#ffffff', text: '#767676' });
+    assert.match(buildTokensCss(tight), /--color-text-dim: #767676;/);
   });
 
   it('each mode decides on its own', () => {

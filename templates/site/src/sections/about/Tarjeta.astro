@@ -1,6 +1,7 @@
 ---
 import { SECTION_IDS } from '../../lib/sections.ts';
-// Nosotros Tarjeta (US-23): the about text on a centred tinted card.
+// Nosotros Tarjeta (US-23; US-27 T010): the about text on a block of the brand color, as large as its length allows, with
+// the title in its corner.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -9,33 +10,61 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.about;
+const SHORT = 160;
 ---
 
 <section id={id} aria-labelledby={`titulo-${id}`}>
   <div class="container">
-    <div class="tarjeta">
+    <div class="block">
       <h2 id={`titulo-${id}`}>Nosotros</h2>
-      <p>{site.about}</p>
+      <p class={site.about.length <= SHORT ? 'short' : 'text'}>{site.about}</p>
     </div>
   </div>
 </section>
 
 <style>
-  .tarjeta {
-    max-width: var(--content-width);
-    margin-inline: auto;
-    text-align: center;
-    background: var(--color-tint);
-    color: var(--color-on-tint);
-    border-block-start: var(--focus-width) solid var(--color-accent);
+  .block {
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-5);
+    --pad: clamp(var(--space-3), 5vw, var(--space-5));
+    padding: var(--pad);
     border-radius: var(--radius);
-    padding: var(--space-4);
-    overflow-wrap: anywhere;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
-  .tarjeta h2 {
-    color: var(--color-on-tint);
-  }
-  .tarjeta p {
+  h2 {
     margin: 0;
+    font-size: var(--font-size-statement);
+  }
+  p {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+  .short {
+    --text: clamp(1.6rem, 3.9vw, 3.2rem);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .text {
+    font-size: var(--font-size-statement);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  @media (min-width: 60rem) {
+    .block {
+      --tall: 26rem;
+      min-block-size: var(--tall);
+    }
+    .text {
+      columns: 2;
+      column-gap: var(--space-5);
+      font-size: var(--font-size-lead);
+    }
   }
 </style>

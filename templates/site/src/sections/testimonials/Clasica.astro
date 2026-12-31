@@ -1,7 +1,9 @@
 ---
+import { quoteSize } from '../../lib/quotes.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Testimonios Clasica (US-24): each confirmed testimonial as a quote with its author ("Marta G.", never the full
-// surname: src/lib/site.ts) and its context; nothing without a confirmed testimonial.
+// Testimonios Clasica (US-24; US-27 T010): the confirmed testimonials as large quotes, one per line across the page, with
+// who says it beside each; the shorter the quote, the larger. The author is shown as published ("Marta G.", never the full
+// surname: src/lib/site.ts); nothing without a confirmed testimonial.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -17,15 +19,15 @@ const id = SECTION_IDS.testimonials;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Testimonios</h2>
-        <ul class="quotes">
+        <ul>
           {site.testimonials.map((item) => (
             <li>
               <figure>
-                <blockquote>
+                <blockquote class={quoteSize(item.text)}>
                   <p>{item.text}</p>
                 </blockquote>
                 <figcaption>
-                  {item.author}
+                  <span class="author">{item.author}</span>
                   {item.context && <span class="context">{item.context}</span>}
                 </figcaption>
               </figure>
@@ -38,31 +40,71 @@ const id = SECTION_IDS.testimonials;
 }
 
 <style>
-  .quotes {
+  h2 {
+    font-size: var(--font-size-statement);
+  }
+  ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: var(--space-3);
+  }
+  li {
+    padding-block: var(--space-4);
+    border-block-start: 1px solid var(--color-rule);
+  }
+  li:last-child {
+    padding-block-end: 0;
   }
   figure {
-    margin: 0;
-    padding-inline-start: var(--space-3);
-    border-inline-start: var(--space-1) solid var(--color-accent);
+    display: grid;
+    gap: var(--space-2) var(--space-5);
   }
-  blockquote {
-    margin: 0;
-  }
-  blockquote p {
+  figure,
+  blockquote,
+  p {
     margin: 0;
   }
-  figcaption {
-    margin-block-start: var(--space-1);
-    font-weight: bold;
+  p {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    overflow-wrap: break-word;
+    text-wrap: balance;
   }
+  p::before {
+    content: "“";
+  }
+  p::after {
+    content: "”";
+  }
+  .author,
   .context {
     display: block;
-    font-weight: normal;
-    color: var(--color-text-muted);
+  }
+  .author {
+    font-weight: 700;
+  }
+  .l {
+    --text: calc(var(--font-size-h2) * 1.15);
+  }
+  .m {
+    --text: calc(var(--font-size-h2) * 0.9);
+  }
+  .s {
+    --text: var(--font-size-lead);
+    line-height: 1.35;
+  }
+  @media (min-width: 60rem) {
+    figure {
+      --who: minmax(0, 1fr) 14rem;
+      grid-template-columns: var(--who);
+      align-items: end;
+    }
+    .l {
+      --text: calc(var(--font-size-h2) * 1.45);
+    }
   }
 </style>

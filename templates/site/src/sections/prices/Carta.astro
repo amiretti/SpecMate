@@ -1,8 +1,8 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Precios Carta (US-24): a menu-style list; the concept and its price as written in the brief are joined by a dotted
-// leader (the price goes whole to the next line when both do not fit) and the detail goes below in muted text; nothing
-// without a confirmed price.
+// Precios Carta (US-24; US-27 T010): a printed menu on a tinted sheet; the concept and its price as written in the brief
+// are joined by a dotted leader (the price goes whole to the next line when both do not fit), the detail goes below, and
+// a long menu is set in two columns. Nothing without a confirmed price.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.prices;
+const LONG = 7;
 ---
 
 {
@@ -18,28 +19,32 @@ const id = SECTION_IDS.prices;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Precios</h2>
-        <dl class="menu">
-          {site.prices.map((item) => (
-            <div class="entry">
-              <dt>{item.concept}</dt>
-              <dd class="price">{item.price}</dd>
-              {item.detail && <dd class="detail">{item.detail}</dd>}
-            </div>
-          ))}
-        </dl>
+        <div class="sheet">
+          <dl class:list={[{ long: site.prices.length > LONG }]}>
+            {site.prices.map((item) => (
+              <div class="entry">
+                <dt>{item.concept}</dt>
+                <dd class="price">{item.price}</dd>
+                {item.detail && <dd class="detail">{item.detail}</dd>}
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </section>
   )
 }
 
 <style>
-  .menu {
-    margin: 0;
-    padding: var(--space-3);
-    border-inline-start: var(--space-1) solid var(--color-accent);
+  .sheet {
+    --pad: clamp(var(--space-3), 5vw, var(--space-5));
+    padding: var(--pad);
+    border-radius: var(--radius);
     background: var(--color-tint);
     color: var(--color-on-tint);
-    border-radius: var(--radius);
+  }
+  dl {
+    margin: 0;
   }
   .entry {
     display: flex;
@@ -47,9 +52,16 @@ const id = SECTION_IDS.prices;
     align-items: baseline;
     column-gap: var(--space-1);
     padding-block: var(--space-2);
+    break-inside: avoid;
   }
-  dt {
-    font-weight: bold;
+  dt,
+  .price {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--font-size-statement);
+    letter-spacing: -0.03em;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
   dd {
@@ -61,19 +73,22 @@ const id = SECTION_IDS.prices;
     align-items: baseline;
     gap: var(--space-1);
     justify-content: flex-end;
-    font-weight: bold;
     text-align: end;
-    overflow-wrap: anywhere;
   }
   .price::before {
-    content: '';
+    content: "";
     flex: 1 1 var(--space-3);
     min-inline-size: var(--space-2);
     border-block-end: var(--focus-width) dotted currentColor;
   }
   .detail {
     flex-basis: 100%;
-    font-size: var(--font-size-small);
     overflow-wrap: anywhere;
+  }
+  @media (min-width: 60rem) {
+    .long {
+      columns: 2;
+      column-gap: var(--space-5);
+    }
   }
 </style>

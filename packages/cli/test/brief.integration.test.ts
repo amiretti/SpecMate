@@ -453,6 +453,18 @@ describe('the coordinates and the map (US-27 T014, ADR-0043)', () => {
     expect(parseRelevamiento(json, { root: fx.site }).geo).toEqual(PLACE);
   });
 
+  it('an address without its map does not stop the brief, and is said each time; with the map it is not', async () => {
+    await setup({ ...ALL, business: placed });
+    for (const args of [[], ['--check']]) {
+      const res = brief(args);
+      expect(res.status).toBe(0);
+      expect(res.out).toContain('Notice: the location has no map: run specmate map');
+    }
+    await fx.cleanup();
+    await withMap(step);
+    expect(brief().out).not.toContain('Notice');
+  });
+
   it('a confirmed map is published with its source, and the site reads it', async () => {
     await withMap(step);
     expect(brief().err).toBe('');

@@ -21,7 +21,7 @@ import {
   requireData,
   requireFiles,
   setVariant,
-  teamScene,
+  suggestions,
   withBase,
 } from '../src/domain/composition.ts';
 import type { SectionType } from '../src/domain/sections.ts';
@@ -85,17 +85,23 @@ describe('the base composition: a table, without a model (FR-001, decision 1)', 
     expect(baseComposition(RESTAURANTE, undefined, all).entries.every((e) => e.variant === 'Clasica')).toBe(true);
   });
 
-  it('gives the team its scene only when it can shine: 2 to 6 people, each with a photo, and a site that has it', () => {
-    const photo = { file: 'x', alt: 'x' };
-    const team = (n: number, without = 0) => Array.from({ length: n }, (_, i) => (i < without ? {} : { photo }));
-    expect([2, 6].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([true, true]);
-    expect([1, 7].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([false, false]);
-    expect(teamScene(team(3, 1), ['Clasica', 'Escena'])).toBe(false);
-    expect(teamScene(team(3), ['Clasica'])).toBe(false);
-    expect(teamScene(undefined, undefined)).toBe(false);
-    const entry = (scene: boolean) => baseComposition(['hero', 'team'], 'visit', all, scene).entries[1];
-    expect(entry(true)).toEqual({ type: 'team', variant: 'Escena', reason: 'todo el equipo tiene foto' });
-    expect(entry(false)?.variant).toBe('Clasica');
+  it('says when an earlier choice hides the variant that suits the content; the choice stays (US-27 AC-15)', () => {
+    const pick = { variant: 'Tarjetas', reason: 'los precios a la vista, para comparar' };
+    const base = baseComposition(['hero', 'about', 'prices', 'contact'], 'visit', all, { prices: pick });
+    const start = withBase(emptyComposition(), base).step;
+    expect(suggestions(start)).toEqual([]);
+    const chosen = setVariant(setVariant(start, 'prices', 'Carta', AVAILABLE, BY), 'about', 'Columnas', AVAILABLE, BY);
+    expect(suggestions(chosen)).toEqual([{ type: 'prices', chosen: 'Carta', ...pick }]);
+    expect(keys(chosen)).toContain('prices/Carta');
+    expect(suggestions(removeFromComposition(chosen, 'prices'))).toEqual([]);
+    expect(suggestions(setVariant(chosen, 'prices', 'Tarjetas', AVAILABLE, BY))).toEqual([]);
+  });
+
+  it('takes the variant that suits the content, unless the main action asks for another one (US-27 T017)', () => {
+    const pick = { variant: 'Escena', reason: 'todo el equipo tiene foto' };
+    const { entries } = baseComposition(['hero', 'team', 'contact'], 'book', all, { hero: pick, team: pick });
+    expect(entries.map((entry) => entry.variant)).toEqual(['Centrada', 'Escena', 'Clasica']);
+    expect(entries[1]).toEqual({ type: 'team', ...pick });
   });
 
   it('a section without confirmed data does not enter: it is missing (edge case of the spec)', () => {

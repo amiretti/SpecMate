@@ -1,9 +1,11 @@
 ---
 import { photoImage } from '../../lib/photos.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Equipo Clasica (US-24): a card per confirmed member with name, role, bio and, only with a confirmed photo, the photo
-// published by src/lib/photos.ts; nothing without a confirmed member.
+// Equipo Clasica (US-24; US-27 T010): a tall portrait per confirmed member, the name large under it; without a confirmed
+// photo, the initials on a brand color at the same size, so nobody looks missing. The portraits share every row and the one
+// under the pointer comes closer. Nothing without a confirmed member.
 import type { Site } from '../../lib/site.ts';
+import { nameLines } from '../../lib/team.ts';
 
 interface Props {
   site: Site;
@@ -14,6 +16,7 @@ const id = SECTION_IDS.team;
 const members = await Promise.all(
   site.team.map(async (member) => ({
     ...member,
+    initials: nameLines(member.name).initials,
     image: member.photo ? await photoImage(member.photo, 'team', __SITE_ROOT__) : undefined,
   })),
 );
@@ -24,27 +27,29 @@ const members = await Promise.all(
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Equipo</h2>
-        <ul class="members">
-          {members.map((member) => (
+        <ul>
+          {members.map(({ image, ...member }) => (
             <li>
-              {member.image && (
-                <picture>
-                  {member.image.sources.map((source) => (
+              {image ? (
+                <picture class="portrait">
+                  {image.sources.map((source) => (
                     <source type={source.type} srcset={source.srcset} />
                   ))}
                   <img
-                    src={member.image.src}
-                    alt={member.image.alt}
-                    width={member.image.width}
-                    height={member.image.height}
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
                     loading="lazy"
                     decoding="async"
                   />
                 </picture>
+              ) : (
+                <div class="portrait initials" data-initials={member.initials} aria-hidden="true" />
               )}
               <h3>{member.name}</h3>
               <p class="role">{member.role}</p>
-              {member.bio && <p>{member.bio}</p>}
+              {member.bio && <p class="bio">{member.bio}</p>}
             </li>
           ))}
         </ul>
@@ -54,25 +59,81 @@ const members = await Promise.all(
 }
 
 <style>
-  .members {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-3);
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: var(--space-3);
   }
-  .members img {
+  li {
+    --least: min(100%, 15rem);
+    flex: 1 1 var(--least);
+  }
+  .portrait {
+    --tall: 22rem;
     display: block;
-    inline-size: 100%;
-    block-size: auto;
+    block-size: var(--tall);
+    margin-block-end: var(--space-2);
+    overflow: clip;
     border-radius: var(--radius);
   }
-  .members h3 {
-    margin-block: var(--space-2) 0;
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.06em;
+    line-height: 1;
+  }
+  .initials::before {
+    content: attr(data-initials);
+  }
+  .initials {
+    font-size: calc(var(--font-size-display) * 2);
+  }
+  h3,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  h3 {
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 0.95);
+    font-synthesis: none;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
   }
   .role {
-    margin: 0;
-    color: var(--color-text-muted);
+    font-weight: 700;
+  }
+  .bio {
+    max-inline-size: 40ch;
+    margin-block-start: var(--space-1);
+  }
+  @media (min-width: 48rem) {
+    .portrait {
+      --tall: 27rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    img {
+      transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) {
+      li:hover img {
+        scale: 1.05;
+      }
+    }
   }
 </style>

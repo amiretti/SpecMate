@@ -15,6 +15,7 @@ import { DEFAULT_COMPOSITION, SECTION_TYPES } from '../src/lib/sections.ts';
 import { TOKEN_PAIRS } from '../src/lib/tokens.ts';
 import { CATEGORIES } from './fixtures/categories.mjs';
 import { COMPOSITION } from './fixtures/sites/workshop.mjs';
+import { apart } from './lib/apart.mjs';
 import { buildSite, writeFixture, writeFixturePhotos } from './lib/build.mjs';
 import { visibleText } from './lib/html.mjs';
 import { srcDir } from './lib/paths.mjs';
@@ -27,6 +28,8 @@ const variantsOf = (type) =>
     .map((f) => `${type}/${f.replace(/\.astro$/, '')}`)
     .sort();
 const ALL = SECTION_TYPES.flatMap(variantsOf);
+/** The k-th variant of each type, in page order. */
+const round = (k) => apart(DEFAULT_COMPOSITION.map((key) => variantsOf(key.split('/')[0])[k]));
 const same = (a, b) => a.layout === b.layout && a.ground === b.ground && a.scale === b.scale;
 /** The first two neighbours of `keys` that look the same, or undefined. */
 const repeated = (keys, beats = rhythm(keys)) => {
@@ -38,8 +41,8 @@ const compositionsOf = (types) =>
   types.reduce((all, type) => all.flatMap((keys) => variantsOf(type).map((key) => [...keys, key])), [[]]);
 
 describe('the table has one row per variant (plan decision 3)', () => {
-  it('names the 34 variants of the library and nothing else', () => {
-    assert.equal(ALL.length, 34);
+  it('names the 39 variants of the library and nothing else', () => {
+    assert.equal(ALL.length, 39);
     assert.deepEqual(Object.keys(RHYTHM).sort(), [...ALL].sort());
   });
 
@@ -146,12 +149,24 @@ describe('what moves with the scroll (FR-007, AC-7)', () => {
     }
   });
 
-  it('knows every variant that ties an animation to the scroll, and no other', async () => {
+  it('knows every variant that moves or holds with the scroll of the page, and no other', async () => {
     const moving = [];
+    // A strip that follows its own scroll (view(inline)) does not move with the page.
     for (const key of ALL)
-      if (/animation-timeline:/.test(await readFile(path.join(srcDir, 'sections', `${key}.astro`), 'utf8')))
+      if (
+        /animation-timeline:(?! view\(inline\))|position: sticky/.test(
+          await readFile(path.join(srcDir, 'sections', `${key}.astro`), 'utf8'),
+        )
+      )
         moving.push(key);
-    assert.deepEqual(moving.sort(), ['gallery/Cinta', 'team/Escena']);
+    assert.deepEqual(moving.sort(), [
+      'gallery/Cinta',
+      'gallery/Escena',
+      'services/Iluminada',
+      'team/Escena',
+      'team/Letras',
+      'testimonials/Apilados',
+    ]);
     assert.deepEqual(ALL.filter((key) => !key.startsWith('hero/') && scrolls([key])[0]).sort(), moving);
   });
 });
@@ -201,10 +216,9 @@ describe('the built page (AC-4, AC-5, AC-7)', { concurrency: false }, () => {
     const full = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
     const small = await writeFixture('small', path.join(copy, 'small.relevamiento.json'));
     const targets = { garage: [garage, COMPOSITION], small: [small, [...DEFAULT_COMPOSITION]] };
-    for (const k of [0, 1, 2])
-      targets[`round${k}`] = [full, DEFAULT_COMPOSITION.map((key) => variantsOf(key.split('/')[0])[k])];
+    for (const k of [0, 1, 2]) targets[`round${k}`] = [full, round(k)];
     for (const name of ['restaurante', 'oficios'])
-      targets[name] = [full, CATEGORIES[name].map((type) => variantsOf(type)[0])];
+      targets[name] = [full, apart(CATEGORIES[name].map((type) => variantsOf(type)[0]))];
     // No photo on the cover, so it has the drawing that turns.
     const scenes = JSON.parse(await readFile(garage, 'utf8'));
     const { gallery, team: people } = JSON.parse(await readFile(full, 'utf8')).brief;
@@ -301,9 +315,7 @@ describe('the built page (AC-4, AC-5, AC-7)', { concurrency: false }, () => {
             await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme, reducedMotion: 'reduce' })
           ).newPage();
         await page.goto(`${servers[`round${k}`].url}/`);
-        const free = DEFAULT_COMPOSITION.map((key) => variantsOf(key.split('/')[0])[k]).map(
-          (key) => !RHYTHM[key].ground,
-        );
+        const free = round(k).map((key) => !RHYTHM[key].ground);
         for (const ground of GROUNDS) {
           await page.$$eval(
             '[data-ground]',

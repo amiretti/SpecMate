@@ -1,8 +1,9 @@
 ---
-// Galería Mosaico (US-24): the confirmed photos flow in balanced CSS columns, each at its own height, with its alt and
-// its caption when there is one; nothing without a confirmed photo.
 import { photoImage } from '../../lib/photos.ts';
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Galería Mosaico (US-24; US-27 T010): a mosaic without gaps: the first confirmed photo is a large tile and the others
+// fit around it, the last one as wide as what is left; the one under the pointer comes closer. Each has its alt and its
+// caption when there is one. Nothing without a confirmed photo.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -12,11 +13,14 @@ interface Props {
 const { site } = Astro.props;
 const id = SECTION_IDS.gallery;
 const items = await Promise.all(
-  site.gallery.map(async (item) => ({
-    caption: item.caption,
-    image: await photoImage(item, 'gallery', __SITE_ROOT__),
-  })),
+  site.gallery.map(async (item) => {
+    const image = await photoImage(item, 'gallery', __SITE_ROOT__);
+    return { caption: item.caption, image };
+  }),
 );
+/** The tiles that do not fill their row after the large one: the last photo takes the room they leave. */
+const left = (items.length - 1) % 4;
+const few = items.length < 5;
 ---
 
 {
@@ -24,7 +28,7 @@ const items = await Promise.all(
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Galería</h2>
-        <ul class="mosaic">
+        <ul class:list={few ? `few of-${items.length}` : `many left-${left}`}>
           {items.map(({ caption, image }) => (
             <li>
               <figure>
@@ -52,32 +56,92 @@ const items = await Promise.all(
 }
 
 <style>
-  .mosaic {
+  ul {
+    --row: 11rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: var(--row);
+    gap: var(--space-1);
     list-style: none;
     margin: 0;
     padding: 0;
-    columns: 14rem;
-    column-gap: var(--space-2);
   }
-  .mosaic li {
-    break-inside: avoid;
-    margin-block-end: var(--space-2);
+  /* On a phone, two columns: the first one across, and the last one too when it would be alone. */
+  li:first-child {
+    grid-column: 1 / -1;
+    grid-row: span 2;
+  }
+  li:last-child:nth-child(even) {
+    grid-column: 1 / -1;
   }
   figure {
+    position: relative;
+    block-size: 100%;
     margin: 0;
+    overflow: clip;
     border-radius: var(--radius);
-    overflow: hidden;
-    border: var(--focus-width) solid var(--color-text-muted);
+  }
+  picture {
+    display: block;
+    block-size: 100%;
   }
   img {
-    display: block;
     inline-size: 100%;
-    block-size: auto;
+    block-size: 100%;
+    object-fit: cover;
   }
+  /* A name tag on the photo, over the color of the ground, so it reads on any picture. */
   figcaption {
+    position: absolute;
+    inset: auto auto 0 0;
+    max-inline-size: 100%;
     padding: var(--space-1) var(--space-2);
-    color: var(--color-text);
+    background: var(--ground);
     font-size: var(--font-size-small);
+    line-height: 1.4;
     overflow-wrap: anywhere;
+  }
+  @media (min-width: 48rem) {
+    ul {
+      --row: 17rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+    li:first-child {
+      grid-column: span 2;
+    }
+    li:last-child:nth-child(even) {
+      grid-column: auto;
+    }
+    .of-1 li:first-child {
+      grid-column: 1 / -1;
+    }
+    .of-2 li:last-child:nth-child(even) {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+    .of-3 li:not(:first-child) {
+      grid-column: span 2;
+    }
+    .of-4 li:last-child:nth-child(even) {
+      grid-column: span 2;
+    }
+    .left-1 li:last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+    .left-2 li:nth-last-child(-n + 2),
+    .left-3 li:last-child:nth-child(even) {
+      grid-column: span 2;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    img {
+      transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) {
+      li:hover img {
+        scale: 1.05;
+      }
+    }
   }
 </style>

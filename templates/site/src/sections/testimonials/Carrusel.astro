@@ -1,0 +1,211 @@
+---
+import { quoteSize } from '../../lib/quotes.ts';
+import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
+// Testimonios Carrusel (US-27 T017): a strip for the finger, the wheel and the arrow keys; the testimonial in the middle
+// speaks and the ones beside it step back. In CSS alone: a browser with scroll buttons shows them and hides the bar, and
+// any other keeps a thin bar, so a mouse can always get to the last one. One testimonial is a single panel. The author is
+// shown as published ("Marta G.", src/lib/site.ts).
+import type { Site } from '../../lib/site.ts';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const id = SECTION_IDS.testimonials;
+---
+
+{
+  hasSection('testimonials', site) && (
+    <section id={id} aria-labelledby={`titulo-${id}`}>
+      <div class="container">
+        <h2 id={`titulo-${id}`}>Testimonios</h2>
+      </div>
+      <div class="frame">
+        <div class="strip" role="group" aria-labelledby={`titulo-${id}`} tabindex="0">
+          <ul>
+            {site.testimonials.map((item) => (
+              <li>
+                <figure>
+                  <blockquote class={quoteSize(item.text)}>
+                    <p>{item.text}</p>
+                  </blockquote>
+                  <figcaption>
+                    <span class="author">{item.author}</span>
+                    {item.context && <span class="context">{item.context}</span>}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .frame {
+    position: relative;
+  }
+  .strip {
+    --card: min(84vw, 38rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-accent) transparent;
+  }
+  .strip:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  ul {
+    display: flex;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    inline-size: max-content;
+    list-style: none;
+    margin: 0;
+    /* The first one and the last one get to the middle too. */
+    --edge: calc((100vw - var(--card)) / 2);
+    padding: var(--space-2) var(--edge) var(--space-4);
+  }
+  li {
+    --tall: 26rem;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--card);
+    min-block-size: var(--tall);
+    scroll-snap-align: center;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  li:nth-child(4n + 2) {
+    background: var(--color-tint);
+    color: var(--color-on-tint);
+  }
+  li:nth-child(4n + 3) {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+  }
+  li:nth-child(4n + 4) {
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    block-size: 100%;
+    margin: 0;
+    --pad: clamp(var(--space-3), 4vw, var(--space-4));
+    padding: var(--pad);
+  }
+  blockquote,
+  p {
+    margin: 0;
+  }
+  p {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  p::before {
+    content: "“";
+  }
+  p::after {
+    content: "”";
+  }
+  .l {
+    --text: clamp(1.7rem, 5.4vw, 2.8rem);
+  }
+  .m {
+    --text: clamp(1.35rem, 4vw, 2.1rem);
+  }
+  .s {
+    --text: clamp(1.1rem, 2.4vw, 1.35rem);
+  }
+  .author,
+  .context {
+    display: block;
+  }
+  .author {
+    font-weight: 700;
+  }
+
+  @supports selector(::scroll-button(right)) {
+    .strip {
+      scrollbar-width: none;
+      anchor-name: --strip;
+    }
+    .strip::scroll-button(*) {
+      --touch: 3.25rem;
+      position: absolute;
+      position-anchor: --strip;
+      inset-block-end: anchor(top);
+      inline-size: var(--touch);
+      block-size: var(--touch);
+      border: 0;
+      border-radius: var(--radius);
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-size: var(--font-size-lead);
+      cursor: pointer;
+    }
+    .strip::scroll-button(left) {
+      content: "←" / "Anterior";
+      --edge: max(var(--space-2), calc((100vw - var(--content-width)) / 2));
+      --next: 3.75rem;
+      inset-inline-end: calc(var(--edge) + var(--next));
+    }
+    .strip::scroll-button(right) {
+      content: "→" / "Siguiente";
+      --edge: max(var(--space-2), calc((100vw - var(--content-width)) / 2));
+      inset-inline-end: var(--edge);
+    }
+    .strip::scroll-button(*):disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .strip {
+      scroll-behavior: smooth;
+    }
+    @supports (animation-timeline: view(inline)) {
+      li {
+        animation-name: testimonials-carrusel-speak;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view(inline);
+      }
+      li:only-child {
+        animation-name: none;
+      }
+    }
+    @keyframes testimonials-carrusel-speak {
+      0% {
+        scale: 0.84;
+        rotate: 4deg;
+      }
+      38%,
+      62% {
+        scale: 1;
+        rotate: 0deg;
+      }
+      100% {
+        scale: 0.84;
+        rotate: -4deg;
+      }
+    }
+  }
+</style>

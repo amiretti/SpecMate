@@ -65,14 +65,19 @@ Lo que falta queda como faltante: **nunca** inventes un texto, un precio ni una 
 3. Proponé solo cambios que el material justifique (muchas fotos, un solo testimonio, precios con detalle), con un motivo
    de hasta 200 caracteres. Sin un motivo concreto, dejá la base. Cargalos con el mismo heredoc:
    `{"changes":[{"type":"gallery","variant":"Cinta","reason":"6 fotos confirmadas: una tira luce más que una grilla"}]}`
-   `gallery/Cinta` y `team/Escena` se mueven con el scroll y nunca van seguidas: el build falla nombrándolas.
+   `services/Iluminada`, `gallery/{Cinta,Escena}`, `team/{Escena,Letras}` y `testimonials/Apilados` se mueven con el scroll y nunca van seguidas: la base ya las reparte, y `confirm` se niega nombrándolas.
 4. Mostrale a Harvi la composición con sus motivos. Ajustes: `set <tipo> <Variante>`, `order <t>,<t>,...`,
-   `remove <tipo>`. Cuando acepta, `specmate compose $0 confirm all`, que escribe `composition.json`.
+   `remove <tipo>`. Si el comando dice que el contenido ahora sugiere otra variante que una elegida antes, mostráselo.
+   Cuando acepta, `specmate compose $0 confirm all`, que escribe `composition.json`.
 
 **Sección a medida:** si el cliente necesita algo que la biblioteca no tiene, decíselo a Harvi: **se cotiza aparte** y es
 otra tarea. No la escribas acá.
 
 ## 5. Build y controles
+
+**Todo sitio con dirección lleva su mapa** (US-27, ADR-0043). Si `specmate brief $0` avisa que falta, pedile a Harvi la latitud y
+la longitud del negocio, corré `specmate data $0 set geo <latitud> <longitud>` y `specmate map $0`, y mostrale el enlace para
+mirar el punto: lo confirma Harvi. Un sitio no se da por terminado con ese aviso, salvo que Harvi decida dejarlo sin mapa.
 
 1. Si el inventario tiene un archivo de tokens y `specmate tokens $0` no está confirmado, mostrale a Harvi el mapeo y el
    contraste antes de construir.

@@ -16,6 +16,7 @@ import { DEFAULT_COMPOSITION, SECTION_IDS } from '../src/lib/sections.ts';
 import { addressText, directionsUrl, hoursText } from '../src/lib/site.ts';
 import { CONTENT } from './fixtures/sites/content.mjs';
 import { HIDDEN } from './fixtures/sites/people.mjs';
+import { apart } from './lib/apart.mjs';
 import { buildSite, fixtureData, readPages, siteOf, VARIANTS, writeFixturePhotos } from './lib/build.mjs';
 import { tags, visibleText } from './lib/html.mjs';
 import { srcDir } from './lib/paths.mjs';
@@ -34,7 +35,7 @@ const VARIANTS_BY_TYPE = Object.fromEntries(types.map((type) => [type, variantsO
 const rounds = Math.max(...Object.values(VARIANTS_BY_TYPE).map((list) => list.length));
 /** Round k: the k-th variant of each type that has one, in page order. */
 const round = (k) =>
-  types.flatMap((type) => (VARIANTS_BY_TYPE[type][k] ? [`${type}/${VARIANTS_BY_TYPE[type][k]}`] : []));
+  apart(types.flatMap((type) => (VARIANTS_BY_TYPE[type][k] ? [`${type}/${VARIANTS_BY_TYPE[type][k]}`] : [])));
 
 /** The header label of each type of US-24 (S4). */
 const NAV_LABEL = { team: 'Equipo', gallery: 'Galería', prices: 'Precios', testimonials: 'Testimonios' };
@@ -141,7 +142,9 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
           }
           if (type === 'testimonials') assert.equal(section.includes('Gómez'), false, 'never the full surname');
           if (type === 'team' || type === 'gallery') {
-            const photos = type === 'team' ? site.team.flatMap((m) => (m.photo ? [m.photo] : [])) : site.gallery;
+            // team/Letras is for a team that is missing a photo: letters for everybody, so nobody looks missing (US-27 T016).
+            const people = key === 'team/Letras' ? [] : site.team;
+            const photos = type === 'team' ? people.flatMap((m) => (m.photo ? [m.photo] : [])) : site.gallery;
             const imgs = tags(section, 'img');
             assert.equal(imgs.length, photos.length, 'one image per confirmed photo, none for a member without one');
             for (const photo of photos) {

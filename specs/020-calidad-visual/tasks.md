@@ -69,7 +69,7 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   máximo · est: 120k · verifica: `test/map.test.mjs`
 - [x] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
   nivel: máximo · est: 130k · verifica: `npm run coverage -w @specmate/cli`. Después, `security` (bloqueante) sobre T013 y T014.
-- [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
+- [x] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
   Primera vuelta: `cambios-pedidos` (AC-7, dos secciones seguidas que se mueven; AC-9, sin registro). Corregido: `scrolls` de
   `src/lib/rhythm.ts`, y `npm run verify:section` (2026-12-31) en las 18 variantes tocadas, 4/4 cada una: `about/Clasica`,
   `contact/{Banda,Clasica,Filas}`, `faq/Columnas`, `gallery/Cinta`, `hero/{Banda,Centrada,Clasica}`, `hours/Clasica`,
@@ -80,9 +80,12 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 **Alcance decidido por Harvi (2026-12-31): "B"**, todas las variantes al nivel de `team/Escena`, ~1,3M tokens (el piloto costó
 ~1,6M contra 500k previstos). Cada escena se muestra antes en un boceto en movimiento y se construye solo si la aprueba.
 
-- [ ] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
+- [x] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
   (2026-12-31: "B sí"). Si falta la foto de alguno, vale para todos. · nivel: máximo · est: 60k · verifica: `test/team.test.mjs`
-- [ ] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
+- [x] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
+  **Construidas:** `services/Iluminada`, `gallery/Escena`, `testimonials/{Apilados,Carrusel}` y `prices/Tarjetas`. Las esquinas siguen el
+  estilo de cada marca (Harvi, 2026-12-31: "segun el estilo de cada marca"). El CLI elige la que luce el contenido (`scenes.ts`): como
+  mucho tres se mueven por página y nunca dos seguidas. `scroll` lateral solo en un carrusel que se detiene en cada ítem.
   Respuesta (2026-12-31): "me encantaron todos los efecto... el único que me hace un poco de ruido es el de precios... por lo
   general la vista de precios es un poco más estática (con efectos en hovers y quizás podemos aplicar alguno como magnification
   o blur pero no se si conviene mostrar paneles que se apilan aquí. el efecto me encanta, pero lo usaría en otra section".
@@ -93,10 +96,23 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 
 - [x] T015 [US1] `team/Directorio` menos clásico, con pocas personas y con fotos o sin ellas (pedido al ver el piloto). Ruta:
   lead · nivel: máximo · est: 40k · verifica: `test/pilot-sections.test.mjs`
-- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
+- [x] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
   `data-model.md` en `testimonials`, `team` y `gallery`; más testimonios y personas inventadas en los sitios de prueba. · cierra: AC-11, AC-12 · nivel: estándar ·
   est: 300k · verifica: las 33 pasan `verify:section`
+  **Hecho:** las 16 variantes quietas que faltaban, sin huecos con 1, 4 o 5 ítems (`test/library-fill.test.mjs`), y los dos dibujos.
+  La biblioteca tiene 39 variantes (33 al escribir la spec, más las seis escenas).
 - [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
   nivel: máximo · est: 120k · verifica: manual
+  **AC-15, vuelta 1 (Harvi, 2026-12-31): no.** "los sitios no me gustan... dónde están todas las opciones que me diste de sevicios que
+  van apareciendo, precios que se resaltan, tarjetas que se apilan? Aparte no veo los mapas en el fondo de la sección de ubicación". Causa:
+  los demos guardaban variantes elegidas el 30/12, antes de las escenas, y dos no tenían coordenadas. Corregido en los tres sitios, y en el
+  framework: `compose` muestra qué elección anterior tapa una propuesta mejor, y `brief` avisa cada vez que un sitio con dirección no
+  tiene mapa.
 - [ ] T012 Skills `scroll-motion` y `construccion`, `src/sections/README.md`, y `qa` final. · nivel: estándar · est: 80k ·
   verifica: `Veredicto: aprobado`
+  Primera vuelta de `qa` (81f79c4): `cambios-pedidos`. B1, una bio larga se cortaba en las escenas de Equipo: ahora solo hay escena si
+  lo que se dice de cada uno entra entero (`sceneOf`, con el mismo límite en el CLI), y en una pantalla baja todo queda quieto. B2,
+  AC-12: `test/library-one.test.mjs` mide las 39 variantes de los 11 tipos con un solo ítem. B3, AC-14: los tres sitios reconstruidos,
+  con los 8 controles y AC-1 y AC-3 a AC-8 medidos a 360 y 1280 px (`specmate-t013/ac14/`, fuera del repo).
+  Segunda vuelta (b6930c8): `aprobado`. De su aviso sobre FR-009: `hero/Clasica` y `hero/Centrada`, las que propone `compose`, no
+  mostraban nada sin foto; ahora llevan el dibujo del rubro o la inicial (`components/CoverArt.astro`), con su test.

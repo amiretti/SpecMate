@@ -1,60 +1,133 @@
 ---
-// Servicios Tarjetas (US-23 S1, S6): each free section of the brief as its own section, in brief order, drawn as a card
-// with an accent rule on top; lists become a grid of tiles. Nothing without free sections.
+// Servicios Tarjetas (US-23 S1, S6; US-27 T010): each service of a list on a block of color with its name large at the
+// foot; the blocks share every row, whatever their number, and the one under the pointer rises. The paragraphs are notes
+// under them. Each free section of the brief is its own section, in brief order; nothing without free sections.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
   site: Site;
 }
 
+type Free = Site['sections'][number];
+type List = Extract<Free, { items: unknown }>;
+type Note = Extract<Free, { body: unknown }>;
+
 const { site } = Astro.props;
+const groups: Array<{ list: List } | { notes: Note[] }> = [];
+for (const section of site.sections) {
+  const last = groups.at(-1);
+  if ('items' in section) groups.push({ list: section });
+  else if (last && 'notes' in last) last.notes.push(section);
+  else groups.push({ notes: [section] });
+}
 ---
 
 {
-  site.sections.map((section) => (
-    <section id={section.id} aria-labelledby={`titulo-${section.id}`}>
-      <div class="container">
-        <article class="card">
-          <h2 id={`titulo-${section.id}`}>{section.title}</h2>
-          {'body' in section ? (
-            <p>{section.body}</p>
-          ) : (
-            <ul class="tiles">
-              {section.items.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          )}
-        </article>
+  groups.map((group) =>
+    'list' in group ? (
+      <section id={group.list.id} aria-labelledby={`titulo-${group.list.id}`}>
+        <div class="container">
+          <h2 id={`titulo-${group.list.id}`}>{group.list.title}</h2>
+          <ul>
+            {group.list.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ) : (
+      <div class:list={['container', 'notes', { lead: groups.length === 1 }]}>
+        {group.notes.map((note) => (
+          <section class="note" id={note.id} aria-labelledby={`titulo-${note.id}`}>
+            <h2 id={`titulo-${note.id}`}>{note.title}</h2>
+            <p>{note.body}</p>
+          </section>
+        ))}
       </div>
-    </section>
-  ))
+    ),
+  )
 }
 
 <style>
-  .card {
-    border: var(--focus-width) solid var(--color-text-muted);
-    border-block-start: var(--space-1) solid var(--color-accent);
-    border-radius: var(--radius);
-    padding: var(--space-3);
-  }
-  .card p {
-    margin: 0;
-    color: var(--color-text);
-  }
-  .tiles {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: var(--space-2);
   }
-  .tiles li {
-    padding: var(--space-2);
+  li {
+    --least: min(100%, 15rem);
+    --tall: 7rem;
+    flex: 1 1 var(--least);
+    display: grid;
+    align-content: end;
+    min-block-size: var(--tall);
+    padding: var(--space-3);
     border-radius: var(--radius);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: calc(var(--font-size-h2) * 0.88);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  /* Readable on any ground: two colors of the brand and an outline of the text color. */
+  li:nth-child(3n + 1) {
     background: var(--color-accent);
     color: var(--color-on-accent);
-    overflow-wrap: anywhere;
+  }
+  li:nth-child(3n + 2) {
+    border: var(--focus-width) solid var(--color-rule);
+  }
+  li:nth-child(3n + 3) {
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+  @media (min-width: 48rem) {
+    li {
+      --tall: 12rem;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    li {
+      transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    li:hover {
+      translate: 0 calc(-1 * var(--space-1));
+    }
+  }
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    padding-block: var(--space-3) var(--section-space, var(--space-4));
+  }
+  .notes:first-child {
+    padding-block-start: var(--section-space, var(--space-4));
+  }
+  .note {
+    --least: min(100%, 20rem);
+    flex: 1 1 var(--least);
+    padding-block: var(--space-2) 0;
+    border-block-start: 1px solid var(--color-rule);
+  }
+  .note h2 {
+    margin-block-end: var(--space-1);
+    font-size: var(--font-size-statement);
+    line-height: 1.2;
+  }
+  .note p {
+    max-inline-size: 60ch;
+    margin: 0;
+  }
+  .lead h2 {
+    font-size: var(--font-size-h2);
+  }
+  .lead p {
+    font-size: var(--font-size-lead);
   }
 </style>

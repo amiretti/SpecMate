@@ -99,7 +99,7 @@ monorepo.
 - **Movimiento solo en CSS** (US-21): toda `animation` o `transition` va dentro de
   `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Dos
   secciones seguidas nunca se mueven con el scroll (US-27 FR-007, `scrolls` de `src/lib/rhythm.ts`): la portada (la parte
-  `turns` del dibujo) le cede el lugar a la que sigue, y dos escenas juntas (`gallery/Cinta`, `team/Escena`) rompen el build
+  `turns` del dibujo) le cede el lugar a la que sigue, y dos escenas juntas (`SCENES`: `gallery/{Cinta,Escena}`, `services/Iluminada`, `team/{Escena,Letras}`, `testimonials/Apilados`) rompen el build
   nombrándolas. Ninguna toca la opacidad de un texto, para que el contraste no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
   navegador lo descarta.
 - **Ritmo** (US-27, `src/lib/rhythm.ts`): cada variante tiene su fila `{ layout, scale, ground? }` y `Sections.astro` pone

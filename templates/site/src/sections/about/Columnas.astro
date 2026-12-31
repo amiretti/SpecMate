@@ -1,6 +1,7 @@
 ---
 import { SECTION_IDS } from '../../lib/sections.ts';
-// Nosotros Columnas (US-23): the heading beside the about text, split by an accent rule.
+// Nosotros Columnas (US-23; US-27 T010): the first sentence of the about text says who they are, large; the rest goes on
+// beside it, to be read. One sentence alone takes the whole width. The text reads as confirmed, in its order.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -9,36 +10,70 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.about;
+/** Up to the first full stop followed by a space; a very long first sentence is not a headline. */
+const HEADLINE = 140;
+const [, first = '', rest = ''] = site.about.match(/^([\s\S]*?[.!?])\s+([\s\S]+)$/) ?? [];
+const split = first.length > 0 && first.length <= HEADLINE;
 ---
 
 <section id={id} aria-labelledby={`titulo-${id}`}>
-  <div class="container columnas">
+  <div class="container">
     <h2 id={`titulo-${id}`}>Nosotros</h2>
-    <p class="columnas-text">{site.about}</p>
+    <p class:list={[{ split, long: !split && site.about.length > HEADLINE }]}>
+      {split ? (
+        <>
+          <span class="first">{first}</span> <span class="rest">{rest}</span>
+        </>
+      ) : (
+        <span class="first">{site.about}</span>
+      )}
+    </p>
   </div>
 </section>
 
 <style>
-  .columnas {
+  h2 {
+    font-size: var(--font-size-statement);
+  }
+  p {
     display: grid;
-    gap: var(--space-2);
-  }
-  .columnas h2 {
-    font-size: var(--font-size-h1);
+    gap: var(--space-3) var(--space-5);
     margin: 0;
+    overflow-wrap: break-word;
   }
-  .columnas-text {
-    margin: 0;
-    font-size: var(--font-size-h2);
-    border-inline-start: var(--focus-width) solid var(--color-accent);
-    padding-inline-start: var(--space-3);
-    overflow-wrap: anywhere;
+  .first {
+    --text: calc(var(--font-size-h2) * 1.25);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-synthesis: none;
+    font-size: var(--text);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    text-wrap: balance;
   }
-  @media (min-width: 48rem) {
-    .columnas {
-      grid-template-columns: 1fr 2fr;
-      gap: var(--space-4);
-      align-items: start;
+  .long .first {
+    font-family: inherit;
+    font-size: var(--font-size-statement);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .rest {
+    font-size: var(--font-size-lead);
+    text-wrap: pretty;
+  }
+  @media (min-width: 60rem) {
+    .first {
+      --text: calc(var(--font-size-h2) * 1.6);
+    }
+    .split {
+      grid-template-columns: 1.7fr 1fr;
+    }
+    .rest {
+      align-self: end;
+      padding-block-start: var(--space-2);
+      border-block-start: var(--focus-width) solid var(--color-secondary-ink);
     }
   }
 </style>

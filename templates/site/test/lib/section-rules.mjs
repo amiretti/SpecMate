@@ -4,7 +4,7 @@
 // is:global <style>, no :global(), no stylesheet imported in the frontmatter and no <link> (both reach the page
 // unscoped). A README.md at the top of the library is allowed. The chrome (US-21 S5: src/chrome/<part>/<Variant>.astro,
 // <part> one of CHROME_PARTS) is held to the same rules. US-24 (L9): no horizontal scroll container (a strip that moves
-// sideways is driven by the page scroll instead), and every animation or transition sits in
+// sideways is driven by the page scroll instead, or is a carousel that stops at each item, US-27 T017), and every animation or transition sits in
 // @media (prefers-reduced-motion: no-preference). US-25 (FR-009): an a-medida section of the site
 // (src/sections/a-medida/<Nombre>.astro) is held to the same rules plus `literal text` (literal-text.mjs).
 import { readdir, readFile } from 'node:fs/promises';
@@ -53,10 +53,22 @@ export function variantFindings(file, source) {
     }
     const text = css.replace(/\/\*[\s\S]*?\*\//g, blank);
     for (const scroll of text.matchAll(HORIZONTAL_SCROLL)) {
+      // A carousel (US-27 T017) stops at each item: its rule says so.
+      const rule = text.slice(text.lastIndexOf('{', scroll.index), text.indexOf('}', scroll.index));
+      if (/scroll-snap-type\s*:\s*(?:x|inline)\s+mandatory/.test(rule)) continue;
       findings.push({ file, line: cssStart + lineOf(text, scroll.index) - 1, rule: 'horizontal scroll' });
     }
     for (const underline of text.matchAll(UNDERLINE)) {
       findings.push({ file, line: cssStart + lineOf(text, underline.index) - 1, rule: 'underline' });
+    }
+    // Astro scopes the rules, not the keyframes: with a plain name, a section moves with those of another one of the page.
+    for (const keyframes of text.matchAll(/@keyframes\s+([\w-]+)/g)) {
+      const own = file
+        .replace(/\.astro$/, '')
+        .replace('/', '-')
+        .toLowerCase();
+      if (!keyframes[1].startsWith(`${own}-`))
+        findings.push({ file, line: cssStart + lineOf(text, keyframes.index) - 1, rule: 'keyframes name' });
     }
     for (const motion of motionDeclarations(text)) {
       if (motion.value === 'none' || motion.stack.some((at) => NO_PREFERENCE.test(at))) continue;
