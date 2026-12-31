@@ -4,10 +4,10 @@
 // (src/sections/<type>/<Variant>.astro, no registry); one without a file fails the build naming it. Each variant, and
 // each a-medida section of the site (src/sections/a-medida/<Nombre>.astro, US-25), gets the validated site and nothing
 // else. The rhythm (US-27, src/lib/rhythm.ts) goes on a container around each one: global.css reads the ground and the
-// scale from it. A section with no data renders nothing and has no container, so the rhythm is that of what the page shows. The scroll
-// effect of the page is the cover's, unless the pinned gallery has it (plan decision 6).
+// scale from it. A section with no data renders nothing and has no container, so the rhythm is that of what the page shows. No two
+// sections in a row move with the scroll (FR-007): the cover gives way, and two scenes together fail the build.
 import sections from 'virtual:specmate/sections';
-import { rhythm } from '../lib/rhythm.ts';
+import { rhythm, scrolls } from '../lib/rhythm.ts';
 import { CUSTOM_TYPE, closingId, isShown, listEntry, navLinks, parseComposition } from '../lib/sections.ts';
 import type { Site } from '../lib/site.ts';
 
@@ -26,7 +26,7 @@ const linked = new Map(
     type === CUSTOM_TYPE ? undefined : navLinks(site, [type])[0]?.href.split('#')[1],
   ]),
 );
-const pinned = shown.includes('gallery/Cinta');
+const moves = new Map(scrolls(shown).map((move, i) => [shown[i], move]));
 ---
 
 {
@@ -38,7 +38,7 @@ const pinned = shown.includes('gallery/Cinta');
         data-layout={beat.layout}
         data-ground={beat.ground}
         data-scale={beat.scale}
-        data-scroll={beat.scale === 'display' && !pinned ? 'moves' : undefined}
+        data-scroll={moves.get(key) ? 'moves' : undefined}
       >
         <Component site={site} />
         {linked.get(key) && (

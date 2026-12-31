@@ -135,9 +135,9 @@ html {
   }
 }
 
-/* Motion (US-21 S3; US-27 FR-007): only CSS and only for visitors with no preference against it. A page has one scroll
-   effect at most, on its cover: the part of the drawing that turns does so with the scroll, and the rest of the piece
-   stays put. It starts and ends whole, so nothing is lost without it. */
+/* Motion (US-21 S3; US-27 FR-007): only CSS and only for visitors with no preference against it. No two
+   sections in a row move with the scroll (src/lib/rhythm.ts). On the cover, the part of the drawing that turns does so
+   with the scroll, and the rest of the piece stays put. It starts and ends whole, so nothing is lost without it. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

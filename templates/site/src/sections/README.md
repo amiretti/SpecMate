@@ -59,8 +59,9 @@ fails naming it.
 - **Styles:** a scoped `<style>` with tokens only (`/tokens.css`): no loose colors or sizes, no `style=`, `is:global`,
   `:global(`, imported stylesheets or `<link>` (`test/lib/section-rules.mjs`). Global helpers of `global.css` such as
   `.container` may be used. Any motion goes inside
-  `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. A page
-  has one scroll effect at most (US-27 FR-007): the cover's, or `gallery/Cinta` when it is there. No
+  `@media (prefers-reduced-motion: no-preference)` (rule `motion`), with a still, complete version outside it. A variant
+  that ties an animation to the scroll goes in `SCENES` of `src/lib/rhythm.ts` (US-27 FR-007): no two sections in a row
+  move, so the cover gives way to it and two of them together fail the build, naming both. No
   horizontal scroll container (rule `horizontal scroll`): a strip that moves sideways is driven by the page scroll. The
   scroll effects to reach for (pin and scrub, stacked cards, scale reveal, text highlight, image sequence) and how to
   build them in CSS are in the `scroll-motion` skill.

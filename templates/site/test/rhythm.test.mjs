@@ -5,12 +5,12 @@
 // section rises into place on scroll any more. The library is readable on every ground (axe, light and dark).
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright';
-import { GROUNDS, LAYOUTS, RHYTHM, rhythm, SCALES } from '../src/lib/rhythm.ts';
+import { GROUNDS, LAYOUTS, RHYTHM, rhythm, SCALES, scrolls } from '../src/lib/rhythm.ts';
 import { DEFAULT_COMPOSITION, SECTION_TYPES } from '../src/lib/sections.ts';
 import { TOKEN_PAIRS } from '../src/lib/tokens.ts';
 import { CATEGORIES } from './fixtures/categories.mjs';
@@ -125,6 +125,37 @@ describe('the rhythm of a composition (AC-4, AC-5)', () => {
   });
 });
 
+describe('what moves with the scroll (FR-007, AC-7)', () => {
+  it('the cover moves, and gives way when the section after it does', () => {
+    assert.deepEqual(scrolls(['hero/Banda', 'services/Lateral', 'team/Escena']), [true, false, true]);
+    assert.deepEqual(scrolls(['hero/Banda', 'team/Escena', 'contact/Banda']), [false, true, false]);
+    assert.deepEqual(scrolls(['hero/Clasica', 'gallery/Cinta']), [false, true]);
+    assert.deepEqual(scrolls([]), []);
+  });
+
+  it('two scenes in a row fail naming both, in any order; with a still section between them they do not', () => {
+    for (const [a, b] of [
+      ['team/Escena', 'gallery/Cinta'],
+      ['gallery/Cinta', 'team/Escena'],
+    ]) {
+      assert.throws(
+        () => scrolls(['hero/Banda', a, b]),
+        (error) => error.message.includes(a) && error.message.includes(b),
+      );
+      assert.deepEqual(scrolls([a, 'about/Clasica', b]), [true, false, true]);
+    }
+  });
+
+  it('knows every variant that ties an animation to the scroll, and no other', async () => {
+    const moving = [];
+    for (const key of ALL)
+      if (/animation-timeline:/.test(await readFile(path.join(srcDir, 'sections', `${key}.astro`), 'utf8')))
+        moving.push(key);
+    assert.deepEqual(moving.sort(), ['gallery/Cinta', 'team/Escena']);
+    assert.deepEqual(ALL.filter((key) => !key.startsWith('hero/') && scrolls([key])[0]).sort(), moving);
+  });
+});
+
 describe('global.css gives each ground its colors in pairs of the contract', () => {
   it('text and accents on tint and inverse are the partner of the ground, never a loose color', async () => {
     const css = await readFile(path.join(srcDir, 'styles', 'global.css'), 'utf8');
@@ -174,6 +205,21 @@ describe('the built page (AC-4, AC-5, AC-7)', { concurrency: false }, () => {
       targets[`round${k}`] = [full, DEFAULT_COMPOSITION.map((key) => variantsOf(key.split('/')[0])[k])];
     for (const name of ['restaurante', 'oficios'])
       targets[name] = [full, CATEGORIES[name].map((type) => variantsOf(type)[0])];
+    // No photo on the cover, so it has the drawing that turns.
+    const scenes = JSON.parse(await readFile(garage, 'utf8'));
+    const { gallery, team: people } = JSON.parse(await readFile(full, 'utf8')).brief;
+    const withPhoto = people.find((member) => member.photo);
+    scenes.brief.gallery = gallery;
+    scenes.brief.team = ['Ana Paz', 'Elsa Sol'].map((name) => ({ ...withPhoto, name }));
+    const team = path.join(copy, 'scenes.relevamiento.json');
+    await writeFile(team, JSON.stringify(scenes));
+    const drawn = (...keys) => ({
+      $schemaVersion: 1,
+      sections: keys.map((key) => ({ key, reason: 'r' })),
+      drawing: 'taller-mecanico',
+    });
+    targets.apart = [team, drawn('hero/Banda', 'services/Lateral', 'team/Escena', 'contact/Clasica', 'gallery/Cinta')];
+    targets.together = [team, drawn('hero/Banda', 'team/Escena', 'contact/Clasica')];
     for (const [name, [data, composition]] of Object.entries(targets)) {
       const out = path.join(copy, `out-${name}`);
       const built = buildSite({ data, out, site: copy, composition });
@@ -213,36 +259,47 @@ describe('the built page (AC-4, AC-5, AC-7)', { concurrency: false }, () => {
     );
   });
 
+  /** The positions in the page of the sections with something animated. */
   const animated = (page) =>
-    page.$$eval('main *', (all) =>
-      all.flatMap((node) =>
-        getComputedStyle(node).animationName === 'none' ? [] : [node.closest('[data-ground]').dataset.scale],
+    page.$$eval('main [data-ground]', (sections) =>
+      sections.flatMap((section, i) =>
+        [...section.querySelectorAll('*')].some((node) => getComputedStyle(node).animationName !== 'none') ? [i] : [],
       ),
     );
 
-  it('at most one scroll effect per page, on the cover; the pinned gallery takes its place when it is there', async () => {
-    for (const name of ['garage', 'round0', 'round1', 'round2', 'restaurante']) {
+  it('no two sections in a row move with the scroll, and the scenes of a page do move', async () => {
+    const seen = {};
+    for (const name of ['garage', 'round0', 'round1', 'round2', 'restaurante', 'apart', 'together']) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
       await page.goto(`${servers[name].url}/`);
-      const moving = await animated(page);
-      assert.ok(moving.length <= 1, `${name}: ${moving.length} animated elements`);
+      seen[name] = await animated(page);
+      assert.ok(
+        seen[name].every((at, i) => i === 0 || at - seen[name][i - 1] > 1),
+        `${name}: sections ${seen[name]} move`,
+      );
       await page.close();
     }
+    assert.deepEqual(seen.together, [1], 'the cover gives way to the scene');
+    assert.deepEqual(seen.apart, [0, 2, 4]);
   });
 
   it('with reduced motion nothing in the page is animated', async () => {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
-    await page.goto(`${servers.garage.url}/`);
-    assert.deepEqual(await animated(page), []);
-    await page.close();
+    for (const name of ['garage', 'apart']) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+      await page.goto(`${servers[name].url}/`);
+      assert.deepEqual(await animated(page), []);
+      await page.close();
+    }
   });
 
   for (const colorScheme of ['light', 'dark']) {
     for (const k of [0, 1, 2]) {
       it(`round ${k} is readable on every ground, ${colorScheme} (axe)`, async () => {
-        const page = await (
-          await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme })
-        ).newPage();
+        const page =
+          await // Without motion: a link that is still fading to the color of the new ground is not a color of the page.
+          (
+            await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme, reducedMotion: 'reduce' })
+          ).newPage();
         await page.goto(`${servers[`round${k}`].url}/`);
         const free = DEFAULT_COMPOSITION.map((key) => variantsOf(key.split('/')[0])[k]).map(
           (key) => !RHYTHM[key].ground,

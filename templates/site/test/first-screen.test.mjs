@@ -1,7 +1,7 @@
 // Rules (US-27 FR-001, FR-006, FR-007; AC-1, AC-6, AC-7; T006): in Chromium with the real CSP, at 360x800 and
 // 1280x800, the cover of a garage with no photo shows whole, without scrolling, its name, tagline, differentiator, main
 // button and the drawing of the trade; the secondary color is on that screen and on the button, with its pair; the
-// drawing has the one scroll effect of the page, which reduced motion, and a page with the pinned gallery, do not have.
+// drawing turns with the scroll, except with reduced motion or when the next section is the one that moves.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -216,7 +216,7 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
     await calm.context().close();
   });
 
-  it('with the pinned gallery in the page, the cover stays still (plan decision 6)', async () => {
+  it('with the pinned gallery right after it, the cover stays still (FR-007)', async () => {
     const page = await open('pinned', [1280, 800], { reducedMotion: 'no-preference' });
     assert.equal((await turnAt(page, 400)).turns, 'none');
     await page.context().close();

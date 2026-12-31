@@ -100,3 +100,21 @@ export function rhythm(keys: readonly string[], { map = false }: { map?: boolean
   }
   return beats;
 }
+
+/** The variants that tie an animation to the scroll, besides the cover, whose drawing turns (FR-007). */
+const SCENES: ReadonlySet<string> = new Set(['gallery/Cinta', 'team/Escena']);
+
+/**
+ * Which sections of a page move with the scroll, in order (US-27 FR-007): never two in a row. The cover gives way to
+ * the section after it. A scene cannot (its scoped styles do not see their container), so two of them together fail the
+ * build, naming both.
+ */
+export function scrolls(keys: readonly string[]): boolean[] {
+  const scene = keys.map((key) => SCENES.has(key));
+  const at = scene.findIndex((moves, i) => moves && scene[i + 1]);
+  if (at >= 0)
+    throw new Error(
+      `${keys[at]} and ${keys[at + 1]} both move with the scroll and are next to each other: choose another variant for one of them, or put a section between them`,
+    );
+  return keys.map((key, i) => scene[i] || (key.startsWith('hero/') && !scene[i + 1]));
+}
