@@ -12,8 +12,9 @@ description: >-
 # Scroll de referencia
 
 Pedido del developer (US-24, L9): el scroll de un sitio tiene que estar a la altura de
-las páginas de vanguardia, como las de Apple. **Una página usa uno de estos cinco recursos
-como máximo, en su sección principal** (US-27, FR-007: si todo se mueve, nada se destaca). Una barra de scroll lateral nunca es la solución.
+las páginas de vanguardia, como las de Apple. **Son recursos disponibles, nunca
+obligatorios** (US-27, FR-007): se usa uno cuando la sección tiene contenido para lucirlo, y una página puede no usar
+ninguno. Si usa varios, no repite el mismo ni los pone en dos secciones seguidas: si todo se mueve, nada se destaca. Una barra de scroll lateral nunca es la solución.
 
 ## Los cinco recursos
 

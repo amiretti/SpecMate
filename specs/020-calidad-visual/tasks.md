@@ -59,16 +59,21 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
     2. **"Cómo llegar"** en una pestaña nueva y, en el celular, con elección de aplicación: hecho (`Directions.astro`).
     3. **Ningún enlace subrayado**, ni en reposo ni en hover: hecho, con la regla `underline` en los controles.
     4. **Crossfade, shared element, magnification y blur:** hechos en `global.css`; criterio de uso en `scroll-motion`.
-- [ ] T013 [P] [US1] Mapa en la plantilla (ADR-0043): `brief.map` en el esquema (zona crítica), control del SVG y las tres
+    5. **Menú hamburguesa** en el celular, en todos los sitios, nunca la palabra: hecho (`Sticky.astro`).
+    6. **Más recursos de movimiento**, disponibles y no obligatorios: T010 (`data-model.md`). Equipo menos clásico: T015.
+- [x] T013 [P] [US1] Mapa en la plantilla (ADR-0043): `brief.map` en el esquema (zona crítica), control del SVG y las tres
   variantes de `location` con el mapa de fondo, según el prototipo aprobado (`boceto/mapa-*.png`). Ruta: `frontend` · nivel:
   máximo · est: 120k · verifica: `test/map.test.mjs`
-- [ ] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
+- [x] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
   nivel: máximo · est: 130k · verifica: `npm run coverage -w @specmate/cli`. Después, `security` (bloqueante) sobre T013 y T014.
 - [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
 
 ## Fase 3 · PR 3: el resto (no empieza sin AC-10)
 
-- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`. · cierra: AC-11, AC-12 · nivel: estándar ·
+- [x] T015 [US1] `team/Directorio` menos clásico, con pocas personas y con fotos o sin ellas (pedido al ver el piloto). Ruta:
+  lead · nivel: máximo · est: 40k · verifica: `test/pilot-sections.test.mjs`
+- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
+  `data-model.md` en `testimonials`, `team` y `gallery`; más testimonios y personas inventadas en los sitios de prueba. · cierra: AC-11, AC-12 · nivel: estándar ·
   est: 300k · verifica: las 33 pasan `verify:section`
 - [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
   nivel: máximo · est: 120k · verifica: manual

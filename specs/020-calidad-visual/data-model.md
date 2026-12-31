@@ -43,6 +43,21 @@ Una fila por variante: `{ layout, scale, ground? }`.
 | `scale` | `display` (solo la portada), `large`, `regular` |
 | `ground` | fijo (`base`, `tint`, `inverse`), o ausente: lo asigna el ritmo |
 
+### Recursos de movimiento (FR-007)
+
+Cada variante que mueve algo declara su recurso y desde cuántos ítems luce; con menos, queda quieta y completa.
+
+| Recurso | Dónde rinde | Desde | En el celular |
+|---|---|---|---|
+| Tarjetas apiladas | Testimonios, precios | 3 | Se apilan igual, o se deslizan |
+| Tarjetas que se deslizan (swipe) | Testimonios, equipo, galería | 3 | Con el dedo (`scroll-snap`, sin barra a la vista, y una tarjeta que asoma); flechas y puntos solo donde el navegador los da |
+| Pin and scrub | Equipo, galería | 3 | Se deslizan |
+| Foto que crece | Portada, foto destacada | 1 foto | Igual |
+| Texto que se ilumina | Nosotros, el diferencial | un párrafo | Igual |
+
+`compose` puede proponer una de estas variantes con su motivo, y rota entre las que sirven para que dos sitios del mismo rubro
+no salgan iguales. No repite un recurso ni lo pone en dos secciones seguidas. Harvi confirma, como toda variante.
+
 **Invariantes:** exactamente una sección con `scale: display`; ningún par seguido con `layout`, `ground` y `scale` iguales;
 una sección a medida entra como `stack` y `regular`; el resultado depende solo de la composición.
 
@@ -64,9 +79,13 @@ una sección a medida entra como `stack` y `regular`; el resultado depende solo 
 | Clave | Forma | Regla |
 |---|---|---|
 | `brief.geo` | `{ latitude, longitude, source, confirmedBy }` | Ya existe en el esquema |
-| `brief.map` | `{ file, source, confirmedBy }`, opcional | `file` es exactamente `src/assets/map/ubicacion.svg`, un archivo regular dentro del repo que cumple lo de arriba. Confirmado, exige `brief.address` y `brief.geo` confirmados; si no, falla nombrando el que falta |
+| `brief.map` | `{ file, sha256, source, confirmedBy }`, opcional | `file` es exactamente `src/assets/map/ubicacion.svg`, un archivo regular dentro del repo que cumple lo de arriba. Confirmado, exige `brief.address` y `brief.geo` confirmados; si no, falla nombrando el que falta |
 
-El sitio lee `site.map` (`{ file }`), presente solo si está confirmado. Sin él, Ubicación queda como antes. Con él, la
+**`sha256`** (64 hexadecimales, obligatorio): el del archivo que Harvi confirmó. El build lo compara con los bytes que lee y falla si
+difieren: un mapa vuelto a bajar o editado a mano no se publica con la confirmación del anterior (revisión de `security`). El
+SVG no lleva saltos de línea, para que git no cambie sus bytes en Windows.
+
+El sitio lee `site.map` (`{ file, sha256 }`), presente solo si está confirmado. Sin él, Ubicación queda como antes. Con él, la
 atribución "© OpenStreetMap", enlazada a `https://www.openstreetmap.org/copyright`, está siempre visible.
 
 ### CLI

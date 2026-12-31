@@ -47,8 +47,10 @@ estimacion: ~1,3M tok · ~5 sesiones · ~2.500 líneas (plan)
 - **FR-005**: Dos secciones seguidas NO DEBEN compartir a la vez estructura, fondo y escala.
 - **FR-006**: El color secundario confirmado DEBE usarse sin bajar y en la acción principal, siempre con su pareja de
   contraste.
-- **FR-007**: Una página DEBE usar como máximo un recurso de scroll, en su sección principal. Con movimiento reducido, o
-  en un navegador que no lo soporta, la página queda completa.
+- **FR-007**: El framework DEBE tener recursos de movimiento **disponibles, nunca obligatorios** (tarjetas que se apilan,
+  tarjetas que se deslizan, pin and scrub, foto que crece, texto que se ilumina) y usarlos solo cuando la sección tiene
+  contenido para lucirlos. Una página puede no usar ninguno. Si usa varios, no repite el mismo ni los pone en dos
+  secciones seguidas. Con movimiento reducido, o en un navegador que no lo soporta, la página queda completa.
 - **FR-008**: Una sección con un solo dato DEBE verse terminada, sin agregar contenido.
 - **FR-009**: Si no hay foto, el sitio DEBE usar un dibujo propio del rubro, genérico y marcado como decorativo. NUNCA
   puede simular ser el local, el equipo ni un trabajo del cliente. Un rubro sin dibujo usa un recurso tipográfico.
@@ -78,7 +80,7 @@ relevamiento, sin foto de portada, y se recorre entero.
 | AC-4 | **Dado** la página construida **cuando** se miden sus secciones **entonces** exactamente una está marcada como principal, y es la que muestra el diferencial | integración |
 | AC-5 | **Dado** la página construida **cuando** se comparan las secciones de a pares seguidos **entonces** ninguno repite estructura, fondo y escala a la vez | integración |
 | AC-6 | **Dado** los tokens de `taller-demo` **cuando** se abre la página **entonces** el color secundario aparece en la primera pantalla y en el botón principal, y toda pareja cumple AA | e2e y `a11y` |
-| AC-7 | **Dado** movimiento reducido **cuando** se recorre la página **entonces** todo el contenido es visible y nada se mueve; **y** sin él hay como máximo un recurso de scroll | e2e |
+| AC-7 | **Dado** movimiento reducido **cuando** se recorre la página **entonces** todo el contenido es visible y nada se mueve; **y** sin él ningún recurso se repite ni aparece en dos secciones seguidas | e2e |
 | AC-8 | **Dado** un correo de 30 caracteres y un teléfono a 360 px **cuando** se abre Contacto **entonces** ninguno se parte ni hay scroll lateral; **y** el menú tiene un enlace a Servicios cuando la sección existe | e2e |
 | AC-9 | **Dado** el piloto terminado **cuando** corren los 8 controles y `verify:section` sobre cada variante tocada **entonces** todos pasan y cada una suma 30 KB o menos | integración |
 | AC-10 | **Dado** capturas a 360 y 1280 px en al menos 4 puntos del scroll **cuando** Harvi recorre el sitio **entonces** aprueba lo visual | manual — Harvi lo mostraría a un cliente |
@@ -123,3 +125,9 @@ reconstruyen `restaurante-demo` y `ferreteria-demo`.
 - **Las skills se contradicen entre sí y con el pedido:** `taste-skill` pide al menos ocho secciones y texto propio; acá la
   composición y el contenido salen del relevamiento. Mandan las ADR y esta spec.
 - **`impeccable` baja un binario en su primer uso** (ADR-0042). El piloto puede hacerse sin él, leyendo sus guías.
+- **Recursos de movimiento, ampliados** (developer, 2026-12-31, al ver el piloto): "podemos incluír por ejemplo para secciones
+  como testimonios, cards con swipe, o que se apilan con el scroll, o bien un simple carrousel con lindos efectos [...]
+  Tratemos de alternar para no poner siempre lo mismo... quizás también podamos usar pin and scrub para la sección de
+  equipo que lo veo muy clásico"; y después: "no son mandatorias para todos los sitios, pero quiero que el framework los
+  tenga como recursos y los pueda aplicar cada vez que lo crea necesario". Reemplaza el tope de un recurso por página (#125,
+  criterio 7) en FR-007 y AC-7. El mapa y los enlaces sin subrayar sí valen para todos los sitios.
