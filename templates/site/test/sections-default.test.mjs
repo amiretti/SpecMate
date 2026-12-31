@@ -50,11 +50,11 @@ describe('the default composition (S4)', () => {
     });
   });
 
-  it('each type has three variants (S1)', () => {
+  it('each type has at least three variants (S1)', () => {
     for (const key of DEFAULT_COMPOSITION) {
       const type = key.split('/')[0];
       const variants = readdirSync(path.join(srcDir, 'sections', type)).filter((f) => f.endsWith('.astro'));
-      assert.equal(variants.length, 3, `${type}: ${variants.join(', ')}`);
+      assert.ok(variants.length >= 3, `${type}: ${variants.join(', ')}`);
     }
   });
 

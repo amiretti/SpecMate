@@ -51,7 +51,7 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   Servicios. · cierra: AC-1, AC-6, AC-8 · nivel: máximo · est: 130k · verifica: `test/first-screen.test.mjs` a 360 y 1280 px
 - [x] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
   verifica: `npm run verify:section` sobre cada una
-- [ ] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
+- [x] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
   mucho dos vueltas. · cierra: AC-10 · nivel: máximo · est: 80k · verifica: manual
   - **Crítica independiente:** "mostrable, con arreglos"; los cinco, aplicados con su test.
   - **Vuelta 1 de 2 (Harvi, 2026-12-31): "se lo mostraría, pero corrijiendo algunas cosas"**, y vale para todos los sitios:
@@ -61,6 +61,9 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
     4. **Crossfade, shared element, magnification y blur:** hechos en `global.css`; criterio de uso en `scroll-motion`.
     5. **Menú hamburguesa** en el celular, en todos los sitios, nunca la palabra: hecho (`Sticky.astro`).
     6. **Más recursos de movimiento**, disponibles y no obligatorios: T010 (`data-model.md`). Equipo menos clásico: T015.
+  - **Vuelta 2 de 2: aprobado** (Harvi, 2026-12-31): "sí. Me encanta como quedó la sección de equipo... así es como quiero se
+    se vea la web... es más ahora es la mejor parte de la web, como que el resto quedó un poco atras...". **AC-10 cumplido.**
+    Para la entrega 2: llevar el resto al nivel de `team/Escena`, y una alternativa para un equipo **sin fotos**.
 - [x] T013 [P] [US1] Mapa en la plantilla (ADR-0043): `brief.map` en el esquema (zona crítica), control del SVG y las tres
   variantes de `location` con el mapa de fondo, según el prototipo aprobado (`boceto/mapa-*.png`). Ruta: `frontend` · nivel:
   máximo · est: 120k · verifica: `test/map.test.mjs`
