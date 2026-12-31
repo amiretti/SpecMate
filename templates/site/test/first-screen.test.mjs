@@ -42,6 +42,8 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
       ['initial', workshop, file(COMPOSITION)],
       ['Clasica', workshop, file(['hero/Clasica', ...rest], 'taller-mecanico')],
       ['Centrada', workshop, file(['hero/Centrada', ...rest], 'taller-mecanico')],
+      ['initial-Clasica', workshop, file(['hero/Clasica', ...rest])],
+      ['initial-Centrada', workshop, file(['hero/Centrada', ...rest])],
       ['pinned', gallery, file(['hero/Banda', 'gallery/Cinta', 'contact/Banda'], 'taller-mecanico')],
     ]) {
       const data = path.join(copy, `${target}.relevamiento.json`);
@@ -85,7 +87,7 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
   for (const screen of SCREENS) {
     const [width, height] = screen;
     const at = `${width}x${height}`;
-    for (const target of ['Banda', 'initial', 'Clasica', 'Centrada']) {
+    for (const target of ['Banda', 'initial', 'Clasica', 'Centrada', 'initial-Clasica', 'initial-Centrada']) {
       it(`${target} at ${at}: name, tagline, differentiator and button are whole on the first screen`, async () => {
         const page = await open(target, screen);
         const boxes = await texts(page, [name.text, tagline.text, DIFFERENTIATOR, 'Pedir presupuesto']);
@@ -127,6 +129,30 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
             box.right <= piece.left || box.left >= piece.right || box.bottom <= piece.top || box.top >= piece.bottom;
           assert.ok(apart, `"${box.piece}" ${JSON.stringify(box)} over the picture ${JSON.stringify(piece)}`);
         }
+        await page.context().close();
+      });
+    }
+
+    for (const target of ['Clasica', 'Centrada', 'initial-Clasica', 'initial-Centrada']) {
+      it(`${target} at ${at}: without a photo the cover is not bare: a big picture on that screen, clear of the text (FR-009)`, async () => {
+        const page = await open(target, screen);
+        const visual = await page.$eval('[data-scale="display"] .art', (node) => {
+          const { top, left, right } = node.getBoundingClientRect();
+          return {
+            top,
+            left,
+            right,
+            bottom: document.querySelector('[data-scale="display"]').getBoundingClientRect().bottom,
+          };
+        });
+        const drawn = await page.locator('[data-scale="display"] .art svg').count();
+        assert.equal(drawn, target.startsWith('initial') ? 0 : 1);
+        const shown = Math.min(visual.right, width) - Math.max(visual.left, 0);
+        const tall = Math.min(visual.bottom, height) - visual.top;
+        assert.ok(shown * tall >= width * height * 0.2, `${Math.round(shown)}x${Math.round(tall)} px of picture`);
+        for (const box of await texts(page, [name.text, tagline.text, DIFFERENTIATOR, 'Pedir presupuesto']))
+          assert.ok(box.bottom <= visual.top || box.right <= visual.left, `"${box.piece}" over the picture`);
+        assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
         await page.context().close();
       });
     }

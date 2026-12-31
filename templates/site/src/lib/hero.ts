@@ -10,3 +10,7 @@ export const ownDifferentiator = ({
   tagline,
 }: Pick<Site, 'differentiator' | 'tagline'>): string | undefined =>
   differentiator !== undefined && read(differentiator) !== read(tagline) ? differentiator : undefined;
+
+/** From these lengths on, the name and the differentiator of the cover are set smaller. */
+export const LONG_NAME = 20;
+export const LONG_DIFFERENTIATOR = 110;

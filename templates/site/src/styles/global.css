@@ -268,22 +268,6 @@ section {
   padding-block-start: 0;
 }
 
-.hero-grid {
-  display: grid;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-@media (min-width: 48rem) {
-  .hero-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.hero-image {
-  border-radius: var(--radius);
-}
-
 .notice {
   font-size: var(--font-size-small);
   color: var(--color-text-muted);

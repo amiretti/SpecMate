@@ -43,7 +43,7 @@ fails naming it.
   `src/lib/map.ts` reads it against its whole grammar (at most 40 KB) and compares its sha256 with the confirmed one, and the build refuses the rest.
 - **The cover** (US-27): the differentiator through `ownDifferentiator` (`src/lib/hero.ts`; none when it repeats the
   tagline), the button through `components/MainButton.astro`, and without a confirmed photo the drawing of the trade
-  (`virtual:specmate/drawing`, undefined without one). A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
+  (`virtual:specmate/drawing`, undefined without one), in every cover: `components/CoverArt.astro` shows it, or the initial. A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
   shapes colored with `var(--color-…)`; `src/lib/drawings.ts` lists what it may hold and the build refuses the rest. It is
   decorative and never stands for the place, the team or a job of the client. Its `class="turns"` part turns with the
   scroll and its `class="still"` part stays put.

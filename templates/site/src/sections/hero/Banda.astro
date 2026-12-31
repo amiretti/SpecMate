@@ -4,7 +4,7 @@
 // without a drawing, the initial of the name in the heading font. The differentiator is the loudest line after the name.
 import Drawing from 'virtual:specmate/drawing';
 import MainButton from '../../components/MainButton.astro';
-import { ownDifferentiator } from '../../lib/hero.ts';
+import { LONG_DIFFERENTIATOR, LONG_NAME, ownDifferentiator } from '../../lib/hero.ts';
 import { coverImage } from '../../lib/photos.ts';
 import { SECTION_IDS } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
@@ -12,10 +12,6 @@ import type { Site } from '../../lib/site.ts';
 interface Props {
   site: Site;
 }
-
-/** Longer than these, the text steps down a size so the cover still fits the first screen. */
-const LONG_NAME = 20;
-const LONG_DIFFERENTIATOR = 110;
 
 const { site } = Astro.props;
 const cover = site.image && (await coverImage(site.image, __SITE_ROOT__));

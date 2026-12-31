@@ -96,7 +96,7 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 
 - [x] T015 [US1] `team/Directorio` menos clásico, con pocas personas y con fotos o sin ellas (pedido al ver el piloto). Ruta:
   lead · nivel: máximo · est: 40k · verifica: `test/pilot-sections.test.mjs`
-- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
+- [x] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
   `data-model.md` en `testimonials`, `team` y `gallery`; más testimonios y personas inventadas en los sitios de prueba. · cierra: AC-11, AC-12 · nivel: estándar ·
   est: 300k · verifica: las 33 pasan `verify:section`
   **Hecho:** las 16 variantes quietas que faltaban, sin huecos con 1, 4 o 5 ítems (`test/library-fill.test.mjs`), y los dos dibujos.
@@ -109,3 +109,5 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   lo que se dice de cada uno entra entero (`sceneOf`, con el mismo límite en el CLI), y en una pantalla baja todo queda quieto. B2,
   AC-12: `test/library-one.test.mjs` mide las 39 variantes de los 11 tipos con un solo ítem. B3, AC-14: los tres sitios reconstruidos,
   con los 8 controles y AC-1 y AC-3 a AC-8 medidos a 360 y 1280 px (`specmate-t013/ac14/`, fuera del repo).
+  Segunda vuelta (b6930c8): `aprobado`. De su aviso sobre FR-009: `hero/Clasica` y `hero/Centrada`, las que propone `compose`, no
+  mostraban nada sin foto; ahora llevan el dibujo del rubro o la inicial (`components/CoverArt.astro`), con su test.
