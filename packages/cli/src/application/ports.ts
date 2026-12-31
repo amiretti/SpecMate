@@ -162,6 +162,8 @@ export interface SiteComposition {
   file(siteDir: string): string;
   /** The variants in the site's src/sections/, by type: the names of its <type>/<Variant>.astro files. */
   variants(siteDir: string): Promise<Record<string, string[]>>;
+  /** The drawings in the site's src/assets/drawings/: names without .svg; none without the folder (US-27). */
+  drawings(siteDir: string): Promise<string[]>;
   /**
    * The section types with confirmed data in `relevamiento`, by the site's own parseRelevamiento and hasSection;
    * throws a SpecmateError with the schema's message when the brief does not pass it.

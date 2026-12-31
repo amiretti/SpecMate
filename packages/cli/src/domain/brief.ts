@@ -1,10 +1,10 @@
 // The brief, built from the steps of the relevamiento (US-19 FR-008 to FR-010, D1-B). It is built only when everything
 // required is confirmed, and every datum carries where it came from and who confirmed it (principle XI). What feeds the
-// options and is not published stays in the steps: the category, the action, the tone, the catalog sections and the
-// references. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
+// options and is not published stays in the steps: the category, the audience, the tone, the catalog sections and the
+// references; the differentiator and the action are published since US-27. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
 // not even the hero image: it is the cover Harvi confirmed in steps.content, or none (US-25 T015).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
-import { FIELD_NAMES, type Profile } from './business-profile.ts';
+import { FIELD_NAMES, type FieldName, type FieldValue, type Profile } from './business-profile.ts';
 import { CUSTOM_TYPE } from './composition.ts';
 import { type ContentStep, contentForBrief } from './content.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
@@ -54,8 +54,8 @@ export function customGaps(content: ContentStep, sections: readonly string[]): s
 }
 
 type Sourced = { source: string; confirmedBy: string };
-const provenance = (field: DataValue): Sourced => ({
-  source: field.source ?? 'Harvi',
+const provenance = (field: Pick<DataValue, 'source' | 'confirmedBy'>): Sourced => ({
+  source: field.source === 'table' ? 'tabla de rubros' : (field.source ?? 'Harvi'),
   confirmedBy: field.confirmedBy as string,
 });
 
@@ -71,6 +71,7 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
     const field = confirmed(name) as DataValue;
     return { text: field.value as string, ...provenance(field) };
   };
+  const own = (name: FieldName) => inputs.profile.fields[name] as FieldValue;
   const domain = inputs.domain as DomainStep;
   const brief: Record<string, unknown> = {
     site: {
@@ -81,6 +82,9 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
     name: text('name'),
     tagline: text('tagline'),
     about: text('about'),
+    // US-27: the only two fields of the profile that are published; both confirmed, or briefGaps would have stopped it.
+    differentiator: { text: own('business.differentiator').value, ...provenance(own('business.differentiator')) },
+    action: { value: own('goal.action').value, ...provenance(own('goal.action')) },
   };
   const contact: Record<string, unknown> = {};
   for (const channel of ['phone', 'whatsapp'] as const) {

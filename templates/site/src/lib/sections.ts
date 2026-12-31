@@ -169,7 +169,7 @@ const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.
 
 const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
 const LIST_ENTRY_KEYS = new Set(['key', 'custom']);
-const FILE_KEYS = new Set(['$schemaVersion', 'sections']);
+const FILE_KEYS = new Set(['$schemaVersion', 'sections', 'drawing']);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -226,10 +226,28 @@ function parseKey(key: unknown, at: string, seen: Set<string>): Entry {
   return { key: `${type}/${variant}`, type, variant };
 }
 
+/** The name of a drawing: the category of the trade, never a path. */
+const DRAWING_NAME = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * The drawing of the trade the composition names (US-27, data-model.md): a file of src/assets/drawings/, shown when
+ * the client confirmed no cover photo. A design choice, like a variant, not a datum of the client. Undefined without it.
+ */
+export function parseDrawing(value: unknown, name = 'composition.json'): string | undefined {
+  if (!isObject(value) || value.drawing === undefined) return undefined;
+  if (typeof value.drawing !== 'string' || !DRAWING_NAME.test(value.drawing))
+    throw new Error(`${name}: drawing must be the name of a file of ${DRAWINGS}, without its extension`);
+  return value.drawing;
+}
+
+export const DRAWINGS = 'src/assets/drawings/';
+export const drawingFile = (drawing: string): string => `${DRAWINGS}${drawing}.svg`;
+
 function parseCompositionFile(value: Record<string, unknown>, name: string): Entry[] {
   const unknownKey = Object.keys(value).find((k) => !FILE_KEYS.has(k));
   if (unknownKey !== undefined) throw new Error(`${name}: unknown key ${JSON.stringify(unknownKey)}`);
   if (value.$schemaVersion !== 1) throw new Error(`${name}: $schemaVersion must be 1`);
+  parseDrawing(value, name);
   if (!Array.isArray(value.sections)) throw new Error(`${name}: sections must be a list`);
   const seen = new Set<string>();
   return value.sections.map((entry, i) => {
@@ -269,7 +287,14 @@ export const listEntry = (key: string): string | { key: string; custom: true } =
 
 /** The composition in `file`, or the default one when no file is given. */
 export function loadComposition(file: string): Entry[] {
-  if (file === '') return parseComposition(DEFAULT_COMPOSITION);
+  return parseComposition(...readComposition(file));
+}
+
+/** The drawing of the composition file, or undefined. */
+export const loadDrawing = (file: string): string | undefined => parseDrawing(...readComposition(file));
+
+function readComposition(file: string): [value: unknown, name?: string] {
+  if (file === '') return [DEFAULT_COMPOSITION];
   let text: string;
   try {
     text = readFileSync(file, 'utf8');
@@ -282,7 +307,7 @@ export function loadComposition(file: string): Entry[] {
   } catch (error) {
     throw new Error(`composition: ${file} is not JSON: ${(error as Error).message}`);
   }
-  return parseComposition(value, path.basename(file));
+  return [value, path.basename(file)];
 }
 
 /** Where a variant lives, relative to the site root. */

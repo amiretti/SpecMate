@@ -12,6 +12,7 @@ import {
   type CompositionStep,
   compositionFile,
   confirmChanges,
+  drawingFor,
   effectiveComposition,
   orderComposition,
   parseCompositionStep,
@@ -72,11 +73,12 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     await deps.siteComposition.typesWithData(site, { $schemaVersion: 1, brief: buildBrief(inputs) }),
   );
   const hasData = (type: SectionType) => withData.has(type);
-  const [sections, profile, saved, variants] = await Promise.all([
+  const [sections, profile, saved, variants, drawings] = await Promise.all([
     deps.relevamiento.readStep(site, 'sections').then(parseSectionsStep),
     deps.relevamiento.readStep(site, 'profile').then(parseProfileStep),
     deps.relevamiento.readStep(site, 'composition').then(parseCompositionStep),
     deps.siteComposition.variants(site),
+    deps.siteComposition.drawings(site),
   ]);
   const action = profile.fields['goal.action'];
   const base: BaseComposition = baseComposition(
@@ -91,6 +93,7 @@ async function load(site: string, request: ComposeRequest, deps: ComposeDeps) {
     reset,
     missing: base.missing,
     variants,
+    drawing: drawingFor(profile.fields['business.category']?.value, drawings),
     hasData,
     hasContent: (name: string) => withContent.includes(name),
   };
@@ -106,7 +109,7 @@ function parseProposal(text: string): unknown {
 
 export async function compose(request: ComposeRequest, deps: ComposeDeps): Promise<ComposeResult> {
   const site = await resolveSite(request.siteDir, deps, 'compose');
-  const { step, reset, missing, variants, hasData, hasContent } = await load(site, request, deps);
+  const { step, reset, missing, variants, drawing, hasData, hasContent } = await load(site, request, deps);
   const by = `Harvi, specmate compose ${request.action}, ${deps.now().toISOString().slice(0, 10)}`;
   let next: CompositionStep = step;
   let written: string | undefined;
@@ -137,7 +140,7 @@ export async function compose(request: ComposeRequest, deps: ComposeDeps): Promi
   }
   // composition.json first: when it cannot be written, the step is not saved either, so confirm is all or nothing.
   if (request.action === 'confirm') {
-    await deps.siteComposition.write(site, compositionFile(effectiveComposition(next)));
+    await deps.siteComposition.write(site, compositionFile(effectiveComposition(next), drawing));
     written = deps.siteComposition.file(site);
   }
   const saved = request.action !== 'show';

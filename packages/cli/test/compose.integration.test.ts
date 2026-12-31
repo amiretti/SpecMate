@@ -122,6 +122,18 @@ describe('the agent proposes, Harvi confirms (FR-001 option C, FR-010, AC-1, AC-
   const change = (variant: string, type = 'hours') =>
     JSON.stringify({ changes: [{ type, variant, reason: 'horario largo: una franja se lee de un vistazo' }] });
 
+  it('confirm names the drawing of the confirmed trade when the site has it (US-27)', async () => {
+    await setup();
+    const drawings = path.join(fx.site, 'src', 'assets', 'drawings');
+    await mkdir(drawings, { recursive: true });
+    await writeFile(path.join(drawings, 'ferreteria.svg'), '<svg/>');
+    expect(compose(['confirm', 'all']).status).toBe(0);
+    expect(await compositionJson()).not.toHaveProperty('drawing');
+    await writeFile(path.join(drawings, 'restaurante.svg'), '<svg/>');
+    expect(compose(['confirm', 'all']).status).toBe(0);
+    expect((await compositionJson()).drawing).toBe('restaurante');
+  });
+
   it('a valid proposal stays found; confirm writes composition.json with the base and the change', async () => {
     await setup();
     const proposed = compose(['propose'], change('Franja'));
