@@ -119,7 +119,8 @@ export interface Site {
   /** The confirmed content of each a-medida section, by its component name (US-25 FR-008, brief.custom). */
   custom: Record<string, CustomContent>;
   logo?: Logo;
-  image: { alt: string };
+  /** The photo of the hero, also the Open Graph image; without a confirmed one the site has none (US-25 T015). */
+  image?: Photo;
   /** Third-party origins a page may request (ADR-0030), each with its reason; checked by `check:origins`. */
   allowedOrigins: AllowedOrigin[];
 }
@@ -161,7 +162,6 @@ export const TEXT_LIMITS = Object.freeze({
   country: 60,
   phoneDisplay: 30,
   logoAlt: 160,
-  imageAlt: 160,
   exampleNotice: 200,
   teamName: 80,
   teamRole: 80,
@@ -595,6 +595,18 @@ function parsePhoto(item: Rec, at: string, root: string): Photo {
   };
 }
 
+/**
+ * The photo of the hero (US-25 T015): a file of the client with its alt, and like every optional datum it is published
+ * only when confirmed. No photo of the template ever stands in for it (principle XI).
+ */
+function parseImage(raw: unknown, root: string): Photo | undefined {
+  if (raw === undefined) return undefined;
+  const at = 'brief.image';
+  const item = strict(raw, at, ['file', 'alt', ...SOURCED]);
+  const photo = parsePhoto(item, at, root);
+  return confirmed(item, at) ? photo : undefined;
+}
+
 function parseTeamMember(raw: unknown, at: string, root: string): TeamMember | undefined {
   const item = strict(raw, at, ['name', 'role', 'bio', 'photo', ...SOURCED]);
   const name = text(item, 'name', `${at}.name`, TEXT_LIMITS.teamName);
@@ -716,12 +728,6 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     (raw, i) => parseTestimonial(raw, `brief.testimonials[${i}]`) ?? [],
   );
 
-  // The alt of the hero image is published, so it is a datum like any other (US-22 FR-009, D1; #72). The alt first,
-  // so a brief without it still fails naming brief.image.alt, as before.
-  const image = strict(field(brief, 'image'), 'brief.image', ['alt', ...SOURCED]);
-  const alt = text(image, 'alt', 'brief.image.alt', TEXT_LIMITS.imageAlt);
-  required(image, 'brief.image');
-
   const site: Site = {
     url: siteUrl(field(settings, 'url'), 'brief.site.url'),
     aiCrawlers: policy,
@@ -740,7 +746,6 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     prices,
     testimonials,
     custom: parseCustom(brief),
-    image: { alt },
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
   const address = parseAddress(field(brief, 'address'));
@@ -751,6 +756,8 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
   if (maps) site.mapsUrl = maps;
   const logo = parseLogo(field(brief, 'logo'), root);
   if (logo) site.logo = logo;
+  const image = parseImage(field(brief, 'image'), root);
+  if (image) site.image = image;
   // A text of the template, outside principle XI (US-22 D2): the notice that the business is invented, written by
   // Harvi, not by the client, so it takes no provenance. It has a cap like every published text.
   const notice = optionalText(brief, 'exampleNotice', 'brief.exampleNotice', TEXT_LIMITS.exampleNotice);

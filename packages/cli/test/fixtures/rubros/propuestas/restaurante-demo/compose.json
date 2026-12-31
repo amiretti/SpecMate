@@ -1,0 +1,19 @@
+{
+  "changes": [
+    {
+      "type": "gallery",
+      "variant": "Mosaico",
+      "reason": "cuatro fotos confirmadas: el mosaico destaca la primera"
+    },
+    {
+      "type": "prices",
+      "variant": "Carta",
+      "reason": "es la carta de un restaurante: se lee como un menú"
+    },
+    {
+      "type": "testimonials",
+      "variant": "Destacado",
+      "reason": "son dos testimonios cortos: uno grande luce más que una grilla"
+    }
+  ]
+}

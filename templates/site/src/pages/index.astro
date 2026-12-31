@@ -9,7 +9,7 @@ import Base from '../layouts/Base.astro';
 import { buildSchema } from '../lib/schema.ts';
 import { pageUrl } from '../lib/site.ts';
 
-const schema = buildSchema(site, pageUrl(site, ogImage.src));
+const schema = buildSchema(site, ogImage && pageUrl(site, ogImage.src));
 ---
 
 <Base title={site.name} description={site.tagline} path="/" jsonLd={schema}>

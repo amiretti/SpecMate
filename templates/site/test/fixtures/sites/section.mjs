@@ -78,7 +78,7 @@ export default {
       }),
       datum({ text: 'Cumplieron con el plazo que nos dieron.', author: { given: 'Ana' } }),
     ],
-    image: datum({ alt: 'Ilustración de un banco de carpintero con herramientas' }),
+    image: datum({ file: 'src/assets/photos/vidriera.jpg', alt: 'Ilustración de un banco de carpintero con herramientas' }),
     allowedOrigins: [],
   },
 };

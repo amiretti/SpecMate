@@ -16,8 +16,8 @@ the `Clasica` variant of each type (US-23, US-24).
 - **Only confirmed data** (US-23 S3): render nothing, not even an empty section or heading, when
   `hasSection(<type>, site)` is false. The address and "Cómo llegar" only with `site.address` (`directionsUrl`), the
   service area with `site.areaServed` (ADR-0035). Contact hrefs only from `contactLinks` (`src/lib/contact.ts`).
-- **Data per type:** hero `name`, `tagline`, `exampleNotice`, the photo (`src/assets/vidriera.jpg`) with
-  `site.image.alt`; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
+- **Data per type:** hero `name`, `tagline`, `exampleNotice`, and the photo `image` (`{file, alt}`), shown through
+  `coverImage` only when there is one: the variant must look right without it; about `about`; services `sections` (`{id, title, body}` or `{id, title, items}`); hours `hours`
   with `hoursText`; location `address` (`addressText`), `directionsUrl`, `areaServed`; contact `contactLinks`,
   `profiles`; faq `faq` (`{question, answer}`); team `team` (`{name, role, bio?, photo?: {file, alt}}`); gallery
   `gallery` (`{file, alt, caption?}`); prices `prices` (`{concept, price, detail?}`, the price as written);
@@ -51,7 +51,7 @@ What the library does not have is written for one site, lives in its repo and is
 - **Content:** only `site.custom.<Nombre>` (`brief.custom`, confirmed): `{ title, text }` or `{ title, items }`; render
   both forms, and nothing when it is missing. A key of `brief.custom` that names no a-medida section of the composition
   breaks the build (`checkCustomContent`, run by `Base.astro`).
-- **Rules:** the same as a variant, plus `literal text`: a text written in the section fails, with file and line, wherever
+- **Rules** (the build runs them and fails naming file and line): the same as a variant, plus `literal text`: a text written in the section fails, with file and line, wherever
   it is: the markup, `{'texto'}`, a constant, an attribute people see or hear (`alt`, `title`, `aria-label`…), a prop of
   a component, or the CSS (`content`, a list marker, a custom property). So does a number shown as is (`{35}`) or held in
   a list or an object. When in doubt it fails: write a class name in its `class`, not in a constant. It does not see what

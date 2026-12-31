@@ -14,7 +14,6 @@ const PAIRS = {
   tagline: 'tagline',
   about: 'about',
   areaServed: 'areaServed',
-  imageAlt: 'imageAlt',
   credential: 'credentialValue',
   hoursLabel: 'hoursLabel',
   street: 'street',
@@ -71,7 +70,7 @@ describe('text limits of the CLI and the brief schema', () => {
   });
 
   it.each([
-    ['imageAlt', 160],
+    ['tagline', 120],
     ['areaServed', 80],
   ] as const)('data set %s takes %i characters and rejects one more', (field, max) => {
     // Prose, not a run of one letter: that would look like a secret and be rejected for another reason.

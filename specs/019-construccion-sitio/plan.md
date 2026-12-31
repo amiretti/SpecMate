@@ -90,6 +90,12 @@ de fotos repite el precedente del logo.
    de variantes y le pregunta a Harvi solo lo que falta. El `client-reader` sigue siendo de solo lectura y ahora
    también mira las fotos.
 
+9. **Foto de portada del cliente** (developer, 2026-12-30: "sí"). La plantilla mostraba en todos los sitios su foto de
+   ejemplo. Ahora `brief.image` es `{ file, alt }`, opcional, y sale de `cover` de `steps.content`, elegida por número
+   como la galería. Sin portada confirmada el sitio no lleva foto en el hero ni imagen al compartir el enlace. `imageAlt`
+   deja el paso 5: el alt va con su foto. Costo asumido: un repo de cliente creado con la plantilla anterior exige
+   `image.alt` y no arma el brief con este CLI; todavía no hay ninguno publicado.
+
 ## Estructura
 
 | Archivo | Cambio |

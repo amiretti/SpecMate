@@ -130,15 +130,15 @@ describe('the inventory as content sees it', () => {
 });
 
 describe('low resolution is a notice, by use (FR-006)', () => {
-  it('the thresholds are the widths the template publishes: 480 px for the team, 1600 px for the gallery', () => {
-    expect(PHOTO_MIN_WIDTH).toEqual({ team: 480, gallery: 1600 });
+  it('the thresholds are the widths the template publishes: 480 px for the team, 1600 px for the gallery and the cover (US-15 FR-002)', () => {
+    expect(PHOTO_MIN_WIDTH).toEqual({ team: 480, gallery: 1600, cover: 1600 });
   });
 
   it.each([
     [2000, []],
-    [1599, ['gallery']],
-    [479, ['team', 'gallery']],
-    [undefined, ['team', 'gallery']],
+    [1599, ['gallery', 'cover']],
+    [479, ['team', 'gallery', 'cover']],
+    [undefined, ['team', 'gallery', 'cover']],
   ] as const)('a photo %s px wide is low for %j', (width, uses) => {
     const photo: PhotoEntry = { file: 'f.jpg', notices: [], ...(width === undefined ? {} : { width }) };
     expect(lowResolutionFor(photo)).toEqual(uses);
@@ -914,6 +914,64 @@ describe('the brief takes only what Harvi confirmed, with its provenance (AC-7, 
       step({ sections: [confirmed({ title: `Título ${'a'.repeat(24)} ${'b'.repeat(20)}`, text: 'x' })] }),
     ).sections as { id: string }[];
     expect(heading?.id).toBe(`seccion-titulo-${'a'.repeat(24)}`);
+  });
+});
+
+describe('the cover: the photo of the hero, from the client (T015, AC-10)', () => {
+  const cover = (file = 'fotos/ana.jpg', alt = 'El taller de frente') => ({ photo: number(file), alt });
+
+  it('is one photo by its number, with its alt and no caption', () => {
+    expect(propose({ cover: [cover()] }).lists.cover).toEqual([
+      {
+        value: {},
+        source: 'fotos/ana.jpg',
+        photo: { file: 'fotos/ana.jpg', sha256: SHA('a'), alt: 'El taller de frente' },
+        state: 'found',
+      },
+    ]);
+    expect(() => propose({ cover: [cover(), cover('fotos/mediana.webp')] })).toThrow('proposal.cover: takes one photo');
+    expect(() => propose({ cover: [{ ...cover(), caption: 'x' }] })).toThrow('proposal.cover[0].caption');
+    expect(() => propose({ cover: [{ photo: 1 }] })).toThrow('proposal.cover[0].alt');
+    expect(propose({ cover: [cover('fotos/mediana.webp')] }).notices).toEqual([
+      'cover[0].photo: fotos/mediana.webp is under 1600 px wide: low resolution',
+    ]);
+  });
+
+  it('once confirmed it is copied as cover-<sha8> and is the image of the brief, with its provenance', () => {
+    const { step: found } = mergeContent(emptyContent(), propose({ cover: [cover()] }));
+    expect(contentForBrief(found)).toEqual({});
+    const { step: saved, copies } = confirmContent(found, { destination: 'cover' }, BY);
+    const name = `cover-${SHA('a').slice(0, 8)}.jpg`;
+    expect(copies).toEqual([{ at: 'cover1', file: 'fotos/ana.jpg', sha256: SHA('a'), name }]);
+    expect(parseContentStep(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+    expect(contentForBrief(saved)).toEqual({
+      image: {
+        file: `src/assets/photos/${name}`,
+        alt: 'El taller de frente',
+        source: 'fotos/ana.jpg',
+        confirmedBy: BY,
+      },
+    });
+  });
+
+  it('a confirmed one is never replaced by a proposal: it is removed first', () => {
+    const { step: found } = mergeContent(emptyContent(), propose({ cover: [cover()] }));
+    const { step: saved } = confirmContent(found, { destination: 'all' }, BY);
+    const { step: next, notices } = mergeContent(saved, propose({ cover: [cover('fotos/mediana.webp')] }));
+    expect(next.cover).toEqual(saved.cover);
+    expect(notices).toEqual(['cover: confirmed; remove it first to propose another']);
+    expect(removeContent(saved, parseTarget('cover1', saved, true))).toMatchObject({
+      step: { cover: [] },
+      orphan: `cover-${SHA('a').slice(0, 8)}.jpg`,
+    });
+  });
+
+  it('a saved step with two covers is not valid; one from before has none', () => {
+    const { step: found } = mergeContent(emptyContent(), propose({ cover: [cover()] }));
+    expect(() => parseContentStep({ ...found, cover: [...found.cover, ...found.cover] })).toThrow(
+      'steps.content.cover: takes one photo',
+    );
+    expect(parseContentStep({ version: 1 }).cover).toEqual([]);
   });
 });
 

@@ -1,0 +1,94 @@
+{
+  "fields": {
+    "business.category": {
+      "value": "taller-mecanico",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Boxes del Sur es un taller mecánico de autos y utilitarios."
+    },
+    "business.differentiator": {
+      "value": "Mandamos el presupuesto por escrito y no cobramos nada que no esté ahí.",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "mandamos el presupuesto por escrito y no cobramos nada que no esté ahí"
+    },
+    "business.audience": {
+      "value": "Particulares y flotas chicas de reparto.",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Trabajamos con particulares y con flotas chicas de reparto."
+    }
+  },
+  "samples": {
+    "close": "Contanos qué le pasa a tu auto y te pasamos el presupuesto.",
+    "professional": "Presupuesto por escrito y seis meses de garantía en cada reparación.",
+    "energetic": "¡Tu auto listo, sin sorpresas! Pedí tu presupuesto."
+  },
+  "business": {
+    "name": {
+      "value": "Boxes del Sur",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Boxes del Sur es un taller mecánico de autos y utilitarios."
+    },
+    "about": {
+      "value": "Llevamos 14 años en Parque Ficticio y todas las reparaciones tienen seis meses de garantía.",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Llevamos 14 años en Parque Ficticio y todas las reparaciones tienen seis meses de garantía."
+    },
+    "phone": {
+      "value": {
+        "display": "+54 11 5555-0202",
+        "e164": "+541155550202"
+      },
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Teléfono: +54 11 5555-0202."
+    },
+    "email": {
+      "value": "turnos@boxesdelsur.example",
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Correo: turnos@boxesdelsur.example"
+    },
+    "address": {
+      "value": {
+        "street": "Bulones 455",
+        "locality": "Parque Ficticio",
+        "region": "Buenos Aires",
+        "country": "Argentina"
+      },
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Dirección: Bulones 455, Parque Ficticio, Buenos Aires."
+    },
+    "hours": {
+      "value": [
+        {
+          "label": "Lunes a viernes",
+          "days": [
+            "lun",
+            "mar",
+            "mié",
+            "jue",
+            "vie"
+          ],
+          "opens": "08:00",
+          "closes": "18:00"
+        },
+        {
+          "label": "Sábados",
+          "days": [
+            "sáb"
+          ],
+          "opens": "08:00",
+          "closes": "13:00"
+        }
+      ],
+      "kind": "found",
+      "source": "textos/info.txt",
+      "quote": "Lunes a viernes de 8:00 a 18:00. Sábados de 8:00 a 13:00."
+    }
+  }
+}

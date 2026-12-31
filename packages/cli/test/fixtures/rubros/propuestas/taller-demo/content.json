@@ -1,0 +1,83 @@
+{
+  "sections": [
+    {
+      "value": {
+        "title": "Qué reparamos",
+        "items": [
+          "Frenos",
+          "Tren delantero",
+          "Embrague",
+          "Cambio de aceite",
+          "Diagnóstico por computadora"
+        ]
+      },
+      "source": "textos/info.txt",
+      "quote": "Hacemos frenos, tren delantero, embrague, cambio de aceite y diagnóstico por computadora."
+    }
+  ],
+  "team": [
+    {
+      "value": {
+        "name": "Carla",
+        "role": "Jefa de taller y mecánica",
+        "bio": "Mecánica desde hace 20 años."
+      },
+      "source": "textos/equipo.txt",
+      "quote": "Carla Ríos es la jefa de taller y mecánica desde hace 20 años.",
+      "photo": 2,
+      "alt": "Carla con mameluco azul en el taller"
+    },
+    {
+      "value": {
+        "name": "Diego",
+        "role": "Electricista",
+        "bio": "Se ocupa del diagnóstico por computadora."
+      },
+      "source": "textos/equipo.txt",
+      "quote": "Diego Luna es el electricista: se ocupa del diagnóstico por computadora.",
+      "photo": 1,
+      "alt": "Diego con mameluco naranja en el taller"
+    }
+  ],
+  "prices": [
+    {
+      "value": {
+        "concept": "Diagnóstico por computadora",
+        "price": "$ 25.000",
+        "detail": "Se descuenta si hacés la reparación"
+      },
+      "source": "textos/precios.txt",
+      "quote": "Diagnóstico por computadora: $ 25.000. Se descuenta si hacés la reparación."
+    },
+    {
+      "value": {
+        "concept": "Cambio de aceite y filtro",
+        "price": "desde $ 48.000"
+      },
+      "source": "textos/precios.txt",
+      "quote": "Cambio de aceite y filtro: desde $ 48.000."
+    },
+    {
+      "value": {
+        "concept": "Pastillas de freno delanteras",
+        "price": "desde $ 62.000"
+      },
+      "source": "textos/precios.txt",
+      "quote": "Pastillas de freno delanteras: desde $ 62.000."
+    }
+  ],
+  "testimonials": [
+    {
+      "value": {
+        "text": "Me pasaron el presupuesto por escrito y pagué exactamente eso.",
+        "author": {
+          "given": "Pedro",
+          "family": "Sosa"
+        },
+        "context": "Dueño de una flota de reparto"
+      },
+      "source": "textos/opiniones.txt",
+      "quote": "Me pasaron el presupuesto por escrito y pagué exactamente eso."
+    }
+  ]
+}

@@ -280,7 +280,7 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
 ## Fase 5 · US4 (P2): tres rubros construidos con la biblioteca
 
-- [ ] T011 [US4] Tres rubros inventados de punta a punta.
+- [x] T011 [US4] Tres rubros inventados de punta a punta.
   - **Rubros:** `restaurante` (`book`), `taller-mecanico` (`quote`) y `ferreteria` (`visit`), con acciones distintas
     (plan, decisión 7).
   - **Fixtures:** una carpeta de cliente inventada por rubro, con textos y fotos chicas, y las propuestas fijas del
@@ -292,7 +292,26 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
 
   Rutas: `packages/cli/test/fixtures/rubros/`, `packages/cli/test/e2e/rubros.e2e.test.ts` · cierra: AC-10 (FR-011,
   SC-001, SC-002) · nivel: estándar · est: 150k · 3 h · verifica: `npm run test:e2e -w @specmate/cli`
-- [ ] T012 [US4] Skill `construccion` (`/construccion <slug>`).
+  · **hecha** (2026-12-30): `rubros` 5/5 (338 s) y `new` 1/1 (871 s), en dos corridas. Desvíos:
+  - Cada sitio corre `npm run check:<control>`: `npm run controls` mide los ejemplos de la plantilla, no el sitio.
+  - Al mirar los sitios a 360 px, el botón de WhatsApp desbordaba y los teléfonos y precios se cortaban: corregido, con
+    `narrow-screen.test.mjs` sobre todas las variantes.
+  - Los tres mostraban la foto de portada de la plantilla: T015.
+- [x] T015 [US4] Foto de portada del cliente (plan, decisión 9; pedida por el developer el 2026-12-30). `cover` en
+  `content`, `brief.image` con archivo y opcional en la plantilla, y las 3 variantes de `hero` con y sin foto. Toca el
+  esquema del brief (zona crítica): lleva revisión `security` propia. Rutas: `packages/cli/src/domain/{content,brief,
+  business-data}.ts`, `templates/site/src/lib/{site,photos}.ts`, `templates/site/src/sections/hero/` · cierra: AC-10
+  (FR-006, FR-007) · nivel: máximo (revisión) · verifica: `test/brief-image.test.mjs`, `test/content.test.ts`,
+  `test/brief.integration.test.ts` y el e2e de T011
+  · **hecha** (2026-12-30, `5b21746` y `24a2c4d`). `security` (máximo) sobre `3e648cb..5b21746`: **Veredicto: aprobado**,
+  sin Críticos, Altos ni Medios, y 6 Bajos.
+  - **Corregidos:** ningún test fijaba los metadatos ni el peso de la portada; el aviso "No cover" no salía con una
+    portada propuesta y sin confirmar.
+  - **Abiertos:** la foto de ejemplo entra si alguien edita el brief a mano (`brief --check` lo detecta: exigirlo en
+    `verify`, E5). Anteriores a este cambio: una foto retirada que Windows no deja borrar se publica hasta volver a armar
+    el brief; no se exige `source` igual al archivo de la foto; la copia en el repo del sitio conserva el EXIF y el GPS
+    del original (no llega a `dist/`).
+- [x] T012 [US4] Skill `construccion` (`/construccion <slug>`).
   - **Flujo:** lanza el `client-reader` para el contenido, propone el ajuste de variantes con motivo y le pregunta a
     Harvi solo lo que falta.
   - **`client-reader`:** también mira las fotos y sigue siendo de solo lectura (Read, Grep, Glob).
@@ -303,10 +322,32 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   Rutas: `.agents/skills/construccion/SKILL.md`, `.agents/roles/client-reader.md` · cierra: AC-11 (el flujo que se
   recorre; FR-001 opción C, FR-010) · nivel: estándar · est: 50k · 1 h · verifica:
   `node tools/project.mjs claude --check`
-- [ ] T013 [US4] AC-11 manual, según `quickstart.md` §4: Harvi abre los tres sitios a 360 y 1280 px y anota el
+  · **hecha** (2026-12-30). El `client-reader` recibe uno de dos pedidos, el negocio o el contenido, y elige las fotos por
+  número, portada incluida. El flujo con un modelo real se prueba en T013.
+- [x] T013 [US4] AC-11 manual, según `quickstart.md` §4: Harvi abre los tres sitios a 360 y 1280 px y anota el
   consumo de tokens de la sesión por sitio (tope de 450k; un ajuste, como mucho 60k). Ruta: developer · cierra: AC-11
   (SC-003) · nivel: — · est: 30 min de Harvi · verifica: manual. Tres sitios que se ven distintos, con el conteo pegado
   en el registro
+  · **hecho** (2026-12-30). Los tres clientes, ya relevados, están en `%TEMP%\specmate-t013` (`iniciar.ps1` abre Claude
+  Code con `specmate` en el PATH; es una carpeta temporal).
+  - `restaurante-demo`: **hecho** por `/construccion`, con los 8 controles en verde a la primera. Sin conteo de tokens de
+    la sesión (venía cargada); el `client-reader` usó 53k. El developer lo aprobó **en lo funcional**; lo estético va en US-27 (#125).
+  - Corregido a partir de esa prueba (`a1e45a4`): las skills no recibían el slug (`$1` es el segundo argumento),
+    descripciones de fotos vagas y una línea doble en `testimonials/Destacado`.
+  - `taller-demo`: **hecho** por `/construccion`, con los 8 controles en verde a la primera. El developer lo aprobó **en lo
+    funcional**; en lo estético "deja mucho que desear" (US-27, #125). Consumo: 158k tokens de contexto final (sesión 111k, `client-reader`
+    46k) y US$ 1,45. No cuenta la relectura de caché (~1,7 M): el tope de ADR-0040 no aclara si entra.
+  - Corregido: la skill mostraba el contenido con `--clients`, que `specmate content <slug>` rechaza.
+  - Quedan para US-27 (#125): a 360 px `contact/Banda` parte el correo, y el menú no lleva a Servicios.
+  - `ferreteria-demo`: **construido** por `/construccion` en una sesión limpia, con 7 de los 8 controles en verde. `deps` falló
+    por dos avisos altos (`js-yaml` y `ws`) que vienen de las herramientas de control de la plantilla, no del contenido.
+    Consumo según `/cost`: 156k tokens sin la lectura de caché (1,6 M) y US$ 1,41; `client-reader`, 51k.
+    El developer lo aprobó **en lo funcional**; lo estético va en US-27 (#125).
+  - Corregido: `js-yaml` y `ws` actualizados en el lockfile de `templates/site`. Llevado a los tres sitios, que se
+    volvieron a construir y pasan los 8 controles cada uno.
+  - **Se ven distintos entre sí:** confirmado por el developer (2026-12-30: "sí, son diferentes"). Portada, orden y paleta
+    cambian en los tres; `about`, `hours` y `location` usan `Clasica` en todos.
+  - **Límite:** `restaurante-demo` queda sin el conteo total de la sesión; los otros dos dieron 158k y 156k.
 
 ## Fase 6 · Cierre
 
@@ -317,3 +358,11 @@ El developer aprobó corregir la 1, la 2 y la 4 y sumarlas al PR #120:
   - un veredicto por cada AC del 1 al 10, y AC-11 con la salida de T013 o reportado como pendiente.
 
   Ruta: `qa` · cierra: AC-1 a AC-10 · nivel: estándar · est: 80k · 1 h · verifica: `Veredicto: aprobado` en el reporte
+  · **corrida, sin el veredicto final** (2026-12-30). `qa` pidió cambios; los tres bloqueantes están corregidos y falta su recontrol:
+  - **AC-9:** una sección a medida que rompe una regla de estilo no rompía el build. Ahora `sections-plugin.mjs` lo frena
+    nombrando archivo y línea (rojo 2, verde 80/80 en `sections-*`), y la skill corre además `verify:section`.
+  - **Cobertura:** nadie medía `brief.ts`. Umbral del 100 % y `brief.test.ts` (8 tests); sale una rama imposible.
+  - **Lo que su guardia no le deja correr**, corrido por el lead: cobertura, exit 0; e2e, 6/6 en 698 s.
+  - **Suite completa:** herramientas 152; CLI 1029 y 2 skip; plantilla 1152 y 2 skip. `brief.test.ts` entró después: CLI
+    1037 y 2 skip.
+  - **Aviso abierto (AC-5):** `{given: "Marta Gómez"}` se acepta con un aviso, por diseño (#114); la spec dice que se rechaza.

@@ -1,5 +1,6 @@
 // The content of the site (US-25 FR-004 to FR-007, ADR-0041, ADR-0032 point 3; data-model.md `steps.content`): the
-// free sections, the team, the prices, the testimonials, the gallery and the a-medida sections. An agent proposes them
+// cover (the photo of the hero), the free sections, the team, the prices, the testimonials, the gallery and the a-medida
+// sections. An agent proposes them
 // from the client's material; this module validates the proposal whole, and nothing in it is confirmed until Harvi
 // says so. Unlike `profile`, a quote that is not in its file rejects the item: content is published, so what cannot be
 // traced to the client's own words is not kept, not even as inferred. Photos are chosen by the number of the inventory
@@ -16,11 +17,15 @@ export class InvalidContentProposalError extends SpecmateError {}
 export class InvalidContentStepError extends SpecmateError {}
 export class InvalidContentTargetError extends SpecmateError {}
 
-export const CONTENT_LISTS = ['sections', 'team', 'prices', 'testimonials', 'gallery'] as const;
+export const CONTENT_LISTS = ['cover', 'sections', 'team', 'prices', 'testimonials', 'gallery'] as const;
 export type ContentList = (typeof CONTENT_LISTS)[number];
 export const DESTINATIONS = [...CONTENT_LISTS, 'custom'] as const;
 export type Destination = (typeof DESTINATIONS)[number];
-export type PhotoUse = 'team' | 'gallery';
+export type PhotoUse = 'team' | 'gallery' | 'cover';
+/** The lists whose items are a photo with its alt, without a text nor a quote. */
+type PhotoList = Extract<ContentList, PhotoUse> extends infer L ? Exclude<L, 'team'> : never;
+type TextList = Exclude<ContentList, PhotoList>;
+const isPhotoList = (list: Destination): list is PhotoList => list === 'gallery' || list === 'cover';
 
 /**
  * Caps of every text, in code points; each one is the TEXT_LIMITS of the brief text it becomes (graphemes), or less, so
@@ -62,9 +67,14 @@ export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Narrower than this, a photo is shown smaller than its use was designed for: the template publishes the team at 480 px
- * and the gallery at 1600 px at most, never enlarged (src/lib/photos.ts). Only a notice: Harvi decides.
+ * and the gallery at 1600 px at most, never enlarged (src/lib/photos.ts); 1600 px is also what the inventory asks of a
+ * cover (US-15 FR-002). Only a notice: Harvi decides.
  */
-export const PHOTO_MIN_WIDTH: Readonly<Record<PhotoUse, number>> = Object.freeze({ team: 480, gallery: 1600 });
+export const PHOTO_MIN_WIDTH: Readonly<Record<PhotoUse, number>> = Object.freeze({
+  team: 480,
+  gallery: 1600,
+  cover: 1600,
+});
 
 /** Where a confirmed photo is copied inside the site: the template publishes photos only from here. */
 export const PHOTOS_DIR = 'src/assets/photos';
@@ -100,7 +110,7 @@ export interface ContentPhoto {
   copiedTo?: string;
 }
 
-/** One proposed or confirmed item. `value` has the shape of the brief (data-model.md); gallery items have no quote. */
+/** One proposed or confirmed item. `value` has the shape of the brief (data-model.md); photo items have no quote. */
 export interface ContentItem {
   value: Record<string, unknown>;
   source: string;
@@ -112,6 +122,8 @@ export interface ContentItem {
 
 export interface ContentStep {
   version: 1;
+  /** The photo of the hero, at most one; without it the site has none (T015). */
+  cover: ContentItem[];
   sections: ContentItem[];
   team: ContentItem[];
   prices: ContentItem[];
@@ -122,6 +134,7 @@ export interface ContentStep {
 
 export const emptyContent = (): ContentStep => ({
   version: 1,
+  cover: [],
   sections: [],
   team: [],
   prices: [],
@@ -187,7 +200,7 @@ function freeText(raw: unknown, at: string, fail: Fail): Rec {
   return { title, items: items.map((entry, i) => prose(entry, `${at}.items[${i}]`, M.sectionItem, fail)) };
 }
 
-const VALUES: Readonly<Record<Exclude<ContentList, 'gallery'>, (raw: unknown, at: string, fail: Fail) => Rec>> = {
+const VALUES: Readonly<Record<TextList, (raw: unknown, at: string, fail: Fail) => Rec>> = {
   sections: freeText,
   team(raw, at, fail) {
     const item = record(raw, at, fail, ['name', 'role', 'bio']);
@@ -220,8 +233,16 @@ const VALUES: Readonly<Record<Exclude<ContentList, 'gallery'>, (raw: unknown, at
   },
 };
 
-const galleryValue = (item: Rec, at: string, fail: Fail): Rec =>
-  withOptional({}, { caption: text(item, 'caption', at, M.galleryCaption, fail, true) });
+/** What a photo item publishes besides the photo: the caption, only in the gallery. */
+const photoValue = (list: PhotoList, item: Rec, at: string, fail: Fail): Rec =>
+  list === 'cover' ? {} : withOptional({}, { caption: text(item, 'caption', at, M.galleryCaption, fail, true) });
+
+/** The items of a list; the cover is one photo. */
+function items(raw: unknown, list: ContentList, fail: Fail): unknown[] {
+  if (!Array.isArray(raw)) fail(list, 'must be a list');
+  if (list === 'cover' && (raw as unknown[]).length > 1) fail(list, 'takes one photo');
+  return raw as unknown[];
+}
 
 // ---- the inventory, as content sees it ----
 
@@ -255,7 +276,7 @@ export function inventoryPhotos(inventory: unknown): PhotoEntry[] {
 
 /** The uses a photo is too narrow for; an unknown width is too narrow for both. */
 export const lowResolutionFor = (photo: PhotoEntry): PhotoUse[] =>
-  (['team', 'gallery'] as const).filter((use) => (photo.width ?? 0) < PHOTO_MIN_WIDTH[use]);
+  (['team', 'gallery', 'cover'] as const).filter((use) => (photo.width ?? 0) < PHOTO_MIN_WIDTH[use]);
 
 // ---- the proposal (contracts/cli.md) ----
 
@@ -282,6 +303,7 @@ const ITEM_KEYS: Readonly<Record<ContentList, readonly string[]>> = {
   prices: ['value', 'source', 'quote'],
   testimonials: ['value', 'source', 'quote'],
   gallery: ['photo', 'alt', 'caption'],
+  cover: ['photo', 'alt'],
 };
 
 /**
@@ -319,7 +341,7 @@ export function parseContentProposal(
   };
 
   /** A text item: its value, then where it comes from and the quote that backs it. */
-  const textItem = (raw: unknown, at: string, destination: Exclude<ContentList, 'gallery'>): ContentItem => {
+  const textItem = (raw: unknown, at: string, destination: TextList): ContentItem => {
     const item = record(raw, at, fail, ITEM_KEYS[destination]);
     const value = VALUES[destination](item.value, `${at}.value`, fail);
     const source = label(item, 'source', at, fail) as string;
@@ -355,13 +377,12 @@ export function parseContentProposal(
   for (const destination of CONTENT_LISTS) {
     const raw = proposal[destination];
     if (raw === undefined) continue;
-    if (!Array.isArray(raw)) fail(destination, 'must be a list');
-    lists[destination] = (raw as unknown[]).map((entry, i) => {
+    lists[destination] = items(raw, destination, fail).map((entry, i) => {
       const at = `${destination}[${i}]`;
-      if (destination !== 'gallery') return textItem(entry, at, destination);
-      const item = record(entry, at, fail, ITEM_KEYS.gallery);
-      const photo = pickPhoto(item, at, 'gallery');
-      return { value: galleryValue(item, at, fail), source: photo.file, photo, state: 'found' };
+      if (!isPhotoList(destination)) return textItem(entry, at, destination);
+      const item = record(entry, at, fail, ITEM_KEYS[destination]);
+      const photo = pickPhoto(item, at, destination);
+      return { value: photoValue(destination, item, at, fail), source: photo.file, photo, state: 'found' };
     });
   }
   let custom: Record<string, ContentItem> | undefined;
@@ -423,29 +444,34 @@ export function parseContentStep(saved: unknown): ContentStep {
   const step = record(saved, '', fail, ['version', ...DESTINATIONS]);
   if (step.version !== 1) fail('version', 'must be 1');
   const item = (raw: unknown, at: string, destination: ContentList): ContentItem => {
-    const isGallery = destination === 'gallery';
-    const keys = ['value', 'source', 'state', 'confirmedBy', ...(isGallery ? [] : ['quote'])];
-    if (destination === 'team' || isGallery) keys.push('photo');
+    const isPhoto = isPhotoList(destination);
+    const keys = ['value', 'source', 'state', 'confirmedBy', ...(isPhoto ? [] : ['quote'])];
+    if (destination === 'team' || isPhoto) keys.push('photo');
     const given = record(raw, at, fail, keys);
-    const value = isGallery
-      ? galleryValue(record(given.value, `${at}.value`, fail, ['caption']), `${at}.value`, fail)
+    const value = isPhoto
+      ? photoValue(
+          destination,
+          record(given.value, `${at}.value`, fail, destination === 'cover' ? [] : ['caption']),
+          `${at}.value`,
+          fail,
+        )
       : VALUES[destination](given.value, `${at}.value`, fail);
     const source = label(given, 'source', at, fail) as string;
-    const quote = isGallery ? undefined : text(given, 'quote', at, MAX_QUOTE, fail);
+    const quote = isPhoto ? undefined : text(given, 'quote', at, MAX_QUOTE, fail);
     if (given.state !== 'found' && given.state !== 'confirmed') fail(`${at}.state`, 'must be found or confirmed');
     const state = given.state as ContentItem['state'];
     const confirmedBy = label(given, 'confirmedBy', at, fail, true);
     if ((state === 'confirmed') !== (confirmedBy !== undefined))
       fail(`${at}.confirmedBy`, state === 'confirmed' ? 'is required once confirmed' : 'only goes with confirmed');
     let photo: ContentPhoto | undefined;
-    if (given.photo !== undefined || isGallery) {
+    if (given.photo !== undefined || isPhoto) {
       const p = record(given.photo, `${at}.photo`, fail, ['file', 'sha256', 'alt', 'copiedTo']);
       const file = label(p, 'file', `${at}.photo`, fail) as string;
       if (typeof p.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(p.sha256))
         fail(`${at}.photo.sha256`, 'must be a SHA-256 in hex');
       const sha256 = p.sha256 as string;
       const alt = text(p, 'alt', `${at}.photo`, M.photoAlt, fail) as string;
-      const expected = photoCopy(isGallery ? 'gallery' : 'team', file, sha256).copiedTo;
+      const expected = photoCopy(isPhoto ? destination : 'team', file, sha256).copiedTo;
       if (state === 'confirmed' ? p.copiedTo !== expected : p.copiedTo !== undefined)
         fail(`${at}.photo.copiedTo`, state === 'confirmed' ? `must be ${expected}` : 'only goes with confirmed');
       photo = { file, sha256, alt, ...(state === 'confirmed' ? { copiedTo: expected } : {}) };
@@ -461,9 +487,9 @@ export function parseContentStep(saved: unknown): ContentStep {
   };
   const result = emptyContent();
   for (const destination of CONTENT_LISTS) {
-    const raw = step[destination] ?? [];
-    if (!Array.isArray(raw)) fail(destination, 'must be a list');
-    result[destination] = (raw as unknown[]).map((entry, i) => item(entry, `${destination}[${i}]`, destination));
+    result[destination] = items(step[destination] ?? [], destination, fail).map((entry, i) =>
+      item(entry, `${destination}[${i}]`, destination),
+    );
   }
   const custom = record(step.custom ?? {}, 'custom', fail);
   for (const name of Object.keys(custom)) {
@@ -509,6 +535,10 @@ export function mergeContent(saved: ContentStep, proposal: ContentProposal): { s
     const proposed = proposal.lists[destination];
     if (proposed === undefined) continue;
     const kept = saved[destination].filter((item) => item.state === 'confirmed');
+    if (destination === 'cover' && kept.length > 0 && proposed.length > 0) {
+      notices.push('cover: confirmed; remove it first to propose another');
+      continue;
+    }
     const known = new Set(kept.map(sameness));
     const fresh = proposed.filter((item, i) => {
       if (!known.has(sameness(item))) return true;
@@ -596,7 +626,7 @@ export function confirmContent(
       if (item.state === 'confirmed' || (target.index !== undefined && target.index !== i)) return item;
       const photo = item.photo && {
         ...item.photo,
-        ...photoCopy(destination === 'gallery' ? 'gallery' : 'team', item.photo.file, item.photo.sha256),
+        ...photoCopy(isPhotoList(destination) ? destination : 'team', item.photo.file, item.photo.sha256),
       };
       if (photo)
         copies.push({
@@ -716,6 +746,11 @@ export function contentForBrief(step: ContentStep): Rec {
     }),
   };
   const brief: Rec = {};
+  const [cover] = confirmed(step.cover);
+  if (cover) {
+    const photo = cover.photo as ContentPhoto;
+    brief.image = { file: photo.copiedTo, alt: photo.alt, ...provenance(cover) };
+  }
   for (const [key, items] of Object.entries(lists)) if (items.length > 0) brief[key] = items;
   const custom = Object.entries(step.custom).filter(([, item]) => item.state === 'confirmed');
   if (custom.length > 0)

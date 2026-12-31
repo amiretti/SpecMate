@@ -7,15 +7,16 @@ export interface HeadInput {
   path: string;
   title: string;
   description: string;
-  /** Built Open Graph image: its root-relative src and its alternative text. */
-  image: { src: string; alt: string };
+  /** Built Open Graph image: its root-relative src and its alternative text; undefined when the site has none. */
+  image: { src: string; alt: string } | undefined;
 }
 
 export interface Head {
   title: string;
   description: string;
   canonical: string;
-  og: Record<'og:title' | 'og:description' | 'og:type' | 'og:url' | 'og:image' | 'og:image:alt', string>;
+  og: Record<'og:title' | 'og:description' | 'og:type' | 'og:url', string> &
+    Partial<Record<'og:image' | 'og:image:alt', string>>;
 }
 
 export function buildHead(site: Pick<Site, 'url'>, page: HeadInput): Head {
@@ -29,8 +30,7 @@ export function buildHead(site: Pick<Site, 'url'>, page: HeadInput): Head {
       'og:description': page.description,
       'og:type': 'website',
       'og:url': canonical,
-      'og:image': pageUrl(site, page.image.src),
-      'og:image:alt': page.image.alt,
+      ...(page.image && { 'og:image': pageUrl(site, page.image.src), 'og:image:alt': page.image.alt }),
     },
   };
 }

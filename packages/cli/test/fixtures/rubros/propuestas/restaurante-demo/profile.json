@@ -1,0 +1,81 @@
+{
+  "fields": {
+    "business.category": {
+      "value": "restaurante",
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Fuego Lento es un restaurante de barrio con cocina a leña."
+    },
+    "business.differentiator": {
+      "value": "Cocinamos a leña y con verdura de productores de la zona.",
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Cocinamos a leña y con verdura de productores de la zona."
+    },
+    "business.audience": {
+      "value": "Las familias del barrio y los que quieren cenar sin apuro.",
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Nos eligen las familias del barrio y los que quieren cenar sin apuro."
+    }
+  },
+  "samples": {
+    "close": "Vení a cenar sin apuro: cocinamos a leña, como en casa.",
+    "professional": "Cocina a leña con verdura de productores de la zona.",
+    "energetic": "¡Leña, fuego y mesa servida! Reservá tu lugar."
+  },
+  "business": {
+    "name": {
+      "value": "Fuego Lento",
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Fuego Lento es un restaurante de barrio con cocina a leña."
+    },
+    "about": {
+      "value": "Abrimos en 2011 en la esquina de Aromos y Tilo. Cocinamos a leña y con verdura de productores de la zona. La carta es corta y cambia con cada estación.",
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Abrimos en 2011 en la esquina de Aromos y Tilo. Cocinamos a leña y con verdura de productores de la zona. La carta es corta y cambia con cada estación."
+    },
+    "whatsapp": {
+      "value": {
+        "display": "+54 11 5555-0101",
+        "e164": "+541155550101"
+      },
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Las reservas son por WhatsApp: +54 11 5555-0101."
+    },
+    "address": {
+      "value": {
+        "street": "Aromos 1234",
+        "locality": "Villa Inventada",
+        "region": "Buenos Aires",
+        "country": "Argentina"
+      },
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Dirección: Aromos 1234, Villa Inventada, Buenos Aires."
+    },
+    "hours": {
+      "value": [
+        {
+          "label": "Martes a domingo",
+          "days": [
+            "mar",
+            "mié",
+            "jue",
+            "vie",
+            "sáb",
+            "dom"
+          ],
+          "opens": "19:30",
+          "closes": "23:45"
+        }
+      ],
+      "kind": "found",
+      "source": "textos/sobre-nosotros.txt",
+      "quote": "Martes a domingo de 19:30 a 23:45."
+    }
+  }
+}

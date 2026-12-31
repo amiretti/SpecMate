@@ -1,0 +1,29 @@
+{
+  "changes": [
+    {
+      "type": "hero",
+      "variant": "Banda",
+      "reason": "presupuesto claro: una franja fuerte con el nombre y la promesa"
+    },
+    {
+      "type": "services",
+      "variant": "Tarjetas",
+      "reason": "cinco reparaciones cortas se comparan mejor en tarjetas"
+    },
+    {
+      "type": "team",
+      "variant": "Directorio",
+      "reason": "dos personas con rol y experiencia: se leen en fila"
+    },
+    {
+      "type": "about",
+      "variant": "Columnas",
+      "reason": "texto corto que acompaña a los precios"
+    },
+    {
+      "type": "location",
+      "variant": "Lateral",
+      "reason": "la dirección es clave para dejar el auto"
+    }
+  ]
+}

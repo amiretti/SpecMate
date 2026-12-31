@@ -1,7 +1,6 @@
 ---
-// Portada Clasica (US-23 S4): the page title, the tagline and the photo side by side, migrated from index.astro.
-import { Picture } from 'astro:assets';
-import vidriera from '../../assets/vidriera.jpg';
+// Portada Clasica (US-23 S4): the page title, the tagline and the photo, if any, side by side, migrated from index.astro.
+import { coverImage } from '../../lib/photos.ts';
 import { SECTION_IDS } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
 
@@ -10,24 +9,33 @@ interface Props {
 }
 
 const { site } = Astro.props;
+const cover = site.image && (await coverImage(site.image, __SITE_ROOT__));
 ---
 
 <section aria-labelledby={SECTION_IDS.hero}>
-  <div class="container hero-grid">
+  <div class:list={['container', cover && 'hero-grid']}>
     <div>
       <h1 id={SECTION_IDS.hero}>{site.name}</h1>
       <p>{site.tagline}</p>
       {site.exampleNotice && <p class="notice">{site.exampleNotice}</p>}
     </div>
-    <Picture
-      class="hero-image"
-      src={vidriera}
-      alt={site.image.alt}
-      formats={['avif', 'webp']}
-      widths={[480, 800, 1200]}
-      sizes="(min-width: 48rem) 50vw, 100vw"
-      loading="eager"
-      fetchpriority="high"
-    />
+    {
+      cover && (
+        <picture>
+          {cover.sources.map((source) => (
+            <source type={source.type} srcset={source.srcset} sizes="(min-width: 48rem) 50vw, 100vw" />
+          ))}
+          <img
+            class="hero-image"
+            src={cover.src}
+            alt={cover.alt}
+            width={cover.width}
+            height={cover.height}
+            loading="eager"
+            fetchpriority="high"
+          />
+        </picture>
+      )
+    }
   </div>
 </section>

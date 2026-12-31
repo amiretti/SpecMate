@@ -129,7 +129,6 @@ describe('maximum length of every publishable text (AC-7)', () => {
       country: 60,
       phoneDisplay: 30,
       logoAlt: 160,
-      imageAlt: 160,
       exampleNotice: 200,
       teamName: 80,
       teamRole: 80,

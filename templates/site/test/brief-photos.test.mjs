@@ -12,7 +12,14 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import sharp from 'sharp';
-import { GALLERY_WIDTH, MAX_PHOTO_BYTES, MAX_PHOTO_MEGAPIXELS, photoVariant, TEAM_WIDTH } from '../src/lib/photos.ts';
+import {
+  GALLERY_WIDTH,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTO_MEGAPIXELS,
+  photoFiles,
+  photoVariant,
+  TEAM_WIDTH,
+} from '../src/lib/photos.ts';
 import { parseRelevamiento } from '../src/lib/site.ts';
 import people from './fixtures/sites/people.mjs';
 import { buildSite } from './lib/build.mjs';
@@ -62,6 +69,7 @@ function withPhotos({ photo = 'src/assets/photos/lucia.jpg', gallery = [] } = {}
   const d = structuredClone(people);
   d.brief.team[0].photo = { file: photo, alt };
   d.brief.gallery = gallery;
+  delete d.brief.image; // only the photos under test
   return d;
 }
 const item = (file, extra = {}) => ({ file, alt: 'Mesa de roble terminada', ...SOURCED, ...extra });
@@ -348,6 +356,38 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
       const raw = Buffer.from(file.bytes).toString('latin1');
       for (const mark of MARKS) assert.ok(!raw.includes(mark), `${file.name} carries ${mark}`);
     }
+  });
+
+  // US-25 T015 (security review B2): the hero photo has the same guarantees, its link preview included.
+  async function publishCover(bytes) {
+    const file = 'src/assets/photos/cover-0a1b2c3d.jpg';
+    let files;
+    await withRepo({ 'cover-0a1b2c3d.jpg': bytes }, async (_dir, repo) => {
+      files = await photoFiles({ team: [], gallery: [], image: { file, alt: 'El local' } }, repo);
+    });
+    return [...files.values()];
+  }
+
+  it('the hero photo: 3 widths in 2 formats and a JPEG, without the metadata of the client', async () => {
+    const files = await publishCover(await jpeg(2400, 1600));
+    assert.deepEqual(files.map((f) => f.type).sort(), [
+      ...Array(3).fill('image/avif'),
+      'image/jpeg',
+      ...Array(3).fill('image/webp'),
+    ]);
+    for (const file of files) {
+      assert.match(file.name, /^photo\.[0-9a-f]{8}\.(avif|webp|jpg)$/);
+      const meta = await sharp(Buffer.from(file.bytes)).metadata();
+      for (const key of ['exif', 'xmp', 'icc', 'iptc']) assert.equal(meta[key], undefined, `${file.name} has ${key}`);
+      const raw = Buffer.from(file.bytes).toString('latin1');
+      for (const mark of MARKS) assert.ok(!raw.includes(mark), `${file.name} carries ${mark}`);
+    }
+  });
+
+  it(`the hero photo: each file weighs at most ${MAX_PHOTO_BYTES} bytes, and over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming it`, async () => {
+    for (const file of await publishCover(await noisy(1600, 1067, 1.2)))
+      assert.ok(file.bytes.length <= MAX_PHOTO_BYTES, `${file.name}: ${file.bytes.length}`);
+    await assert.rejects(publishCover(headerOnlyPng(20_000, 20_000)), /cover-0a1b2c3d\.jpg" has 400 megapixels/);
   });
 });
 

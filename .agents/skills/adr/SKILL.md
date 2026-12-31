@@ -9,7 +9,7 @@ metadata:
   argument-hint: "[tema]"
 ---
 
-# ADR: $1
+# ADR: $ARGUMENTS
 
 Una ADR registra **qué se decide, qué se descarta y qué cuesta**. No es documentación:
 es la razón por la que alguien, dentro de un año, no deshace la decisión sin saberlo.

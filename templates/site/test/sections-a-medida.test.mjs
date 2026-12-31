@@ -6,7 +6,7 @@
 // build. verify:section takes it with --from. Builds are real Astro builds of a throwaway copy of the template.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -401,6 +401,19 @@ describe('a build with an a-medida section (AC-8, AC-9)', { concurrency: false }
     assert.match(main, /<li[^>]*>Paraíso para sillas<\/li>/);
     assert.doesNotMatch(html.match(/<header\b[\s\S]*<\/header>/)?.[0] ?? '', /#carta/);
   });
+
+  for (const [name, finding] of [
+    ['CartaColor', 'a-medida/CartaColor.astro:25 literal color'],
+    ['CartaTexto', 'a-medida/CartaTexto.astro:19 literal text'],
+  ]) {
+    it(`marked but breaking a rule, the build fails naming the section, file and line: ${name} (AC-9)`, async () => {
+      const file = path.join('a-medida', `${name}.astro`);
+      await copyFile(path.join(fixtureSections, file), path.join(copy, 'src', 'sections', file));
+      const built = build(name, [{ key: `a-medida/${name}`, custom: true }], plain);
+      assert.notEqual(built.status, 0);
+      assert.ok(built.output.includes(finding), built.output);
+    });
+  }
 
   it('without the mark the build fails naming it (AC-9)', () => {
     const built = build('unmarked', file([{ key: 'a-medida/Carta', reason: 'r' }]));

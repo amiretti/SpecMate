@@ -17,6 +17,7 @@ const INVENTORY = {
 };
 const SAVED = {
   version: 1,
+  cover: [],
   sections: [
     { value: { title: 'Servicios', text: 'Frenos' }, source: 'a.txt', quote: 'arreglo de frenos', state: 'found' },
   ],

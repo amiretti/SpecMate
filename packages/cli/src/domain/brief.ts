@@ -2,7 +2,7 @@
 // required is confirmed, and every datum carries where it came from and who confirmed it (principle XI). What feeds the
 // options and is not published stays in the steps: the category, the action, the tone, the catalog sections and the
 // references. The brief is the whole publishable content: keys no step fills are not copied from the example brief,
-// not even the image alt, which step 5 confirms like any other published text (security review M1).
+// not even the hero image: it is the cover Harvi confirmed in steps.content, or none (US-25 T015).
 import { type Business, businessGaps, CREDENTIAL_LABELS, credentialsFor, type DataValue } from './business-data.ts';
 import { FIELD_NAMES, type Profile } from './business-profile.ts';
 import { CUSTOM_TYPE } from './composition.ts';
@@ -110,12 +110,9 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
       return field && label ? [{ label, value: field.value, ...provenance(field) }] : [];
     });
   if (credentials.length > 0) brief.credentials = credentials;
-  const logo = inputs.logo ? logoForBrief(inputs.logo) : undefined;
+  const logo = logoForBrief(inputs.logo);
   if (logo) brief.logo = logo;
-  // The alt is published, so it carries its provenance like any other datum (US-22 FR-009).
-  const alt = confirmed('imageAlt') as DataValue;
-  brief.image = { alt: alt.value, ...provenance(alt) };
   brief.allowedOrigins = [];
-  // Team, gallery, prices, testimonials, free and a-medida sections: only the confirmed ones (US-25 FR-007).
+  // The cover, team, gallery, prices, testimonials, free and a-medida sections: only the confirmed ones (US-25 FR-007).
   return { ...brief, ...contentForBrief(inputs.content) };
 }

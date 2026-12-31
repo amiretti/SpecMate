@@ -80,6 +80,7 @@
       }
     ],
     "image": {
+      "file": "src/assets/photos/vidriera.jpg",
       "alt": "Ilustración de herramientas de plomería sobre una mesa de trabajo",
       "source": "ejemplo: texto alternativo escrito para la ilustración",
       "confirmedBy": "ejemplo: cliente inventado, por formulario, 2026-01-01"

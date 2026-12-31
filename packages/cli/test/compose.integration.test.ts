@@ -42,7 +42,6 @@ const steps = (action = 'book') => ({
       whatsapp: ok({ display: '+54 351 555-0100', e164: '+543515550100' }),
       hours: ok([{ label: 'Semana', days: ['Monday', 'Tuesday'], opens: '12:00', closes: '23:00' }]),
       areaServed: ok('Centro'),
-      imageAlt: ok('Foto inventada del salón'),
     },
   },
   logo: { version: 1, resolution: 'wordmark', text: 'Cantina Inventada', confirmedBy: BY },

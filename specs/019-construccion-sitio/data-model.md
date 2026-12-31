@@ -43,9 +43,10 @@ inventario), `quote` (el fragmento del archivo que lo respalda) y `state` (`foun
 | `prices` | `{ concept, price, detail? }` | ídem, o el archivo `prices` |
 | `testimonials` | `{ text, author: { given, family? }, context? }` | ídem; nunca una plataforma |
 | `gallery` | `{ photo, alt, caption? }` | número de foto del inventario |
+| `cover` | `{ photo, alt }`, como mucho una | número de foto del inventario; en el brief es `image` (`{ file, alt }`) |
 | `custom.<Nombre>` | `{ title, text }` o `{ title, items }` | ídem a `sections` |
 
-Una foto confirmada se copia a `src/assets/photos/<team|gallery>-<sha8>.<ext>` y su `file` en el brief es esa ruta.
+Una foto confirmada se copia a `src/assets/photos/<team|gallery|cover>-<sha8>.<ext>` y su `file` en el brief es esa ruta.
 
 ## Brief (`templates/site/src/lib/site.ts`)
 

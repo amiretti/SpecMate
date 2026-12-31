@@ -56,7 +56,7 @@ async function checkLogoCopies(siteDir: string, logo: LogoStep | undefined, deps
 
 /** The same for each confirmed photo: what is published is the file Harvi confirmed (US-25 FR-006, FR-007). */
 async function checkPhotoCopies(siteDir: string, content: ContentStep, deps: BriefDeps): Promise<void> {
-  for (const { photo } of [...content.team, ...content.gallery])
+  for (const { photo } of [...content.cover, ...content.team, ...content.gallery])
     if (photo?.copiedTo && !(await isRecorded(siteDir, photo.copiedTo, photo.sha256, PHOTO_MAX_BYTES, deps)))
       throw new SpecmateError(
         `${photo.copiedTo} is not the photo recorded in steps.content (changed or missing): remove the item with specmate content, propose it and confirm it again`,

@@ -22,7 +22,7 @@ const id = SECTION_IDS.contact;
         contactLinks(site).map((link) => (
           <li>
             <a class="canal" href={link.href} rel={link.external ? 'noopener noreferrer' : undefined}>
-              {contactLabel(site, link)}
+              {contactLabel(site, link).words}<wbr />{contactLabel(site, link).value}
             </a>
           </li>
         ))

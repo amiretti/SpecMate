@@ -26,6 +26,7 @@ afterEach(async () => {
 async function briefWith(logo: unknown) {
   const example = JSON.parse(await readFile(EXAMPLE, 'utf8'));
   delete example.steps;
+  delete example.brief.image; // the photo of the example is not in this site
   example.brief.logo = logo;
   return example;
 }

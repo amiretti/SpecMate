@@ -1,0 +1,67 @@
+{
+  "cover": [
+    {
+      "photo": 2,
+      "alt": "Mostrador de madera con cajones de tornillos detrás"
+    }
+  ],
+  "sections": [
+    {
+      "value": {
+        "title": "Qué hacemos",
+        "items": [
+          "Copia de llaves en el momento",
+          "Colores de pintura a medida",
+          "Afilado de cuchillos y tijeras",
+          "Corte de cadenas y cables por metro"
+        ]
+      },
+      "source": "info.md",
+      "quote": "Copia de llaves en el momento"
+    }
+  ],
+  "prices": [
+    {
+      "value": {
+        "concept": "Copia de llave común",
+        "price": "$ 2.500"
+      },
+      "source": "lista-de-precios.txt",
+      "quote": "Copia de llave común: $ 2.500"
+    },
+    {
+      "value": {
+        "concept": "Copia de llave doble paleta",
+        "price": "$ 5.800"
+      },
+      "source": "lista-de-precios.txt",
+      "quote": "Copia de llave doble paleta: $ 5.800"
+    },
+    {
+      "value": {
+        "concept": "Afilado de cuchillo",
+        "price": "$ 3.200",
+        "detail": "Lo retirás en el día"
+      },
+      "source": "lista-de-precios.txt",
+      "quote": "Afilado de cuchillo: $ 3.200. Lo retirás en el día."
+    }
+  ],
+  "gallery": [
+    {
+      "photo": 2,
+      "alt": "Mostrador de madera con cajones de tornillos detrás",
+      "caption": "El mostrador"
+    },
+    {
+      "photo": 1,
+      "alt": "Panel con martillos y destornilladores colgados",
+      "caption": "Herramientas de mano"
+    },
+    {
+      "photo": 3,
+      "alt": "Estantes con latas de pintura de colores",
+      "caption": "Pinturas"
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 ---
-// Portada Centrada (US-23): the title, tagline and notice centred, with the photo full width below.
-import { Picture } from 'astro:assets';
-import vidriera from '../../assets/vidriera.jpg';
+// Portada Centrada (US-23): the title, tagline and notice centred, with the photo, if any, full width below.
+import { coverImage } from '../../lib/photos.ts';
 import { SECTION_IDS } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
 
@@ -10,6 +9,7 @@ interface Props {
 }
 
 const { site } = Astro.props;
+const cover = site.image && (await coverImage(site.image, __SITE_ROOT__));
 ---
 
 <section aria-labelledby={SECTION_IDS.hero}>
@@ -19,16 +19,24 @@ const { site } = Astro.props;
       <p class="centrada-tagline">{site.tagline}</p>
       {site.exampleNotice && <p class="centrada-notice">{site.exampleNotice}</p>}
     </div>
-    <Picture
-      class="centrada-image"
-      src={vidriera}
-      alt={site.image.alt}
-      formats={['avif', 'webp']}
-      widths={[480, 800, 1200]}
-      sizes="100vw"
-      loading="eager"
-      fetchpriority="high"
-    />
+    {
+      cover && (
+        <picture>
+          {cover.sources.map((source) => (
+            <source type={source.type} srcset={source.srcset} sizes="100vw" />
+          ))}
+          <img
+            class="centrada-image"
+            src={cover.src}
+            alt={cover.alt}
+            width={cover.width}
+            height={cover.height}
+            loading="eager"
+            fetchpriority="high"
+          />
+        </picture>
+      )
+    }
   </div>
 </section>
 
