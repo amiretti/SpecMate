@@ -29,7 +29,7 @@ describe('Servicios Iluminada y Galería Escena (Chromium)', { concurrency: fals
     await writeFixturePhotos('section', copy);
     const tokens = await readFile(path.join(root, 'test', 'fixtures', 'tokens', 'workshop.json'), 'utf8');
     await writeFile(path.join(copy, 'src', 'data', 'tokens.json'), tokens);
-    for (const [name, gallery] of Object.entries(SITES)) {
+    for (const [name, gallery] of Object.entries({ ...SITES, after: photos(3) })) {
       const file = structuredClone(workshop);
       file.brief.gallery = gallery;
       const data = path.join(copy, `${name}.relevamiento.json`);
@@ -39,7 +39,10 @@ describe('Servicios Iluminada y Galería Escena (Chromium)', { concurrency: fals
         data,
         out,
         site: copy,
-        composition: ['hero/Banda', 'services/Iluminada', 'about/Clasica', 'gallery/Escena', 'contact/Clasica'],
+        composition:
+          name === 'after'
+            ? ['hero/Banda', 'hours/Franja', 'gallery/Escena', 'prices/Carta', 'contact/Clasica']
+            : ['hero/Banda', 'services/Iluminada', 'about/Clasica', 'gallery/Escena', 'contact/Clasica'],
       });
       assert.equal(built.status, 0, built.output);
       servers[name] = await serve(out);
@@ -162,6 +165,20 @@ describe('Servicios Iluminada y Galería Escena (Chromium)', { concurrency: fals
     assert.deepEqual(await open('seven', { reducedMotion: 'reduce' }, grid), { photos: names(7), still: names(7) });
     assert.deepEqual(await open('two', {}, grid), { photos: names(2), still: names(2) });
   });
+
+  it('the title after a scene on the same ground keeps its space from it', () =>
+    open('after', {}, async (page) => {
+      const { grounds, space } = await page.evaluate(() => ({
+        grounds: ['#galeria', '#precios'].map(
+          (id) => document.querySelector(id).closest('[data-ground]').dataset.ground,
+        ),
+        space:
+          document.querySelector('#precios h2').getBoundingClientRect().top -
+          document.querySelector('#galeria').getBoundingClientRect().bottom,
+      }));
+      assert.deepEqual(grounds, ['base', 'base']);
+      assert.ok(space >= 40, `${space}`);
+    }));
 
   it('axe finds nothing in either', () =>
     open('seven', {}, async (page) => {

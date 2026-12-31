@@ -256,8 +256,8 @@ section {
 }
 
 /* Two sections in a row on the page's own ground: a single space parts them too, unless the first ends in
-   a map or the second starts with one, which keeps its own place above the card. */
-[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge))
+   a map or a scene, or the second starts with one, which keeps its own place above the card. */
+[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge), :has(> .scene:not(:has(> .rest))))
   + [data-ground="base"]
   > section:first-child:not(.on-map) {
   padding-block-start: 0;

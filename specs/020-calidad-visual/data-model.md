@@ -49,14 +49,14 @@ Cada variante que mueve algo declara su recurso y desde cuántos ítems luce; co
 
 | Recurso | Dónde rinde | Desde | En el celular |
 |---|---|---|---|
-| Tarjetas apiladas | Testimonios, precios | 3 | Se apilan igual, o se deslizan |
+| Tarjetas apiladas | Testimonios (en precios no: se comparan) | 2, ninguno largo | Se apilan igual |
 | Tarjetas que se deslizan (swipe) | Testimonios, equipo, galería | 3 | Con el dedo (`scroll-snap`, sin barra a la vista, y una tarjeta que asoma); flechas y puntos solo donde el navegador los da |
 | Pin and scrub | Equipo, galería | 3 | Se deslizan |
 | Foto que crece | Portada, foto destacada | 1 foto | Igual |
 | Texto que se ilumina | Nosotros, el diferencial | un párrafo | Igual |
 
-`compose` puede proponer una de estas variantes con su motivo, y rota entre las que sirven para que dos sitios del mismo rubro
-no salgan iguales. No repite un recurso ni lo pone en dos secciones seguidas. Harvi confirma, como toda variante.
+`compose` propone una de estas variantes con su motivo, según cuánto contenido confirmado hay y qué largo tiene
+(`packages/cli/src/domain/scenes.ts`): como mucho tres por página y nunca dos seguidas. Harvi confirma, como toda variante.
 
 **Invariantes:** exactamente una sección con `scale: display`; ningún par seguido con `layout`, `ground` y `scale` iguales;
 una sección a medida entra como `stack` y `regular`; el resultado depende solo de la composición.

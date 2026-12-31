@@ -83,6 +83,9 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 - [x] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
   (2026-12-31: "B sí"). Si falta la foto de alguno, vale para todos. · nivel: máximo · est: 60k · verifica: `test/team.test.mjs`
 - [x] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
+  **Construidas:** `services/Iluminada`, `gallery/Escena`, `testimonials/{Apilados,Carrusel}` y `prices/Tarjetas`. Las esquinas siguen el
+  estilo de cada marca (Harvi, 2026-12-31: "segun el estilo de cada marca"). El CLI elige la que luce el contenido (`scenes.ts`): como
+  mucho tres se mueven por página y nunca dos seguidas. `scroll` lateral solo en un carrusel que se detiene en cada ítem.
   Respuesta (2026-12-31): "me encantaron todos los efecto... el único que me hace un poco de ruido es el de precios... por lo
   general la vista de precios es un poco más estática (con efectos en hovers y quizás podemos aplicar alguno como magnification
   o blur pero no se si conviene mostrar paneles que se apilan aquí. el efecto me encanta, pero lo usaría en otra section".
@@ -96,6 +99,8 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 - [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
   `data-model.md` en `testimonials`, `team` y `gallery`; más testimonios y personas inventadas en los sitios de prueba. · cierra: AC-11, AC-12 · nivel: estándar ·
   est: 300k · verifica: las 33 pasan `verify:section`
+  **Hecho:** las 16 variantes quietas que faltaban, sin huecos con 1, 4 o 5 ítems (`test/library-fill.test.mjs`), y los dos dibujos.
+  La biblioteca tiene 39 variantes (33 al escribir la spec, más las seis escenas).
 - [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
   nivel: máximo · est: 120k · verifica: manual
 - [ ] T012 Skills `scroll-motion` y `construccion`, `src/sections/README.md`, y `qa` final. · nivel: estándar · est: 80k ·

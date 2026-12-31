@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -14 1048 1010" aria-hidden="true">
+  <g class="turns">
+    <circle cx="500" cy="500" r="486" fill="var(--color-inverse)"/>
+    <path fill="none" stroke="var(--color-surface)" stroke-width="10" stroke-linecap="round" d="M952 500L985.9 509.3M946.4 570.7L978.5 585.2M929.9 639.7L959.2 659M902.7 705.2L928.7 728.9M865.7 765.7L887.6 793.2M819.6 819.6L837 850.2M765.7 865.7L778.1 898.6M705.2 902.7L712.3 937.2M639.7 929.9L641.3 965M570.7 946.4L566.8 981.4M500 952L490.7 985.9M429.3 946.4L414.8 978.5M360.3 929.9L341 959.2M294.8 902.7L271.1 928.7M234.3 865.7L206.8 887.6M180.4 819.6L149.8 837M134.3 765.7L101.4 778.1M97.3 705.2L62.8 712.3M70.1 639.7L35 641.3M53.6 570.7L18.6 566.8M48 500L14.1 490.7M53.6 429.3L21.5 414.8M70.1 360.3L40.8 341M97.3 294.8L71.3 271.1M134.3 234.3L112.4 206.8M180.4 180.4L163 149.8M234.3 134.3L221.9 101.4M294.8 97.3L287.7 62.8M360.3 70.1L358.7 35M429.3 53.6L433.2 18.6M500 48L509.3 14.1M570.7 53.6L585.2 21.5M639.7 70.1L659 40.8M705.2 97.3L728.9 71.3M765.7 134.3L793.2 112.4M819.6 180.4L850.2 163M865.7 234.3L898.6 221.9M902.7 294.8L937.2 287.7M929.9 360.3L965 358.7M946.4 429.3L981.4 433.2"/>
+    <circle cx="500" cy="500" r="440" fill="var(--color-surface)"/>
+    <circle cx="500" cy="500" r="434" fill="none" stroke="var(--color-text)" stroke-width="12" stroke-opacity="0.16"/>
+    <circle cx="500" cy="500" r="410" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <circle cx="500" cy="500" r="386" fill="var(--color-accent)"/>
+    <circle cx="500" cy="500" r="360" fill="none" stroke="var(--color-on-accent)" stroke-width="3" stroke-opacity="0.35"/>
+    <circle cx="500" cy="500" r="318" fill="none" stroke="var(--color-on-accent)" stroke-width="3" stroke-opacity="0.35"/>
+    <path fill="var(--color-inverse)" d="M468 238H532L562 268V412L588 438H732L762 468V532L732 562H588L562 588V732L532 762H468L438 732V588L412 562H268L238 532V468L268 438H412L438 412V268z"/>
+    <path fill="var(--color-on-inverse)" fill-opacity="0.16" d="M500 278L532 470L722 500L530 532L500 722L468 530L278 500L470 468z"/>
+  </g>
+  <g class="still" transform="translate(150 300) rotate(-52)">
+    <rect x="-500" y="-62" width="1000" height="150" rx="16" fill="var(--color-secondary)"/>
+    <path fill="none" stroke="var(--color-on-secondary)" stroke-width="7" d="M-470 -62v62M-434 -62v34M-398 -62v34M-362 -62v34M-326 -62v34M-290 -62v62M-254 -62v34M-218 -62v34M-182 -62v34M-146 -62v34M-110 -62v62M-74 -62v34M-38 -62v34M-2 -62v34M34 -62v34M70 -62v62M106 -62v34M142 -62v34M178 -62v34M214 -62v34M250 -62v62M286 -62v34M322 -62v34M358 -62v34M394 -62v34M430 -62v62M466 -62v34"/>
+    <rect x="-500" y="50" width="1000" height="38" fill="var(--color-inverse)" fill-opacity="0.28"/>
+    <circle cx="452" cy="26" r="17" fill="var(--color-inverse)"/>
+  </g>
+</svg>
