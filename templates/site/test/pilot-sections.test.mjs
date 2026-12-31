@@ -109,6 +109,7 @@ describe('the sections of the garage (Chromium)', { concurrency: false }, () => 
         size: Math.max(
           ...[node, ...node.querySelectorAll('*')].map((n) => Number.parseFloat(getComputedStyle(n).fontSize)),
         ),
+        color: getComputedStyle(node).color,
         from: node.querySelector('.from') && Number.parseFloat(getComputedStyle(node.querySelector('.from')).fontSize),
       })),
     );
@@ -116,7 +117,10 @@ describe('the sections of the garage (Chromium)', { concurrency: false }, () => 
       seen.map((p) => p.text),
       brief.prices.map((p) => p.price),
     );
-    assert.ok(seen[0].size >= seen[1].size * 1.4, JSON.stringify(seen));
+    assert.ok(
+      seen.slice(1).every((p) => p.color !== seen[0].color),
+      'the first one is lit, alone',
+    );
     assert.ok(seen[1].from && seen[1].from < seen[1].size, 'the "desde" is set apart');
   });
 

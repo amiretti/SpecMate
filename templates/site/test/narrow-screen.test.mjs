@@ -66,7 +66,7 @@ describe('every section variant on a phone (Chromium)', { concurrency: false }, 
         const seen = [];
         const cut = [];
         const pieces = texts.map((text) => [text, text]);
-        for (const from of document.querySelectorAll('main .price > .from')) {
+        for (const from of document.querySelectorAll('main .price .from')) {
           const text = plain(from.parentElement.textContent).trim();
           if (!texts.includes(text)) continue;
           seen.push(text);

@@ -19,7 +19,7 @@ const scene = fitsScene(members.length);
 
 {
   hasSection('team', site) && (
-    <section id={id} class:list={scene && ['scene', `of-${members.length}`]} aria-labelledby={`titulo-${id}`}>
+    <section id={id} class:list={[scene && ['scene', `of-${members.length}`]]} aria-labelledby={`titulo-${id}`}>
       <div class="stage">
         <h2 id={`titulo-${id}`}>Equipo</h2>
         <ul>
