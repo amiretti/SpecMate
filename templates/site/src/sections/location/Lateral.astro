@@ -1,8 +1,11 @@
 ---
+import Directions from '../../components/Directions.astro';
+import PlaceMap from '../../components/PlaceMap.astro';
 import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
 // Ubicación Lateral (US-23, ADR-0035, L6): title on the left, details on the right behind an accent rule. The address
-// and "Cómo llegar" only with a confirmed address; with only a service area the title is "Zona de atención".
-import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+// and "Cómo llegar" only with a confirmed address; with only a service area the title is "Zona de atención". With a map (ADR-0043) the data are a
+// column and the map fills the rest of the screen beside it, or above it on a phone.
+import { addressText, type Site } from '../../lib/site.ts';
 
 interface Props {
   site: Site;
@@ -10,25 +13,20 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.location;
-const directions = directionsUrl(site);
 ---
 
 {
   hasSection('location', site) && (
-    <section id={id} aria-labelledby={`titulo-${id}`}>
-      <div class="container layout">
+    <section id={id} aria-labelledby={`titulo-${id}`} class={site.map && 'on-map map-to-edge'}>
+      <div class:list={['container', 'layout', site.map && 'column']}>
         <h2 id={`titulo-${id}`}>{locationTitle(site)}</h2>
         <div class="details">
           {site.address && (
             <>
               <address class="address">{addressText(site.address)}</address>
-              {directions && (
-                <p class="go">
-                  <a href={directions} rel="noopener noreferrer">
-                    Cómo llegar →
-                  </a>
-                </p>
-              )}
+              <p class="go">
+<Directions site={site} id="mapas-ubicacion" cover={site.map !== undefined} />
+</p>
             </>
           )}
           {site.areaServed.length > 0 && (
@@ -43,6 +41,7 @@ const directions = directionsUrl(site);
           )}
         </div>
       </div>
+      {site.map && <PlaceMap map={site.map} />}
     </section>
   )
 }
@@ -75,5 +74,45 @@ const directions = directionsUrl(site);
   .zones {
     margin: 0;
     padding-inline-start: var(--space-3);
+  }
+  .on-map {
+    --map-size: 19rem;
+    --map-inset: 0 0 calc(100% - var(--map-size));
+    --map-free: calc(var(--map-size) + var(--space-4));
+    --pin-x: 50%;
+    --pin-y: 12rem;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: var(--map-free) var(--space-3);
+  }
+  .column {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .column .address {
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+  @media (min-width: 48rem) {
+    .on-map {
+      --edge: max(var(--space-2), (100% - var(--content-width)) / 2);
+      --column: 20rem;
+      --map-inset: 0 0 0 calc(var(--edge) + var(--column) + var(--space-4));
+      --pin-y: 56%;
+      display: grid;
+      align-items: center;
+      min-block-size: 32rem;
+      padding-block: var(--space-5);
+    }
+    .column {
+      inline-size: var(--column);
+      margin-inline: var(--edge) 0;
+    }
+  }
+  @media (min-width: 60rem) {
+    .on-map {
+      --column: 25rem;
+    }
   }
 </style>

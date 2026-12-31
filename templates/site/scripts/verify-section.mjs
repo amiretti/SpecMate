@@ -8,11 +8,13 @@
 // the `literal text` rule too and with the invented content CUSTOM_CONTENT (test/fixtures/sites/a-medida.mjs) as
 // brief.custom.<Nombre>; the build without it uses the brief without that content. One that renders nothing on it
 // cannot be measured, and fails.
+// Ubicación is verified over an invented map of the place (ADR-0043; test/fixtures/map/), its most demanding form.
 // Usage: node scripts/verify-section.mjs <type>/<Variant> [--from <libraryDir>]   (default: src/sections)
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CUSTOM_TYPE, listEntry, parseComposition } from '../src/lib/sections.ts';
+import { MAP_DATA, writeFixtureMap } from '../test/fixtures/map/index.mjs';
 import { CUSTOM_CONTENT } from '../test/fixtures/sites/a-medida.mjs';
 import { buildSite, root, writeFixture, writeFixturePhotos } from '../test/lib/build.mjs';
 import { customFindings } from '../test/lib/section-rules.mjs';
@@ -28,9 +30,11 @@ const fromValue = at === -1 ? path.join(root, 'src', 'sections') : args[at + 1];
 const from = fromValue && !fromValue.startsWith('--') ? path.resolve(fromValue) : undefined;
 const entry = (at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)])[0] ?? '';
 
-/** The <main> of the home page of a build, which a section changes when it renders something. */
+/** The <main> of the home page of a build without empty containers: a section changes it when it renders something. */
 const mainOf = async (dir) =>
-  (await readFile(path.join(dir, 'index.html'), 'utf8')).match(/<main\b[\s\S]*<\/main>/)?.[0] ?? '';
+  (await readFile(path.join(dir, 'index.html'), 'utf8'))
+    .match(/<main\b[\s\S]*<\/main>/)?.[0]
+    .replace(/<div\b[^>]*\bdata-ground=[^>]*>\s*<\/div>/g, '') ?? '';
 
 /** Prints `message` for the variant and ends with exit code 1. */
 function fail(name, message) {
@@ -58,6 +62,12 @@ async function verify() {
   try {
     const plain = await writeFixture('section', path.join(copy, 'section.relevamiento.json'));
     await writeFixturePhotos('section', copy);
+    if (type === 'location') {
+      const relevamiento = JSON.parse(await readFile(plain, 'utf8'));
+      Object.assign(relevamiento.brief, MAP_DATA);
+      await writeFile(plain, `${JSON.stringify(relevamiento, null, 2)}\n`);
+      await writeFixtureMap(copy);
+    }
     let data = plain;
     if (custom) {
       // Its content goes only to the build with it: without the section, brief.custom.<Nombre> breaks the build.

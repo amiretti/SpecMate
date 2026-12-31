@@ -1,6 +1,6 @@
 // FICTITIOUS fixture (US-20 FR-009, AC-9; US-23 S2): the invented brief a section variant is verified on, alone
 // (scripts/verify-section.mjs). It confirms something for every section type (two free sections, hours, an address with
-// a service area, the three contact channels, a profile, FAQ and, for US-24, a team with and without photo, a gallery,
+// a service area, the three contact channels, a profile, FAQ, the differentiator and the main action of US-27 and, for US-24, a team with and without photo, a gallery,
 // prices and testimonials), so each variant renders its section; the cases without a datum are tested on the example
 // variants and the small and people fixtures. Its photos are invented: writeFixturePhotos (test/lib/build.mjs) draws
 // PHOTOS into src/assets/photos/ of the copy that is built, so no image is committed.
@@ -25,6 +25,8 @@ export default {
     name: datum({ text: 'Taller Sauce' }),
     tagline: datum({ text: 'Arreglos de muebles de madera, con turno por correo.' }),
     about: datum({ text: 'Somos un taller chico que arregla y restaura muebles de madera. Escribinos y coordinamos.' }),
+    differentiator: datum({ text: 'Presupuestamos en el día y retiramos el mueble sin cargo.' }),
+    action: datum({ value: 'quote' }),
     contact: {
       phone: datum({ display: '+54 11 0000-1111', e164: '+541100001111' }),
       whatsapp: datum({ display: '+54 9 11 0000-2222', e164: '+5491100002222' }),

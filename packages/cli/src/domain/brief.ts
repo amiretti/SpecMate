@@ -8,6 +8,7 @@ import { FIELD_NAMES, type FieldName, type FieldValue, type Profile } from './bu
 import { CUSTOM_TYPE } from './composition.ts';
 import { type ContentStep, contentForBrief } from './content.ts';
 import { isLogoResolved, type LogoStep, logoForBrief } from './logo.ts';
+import { type MapStep, mapGaps } from './map.ts';
 import type { DomainStep } from './site-domain.ts';
 
 export interface BriefInputs {
@@ -17,6 +18,8 @@ export interface BriefInputs {
   domain: DomainStep | undefined;
   /** The texts and photos of the sections (US-25): only what is confirmed is published; the rest is not a gap. */
   content: ContentStep;
+  /** The map of the location section (ADR-0043), if there is one. */
+  map?: MapStep | undefined;
   /** The site URL step 12 gives, or what is missing to know it. */
   siteUrl: { url: string } | { gap: string };
 }
@@ -32,6 +35,7 @@ export function briefGaps(inputs: BriefInputs): string[] {
   if (!isLogoResolved(inputs.logo)) gaps.push('logo');
   const category = inputs.profile.fields['business.category']?.value;
   gaps.push(...businessGaps(inputs.business, category));
+  gaps.push(...mapGaps(inputs.map, inputs.business));
   if ('gap' in inputs.siteUrl) gaps.push(inputs.siteUrl.gap);
   return gaps;
 }
@@ -98,6 +102,14 @@ export function buildBrief(inputs: BriefInputs): Record<string, unknown> {
   if (hours) brief.hours = (hours.value as object[]).map((entry) => ({ ...entry, ...provenance(hours) }));
   const address = confirmed('address');
   if (address) brief.address = { ...(address.value as object), ...provenance(address) };
+  const geo = confirmed('geo');
+  if (geo) brief.geo = { ...(geo.value as object), ...provenance(geo) };
+  // Confirmed, of these coordinates and with its address and geo: briefGaps would have stopped it.
+  // The hash goes with it: the build refuses other bytes than the ones Harvi confirmed.
+  if (inputs.map) {
+    const { file, sha256 } = inputs.map;
+    brief.map = { file, sha256, ...provenance({ ...inputs.map, source: 'OpenStreetMap' }) };
+  }
   const area = confirmed('areaServed');
   if (area) brief.areaServed = [{ name: area.value, ...provenance(area) }];
   const maps = confirmed('mapsUrl');

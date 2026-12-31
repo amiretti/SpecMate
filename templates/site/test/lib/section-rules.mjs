@@ -25,6 +25,9 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 const HORIZONTAL_SCROLL =
   /(?<![\w-])(?:overflow-(?:x|inline)\s*:\s*(?:auto|scroll)\b|overflow\s*:\s*(?:auto|scroll)\b)/gi;
 
+/** A link is never underlined (US-27): any text-decoration but none. */
+const UNDERLINE = /(?<![\w-])text-decoration(?:-line)?\s*:(?!\s*none\b)/gi;
+
 /** Blanks every character of `match` except newlines, so offsets and line numbers stay right. */
 const blank = (match) => match.replace(/[^\n]/g, ' ');
 
@@ -51,6 +54,9 @@ export function variantFindings(file, source) {
     const text = css.replace(/\/\*[\s\S]*?\*\//g, blank);
     for (const scroll of text.matchAll(HORIZONTAL_SCROLL)) {
       findings.push({ file, line: cssStart + lineOf(text, scroll.index) - 1, rule: 'horizontal scroll' });
+    }
+    for (const underline of text.matchAll(UNDERLINE)) {
+      findings.push({ file, line: cssStart + lineOf(text, underline.index) - 1, rule: 'underline' });
     }
     for (const motion of motionDeclarations(text)) {
       if (motion.value === 'none' || motion.stack.some((at) => NO_PREFERENCE.test(at))) continue;

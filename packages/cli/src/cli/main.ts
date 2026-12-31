@@ -36,6 +36,7 @@ import {
   setWordmark,
   showLogo,
 } from '../application/logo-step.ts';
+import { type MapDeps, type MapResult, siteMap } from '../application/map-step.ts';
 import {
   changeReferences,
   type ReferencesChangeRequest,
@@ -50,7 +51,14 @@ import {
   type SectionsResult,
   showSections,
 } from '../application/sections-step.ts';
-import { DATA_FIELDS, type DataField, type DataValue, type HoursEntry, isDataField } from '../domain/business-data.ts';
+import {
+  DATA_FIELDS,
+  type DataField,
+  type DataValue,
+  type Geo,
+  type HoursEntry,
+  isDataField,
+} from '../domain/business-data.ts';
 import { FIELD_NAMES, type FieldName, isFieldName, STEPS, TONES } from '../domain/business-profile.ts';
 import { CUSTOM_TYPE } from '../domain/composition.ts';
 import {
@@ -78,10 +86,11 @@ export const USAGE = `Usage: specmate new <slug>
        specmate logo <slug> [file <number> --alt <text> [--dark <number>] | wordmark <text> | quote] [--clients <dir>]
        specmate references <slug> [add <url> like|dislike [--note <text>] | remove <number> | confirm <number>]
        specmate sections <slug> [confirm <type>... | remove <type> | order <type>,<type>,... | pick] [--clients <dir>]
-       specmate data <slug> [set <field> <value> | phone|whatsapp <display> <e164> | address <street> <locality> <country>
+       specmate data <slug> [set <field> <value> | set geo <latitude> <longitude> | phone|whatsapp <display> <e164> | address <street> <locality> <country>
                      [--region <r>] [--postal <code>] | hours add <label> <days> [<opens>-<closes>] | hours clear |
                      profile add|remove <url> | na credential:<id> | confirm <field>|all | pick tagline]
        specmate domain <slug> [own <origin> --dns client|harvi|third-party | workers]
+       specmate map <slug> [confirm | remove]
        specmate content <slug> [propose | confirm <destination>[<n>]|all | remove <destination><n>] [--clients <dir>]
        specmate brief <slug> [--check]
        specmate compose <slug> [propose | set <type> <Variant> | order <type>,<type>,... | remove <type> | confirm [<type>|all]]
@@ -142,6 +151,8 @@ data       Step 5 of the intake: the business data the site publishes, saved in 
            credentials the category requires must be given or marked as not applicable.
            set       name (at most 60), tagline (120), about (1000), email, areaServed, mapsUrl (https), or
                      credential:<id> of the category
+           set geo <latitude> <longitude>   where the business is, for the map: decimals with a point, like -20.5 10.25;
+                     optional, and only of Harvi: it is not looked up from the address
            phone, whatsapp <display> <e164>   e164 is +<country><number>; display has the same digits
            address   street, locality and country; --region and --postal are optional
            hours add <label> <days> [<opens>-<closes>]   days as lun,mar,mié,jue,vie,sáb,dom; without times, closed
@@ -156,6 +167,13 @@ domain     Step 12 of the intake: the domain, saved in steps.domain of ./<slug>/
            own <origin> --dns client|harvi|third-party   an own domain: https, the origin only; who runs its DNS
            workers   no own domain: the URL is https://<slug>.<subdomain>.workers.dev, known before any deploy, with
                      <subdomain> the account's Workers subdomain, set once in $${WORKERS_SUBDOMAIN_ENV}
+map        The map of the location section, saved in ./<slug>/src/assets/map/ubicacion.svg and in steps.map. It needs
+           the address and geo confirmed (see data). It is the only command that uses the network: it asks
+           OpenStreetMap once for the streets of a box of coordinates; the slug, the name and the address never travel.
+           If the service does not answer, nothing changes: run it again later. Without a subcommand it draws the map,
+           also over an earlier one, and it is to confirm: look at it, a misplaced point is a false datum.
+           confirm   Harvi looked at it and it is right; then run brief
+           remove    deletes the map and its step; then run brief
 content    The texts and photos of the sections, saved in steps.content: cover (the one photo of the hero, also
            shown when the link is shared; without it the site has none), sections, team, prices, testimonials, gallery
            and custom (a-medida sections, once compose has them proposed or confirmed). Without a subcommand it shows each item with its state, its source and its
@@ -168,7 +186,7 @@ content    The texts and photos of the sections, saved in steps.content: cover (
            remove    takes one item out (team2) and deletes its photo copy when nothing else uses it
            --clients <dir>  needed by propose and to confirm a photo (default: $${CLIENTS_ENV})
 brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only when everything is confirmed: steps 2
-           to 4, the logo, the business data and the domain. The confirmed items of content are published with their
+           to 4, the logo, the business data, the domain and the map, if there is one. The confirmed items of content are published with their
            source; the ones only found are left out. The category, the action, the tone, the section types of step 6
            and the references stay in the steps and are not published. The logo and photo copies must still be the files the
            steps recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
@@ -210,6 +228,7 @@ export type CliDeps = CreateClientRepoDeps &
   DataDeps &
   DomainDeps &
   BriefDeps &
+  MapDeps &
   ComposeDeps &
   ContentDeps;
 
@@ -923,6 +942,10 @@ function formatValue(value: unknown): string {
           : `${item.label}: ${item.days.join(',')}${item.opens ? ` ${item.opens}-${item.closes}` : ' closed'}`,
       )
       .join(' | ');
+  if ('latitude' in (value as object)) {
+    const { latitude, longitude } = value as Geo;
+    return `${latitude}, ${longitude}`;
+  }
   const record = value as Record<string, string | undefined>;
   return record.e164 !== undefined
     ? `${record.display} (${record.e164})`
@@ -970,9 +993,13 @@ function dataChange(
     return `data ${sub} does not take --region or --postal`;
   switch (sub) {
     case 'set':
+      if (a === 'geo')
+        return count === 3
+          ? { action: 'geo', latitude: b as string, longitude: c as string }
+          : 'data set geo takes <latitude> <longitude>';
       if (count !== 2) return 'data set takes <field> <value>';
       if (!known(a) || !(TEXT_FIELDS.includes(a) || a.startsWith('credential:')))
-        return `data set takes name, tagline, about, email, areaServed, mapsUrl or credential:<id>; got ${JSON.stringify(a)}`;
+        return `data set takes name, tagline, about, email, areaServed, mapsUrl, geo or credential:<id>; got ${JSON.stringify(a)}`;
       return { action: 'set', field: a, value: b };
     case 'phone':
     case 'whatsapp':
@@ -1056,6 +1083,20 @@ export function formatBrief({ ready, gaps, written, file }: BriefResult, check: 
   return lines.map(printable).join('\n');
 }
 
+export function formatMap({ action, names, check, map, file }: MapResult): string {
+  const lines = [`Map of ${file}`];
+  if (action === 'draw')
+    lines.push(
+      `Written ${map}`,
+      `Streets named: ${names.length ? names.join(', ') : 'none'}`,
+      `To confirm: open ${check} and see that the mark is on the business. If it is, run specmate map confirm`,
+    );
+  else if (action === 'confirm') lines.push(`Confirmed: ${map}`, 'To publish it, run specmate brief');
+  else lines.push(`Removed ${map}`, 'If the brief already had it, run specmate brief');
+  lines.push(`Saved in ${file}`);
+  return lines.map(printable).join('\n');
+}
+
 export function formatDomain({ step, site, file, saved }: DomainResult): string {
   const lines = [`Step 12 · domain in ${file}`];
   if (!step) lines.push('  missing: domain');
@@ -1101,8 +1142,11 @@ async function domainCommand(
 // A number such as -1 would be read as an option and end in a usage error; it is a value that the number check
 // rejects naming its field (exit 1), so it is carried through the option parser as plain text.
 const NEGATIVE_NUMBER = /^-[0-9]+(?:\.[0-9]+)?$/;
+// A coordinate with a comma (-34,6) is a likely slip: it must also reach the check that names it.
+const isGeo = ([command, , sub, field]: readonly string[]) => command === 'data' && sub === 'set' && field === 'geo';
 const MASK = String.fromCharCode(1);
-const mask = (arg: string) => (NEGATIVE_NUMBER.test(arg) ? `${MASK}${arg}` : arg);
+const mask = (arg: string, _: number, argv: readonly string[]) =>
+  NEGATIVE_NUMBER.test(arg) || (isGeo(argv) && /^-[0-9]/.test(arg)) ? `${MASK}${arg}` : arg;
 const unmask = (arg: string) => (arg.startsWith(MASK) ? arg.slice(1) : arg);
 
 export async function main(argv: readonly string[], io: Io, deps: CliDeps): Promise<number> {
@@ -1161,6 +1205,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
     command === 'domain' ||
     command === 'brief' ||
     command === 'compose' ||
+    command === 'map' ||
     command === 'content'
       ? rest[0]
       : rest.length === 1
@@ -1178,6 +1223,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
       command !== 'domain' &&
       command !== 'brief' &&
       command !== 'compose' &&
+      command !== 'map' &&
       command !== 'content') ||
     slugArg === undefined
   ) {
@@ -1244,6 +1290,22 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (command === 'compose') {
     if (clientsOption !== undefined) return usageError(io, 'compose does not take --clients');
     return composeCommand(io, deps, rest, slugArg);
+  }
+  if (command === 'map') {
+    if (clientsOption !== undefined) return usageError(io, 'map does not take --clients');
+    const [, sub, ...more] = rest;
+    if ((sub !== undefined && sub !== 'confirm' && sub !== 'remove') || more.length > 0)
+      return usageError(io, `unexpected map arguments: ${printable(rest.slice(1).join(' '))}`);
+    const request = { siteDir: path.resolve(io.cwd, slugArg), action: sub ?? 'draw' } as const;
+    return run(
+      io,
+      'map',
+      async () => {
+        parseSlug(slugArg);
+        return formatMap(await siteMap(request, deps));
+      },
+      printable,
+    );
   }
   if (command === 'domain') {
     if (clientsOption !== undefined) return usageError(io, 'domain does not take --clients');

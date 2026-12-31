@@ -1,6 +1,7 @@
 ---
 import { SECTION_IDS } from '../../lib/sections.ts';
-// Nosotros Clasica (US-23 S4): the heading and the about text, migrated from index.astro.
+// Nosotros Clasica (US-23 S4; US-27 FR-008): the heading and the about text. A text of a sentence or two is the
+// statement of the section, large and across the page; a long one is set to be read.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -9,11 +10,40 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.about;
+const STATEMENT = 180;
 ---
 
 <section id={id} aria-labelledby={`titulo-${id}`}>
   <div class="container">
     <h2 id={`titulo-${id}`}>Nosotros</h2>
-    <p>{site.about}</p>
+    <p class={site.about.length <= STATEMENT ? 'statement' : 'text'}>{site.about}</p>
   </div>
 </section>
+
+<style>
+  p {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+  .statement {
+    font-size: calc(var(--font-size-h2) * 1.15);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+  .text {
+    font-size: var(--font-size-lead);
+  }
+  @media (max-width: 48rem) {
+    .statement {
+      font-size: var(--font-size-statement);
+    }
+  }
+  @media (min-width: 60rem) {
+    .text {
+      columns: 2;
+      column-gap: var(--space-4);
+    }
+  }
+</style>

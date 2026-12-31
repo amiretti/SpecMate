@@ -8,8 +8,10 @@ import { nodeRelevamientoStore } from '../infrastructure/node-relevamiento-store
 import { nodeSiteBrand } from '../infrastructure/node-site-brand.ts';
 import { nodeSiteBrief } from '../infrastructure/node-site-brief.ts';
 import { nodeSiteComposition } from '../infrastructure/node-site-composition.ts';
+import { nodeSiteMap } from '../infrastructure/node-site-map.ts';
 import { nodeSitePhotos } from '../infrastructure/node-site-photos.ts';
 import { nodeSiteTokens } from '../infrastructure/node-site-tokens.ts';
+import { overpassStreetMap } from '../infrastructure/overpass-street-map.ts';
 import { templateSourceFrom } from '../infrastructure/template-source.ts';
 import { main } from './main.ts';
 
@@ -48,6 +50,8 @@ process.exitCode = await main(
     siteComposition: nodeSiteComposition,
     brand: nodeSiteBrand,
     photos: nodeSitePhotos,
+    siteMap: nodeSiteMap,
+    streetMap: overpassStreetMap,
     now: () => new Date(),
     // templates/site lives two levels below the SpecMate repo root.
     specmateRoot: async () => path.resolve(await template.locate(), '..', '..'),

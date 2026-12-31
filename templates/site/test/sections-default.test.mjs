@@ -50,11 +50,11 @@ describe('the default composition (S4)', () => {
     });
   });
 
-  it('each type has three variants (S1)', () => {
+  it('each type has at least three variants (S1)', () => {
     for (const key of DEFAULT_COMPOSITION) {
       const type = key.split('/')[0];
       const variants = readdirSync(path.join(srcDir, 'sections', type)).filter((f) => f.endsWith('.astro'));
-      assert.equal(variants.length, 3, `${type}: ${variants.join(', ')}`);
+      assert.ok(variants.length >= 3, `${type}: ${variants.join(', ')}`);
     }
   });
 
@@ -87,11 +87,13 @@ describe('sections, ids and header links follow the confirmed data (S4, S5)', ()
         site,
         parseComposition(DEFAULT_COMPOSITION).map((e) => e.type),
       ).map((l) => l.href);
+      // "Servicios" links to the first free section of the brief (US-27 FR-010); the others have no link of their own.
       assert.deepEqual(
         links,
         expected
           .filter((id) =>
             [
+              site.sections[0]?.id,
               'nosotros',
               'equipo',
               'precios',

@@ -7,6 +7,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
+import { closingHref } from '../src/lib/sections.ts';
 import { FIXTURES, readPages, VARIANTS } from './lib/build.mjs';
 import { tags } from './lib/html.mjs';
 import { motionDeclarations } from './lib/motion.mjs';
@@ -24,12 +25,19 @@ describe('the header markup (S1)', () => {
     assert.match(header, /<nav\b[^>]*aria-label="Secciones"/);
     const details = header.match(/<details\b[\s\S]*?<\/details>/)?.[0] ?? '';
     assert.match(details, /<summary\b[^>]*>[\s\S]*?Menú[\s\S]*?<\/summary>/, 'a menu for narrow screens');
-    const hrefs = tags(header, 'a')
+    const bar = tags(header.replace(details, ''), 'a')
       .map((a) => a.href)
       .filter((href) => href !== '/');
-    const inMenu = tags(details, 'a').map((a) => a.href);
-    assert.ok(inMenu.length > 0, 'the menu holds links');
-    assert.deepEqual(hrefs, [...inMenu, ...inMenu], 'the bar and the menu list the same links, in order');
+    assert.ok(bar.length > 0, 'the bar holds links');
+    // The menu has the list twice: as it is, and the one that closes it when a section is chosen (US-27); one is shown.
+    assert.deepEqual(
+      tags(details, 'a').map((a) => a.href),
+      [...bar, ...bar.map(closingHref)],
+      'the bar and the menu list the same links, in order',
+    );
+    const html = await home(VARIANTS.address.out);
+    for (const href of bar.map(closingHref))
+      assert.ok(html.includes(`id="${href.split('#')[1]}"`), `${href} is in the page`);
   });
 
   it('keeps the logo with its light and dark versions, and the name', async () => {
@@ -106,14 +114,15 @@ describe('the header in the browser, with the real CSP (S1, S3)', { concurrency:
     });
   }
 
-  it('animates the sections with no preference and not with prefers-reduced-motion: reduce (S3)', async () => {
+  // US-27 (FR-007, plan decision 6): the sections no longer rise into place; the one effect of a page is on its cover
+  // (test/first-screen.test.mjs), and a cover without a drawing has none.
+  it('no section moves on scroll, and with prefers-reduced-motion: reduce nothing does (S3, US-27)', async () => {
     const moving = await open(1280, { reducedMotion: 'no-preference' });
-    const names = await moving.page.$$eval('main > section', (all) =>
-      all.map((s) => getComputedStyle(s).animationName),
-    );
-    assert.ok(
-      names.some((name) => name !== 'none'),
-      `some section moves: ${names}`,
+    const names = await moving.page.$$eval('main section', (all) => all.map((s) => getComputedStyle(s).animationName));
+    assert.ok(names.length > 0, 'the page has sections');
+    assert.deepEqual(
+      names.filter((name) => name !== 'none'),
+      [],
     );
     await moving.context.close();
     const still = await open(1280, { reducedMotion: 'reduce' });

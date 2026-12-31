@@ -43,5 +43,62 @@ Una fila por variante: `{ layout, scale, ground? }`.
 | `scale` | `display` (solo la portada), `large`, `regular` |
 | `ground` | fijo (`base`, `tint`, `inverse`), o ausente: lo asigna el ritmo |
 
+### Recursos de movimiento (FR-007)
+
+Cada variante que mueve algo declara su recurso y desde cuántos ítems luce; con menos, queda quieta y completa.
+
+| Recurso | Dónde rinde | Desde | En el celular |
+|---|---|---|---|
+| Tarjetas apiladas | Testimonios, precios | 3 | Se apilan igual, o se deslizan |
+| Tarjetas que se deslizan (swipe) | Testimonios, equipo, galería | 3 | Con el dedo (`scroll-snap`, sin barra a la vista, y una tarjeta que asoma); flechas y puntos solo donde el navegador los da |
+| Pin and scrub | Equipo, galería | 3 | Se deslizan |
+| Foto que crece | Portada, foto destacada | 1 foto | Igual |
+| Texto que se ilumina | Nosotros, el diferencial | un párrafo | Igual |
+
+`compose` puede proponer una de estas variantes con su motivo, y rota entre las que sirven para que dos sitios del mismo rubro
+no salgan iguales. No repite un recurso ni lo pone en dos secciones seguidas. Harvi confirma, como toda variante.
+
 **Invariantes:** exactamente una sección con `scale: display`; ningún par seguido con `layout`, `ground` y `scale` iguales;
 una sección a medida entra como `stack` y `regular`; el resultado depende solo de la composición.
+
+## Mapa de Ubicación (ADR-0043)
+
+### Archivo: `src/assets/map/ubicacion.svg` en el repo del sitio
+
+- `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" aria-hidden="true">`, con el punto confirmado **exactamente en
+  800,400**. Cubre unos 1.900 × 950 m.
+- Hijos, en este orden y como mucho uno de cada uno; el que no tiene datos no está:
+  `<path class="park" d="…"/>`, `water`, `rail`, `minor`, `mid`, `major`, y `<g class="names">` con hasta 7
+  `<text x y transform="rotate(a x y)">nombre</text>`.
+- `d` solo con `M`, `m`, `l`, `z`, enteros, `-`, `,` y espacios. Un nombre tiene de 1 a 40 caracteres visibles, sin control,
+  bidi ni invisibles, y va escapado (`&amp;`, `&lt;`, `&gt;`). Ningún otro elemento, atributo, color ni estilo.
+- Tope: 40 KB. Clases y colores los pone la plantilla.
+
+### Brief
+
+| Clave | Forma | Regla |
+|---|---|---|
+| `brief.geo` | `{ latitude, longitude, source, confirmedBy }` | Ya existe en el esquema |
+| `brief.map` | `{ file, sha256, source, confirmedBy }`, opcional | `file` es exactamente `src/assets/map/ubicacion.svg`, un archivo regular dentro del repo que cumple lo de arriba. Confirmado, exige `brief.address` y `brief.geo` confirmados; si no, falla nombrando el que falta |
+
+**`sha256`** (64 hexadecimales, obligatorio): el del archivo que Harvi confirmó. El build lo compara con los bytes que lee y falla si
+difieren: un mapa vuelto a bajar o editado a mano no se publica con la confirmación del anterior (revisión de `security`). El
+SVG no lleva saltos de línea, para que git no cambie sus bytes en Windows.
+
+El sitio lee `site.map` (`{ file, sha256 }`), presente solo si está confirmado. Sin él, Ubicación queda como antes. Con él, la
+atribución "© OpenStreetMap", enlazada a `https://www.openstreetmap.org/copyright`, está siempre visible.
+
+### CLI
+
+- `specmate data <slug> set geo <latitud> <longitud>`: campo opcional de `steps.business`, con las reglas del esquema (rango;
+  números decimales con punto). Cambiarlo lo desconfirma, como todo dato.
+- `specmate map <slug>`: exige dirección y coordenadas confirmadas. Baja, dibuja, escribe el SVG y guarda
+  `steps.map = { version: 1, state: "found", file, sha256, latitude, longitude, fetchedAt }`. Imprime la ruta del archivo, qué
+  calles nombra y que falta mirarlo. Repetirlo lo reemplaza y vuelve a `found`.
+- `specmate map <slug> confirm`: lo confirma Harvi (`state: "confirmed"`, `confirmedBy`).
+- `specmate map <slug> remove`: borra el archivo y el paso.
+- `specmate brief`: publica `geo` y `map` solo confirmados, con `source` "OpenStreetMap" en el mapa; recalcula el sha256 del
+  archivo; un mapa hecho para otras coordenadas es un faltante ("volvé a correr specmate map").
+- **Pedido:** `POST https://overpass-api.de/api/interpreter`, sin redirecciones, 30 s y 5 MB como máximo, `User-Agent:
+  SpecMate/<versión>`. En el cuerpo van solo la consulta y el recuadro. Un 429, un 5xx, sin red o una respuesta inválida: error
+  claro, sin tocar nada.

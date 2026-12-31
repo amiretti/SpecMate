@@ -3,8 +3,12 @@
 // scripts/sections-plugin.mjs imports only the variants the composition names, found by their path
 // (src/sections/<type>/<Variant>.astro, no registry); one without a file fails the build naming it. Each variant, and
 // each a-medida section of the site (src/sections/a-medida/<Nombre>.astro, US-25), gets the validated site and nothing
-// else.
+// else. The rhythm (US-27, src/lib/rhythm.ts) goes on a container around each one: global.css reads the ground and the
+// scale from it. A section with no data renders nothing and has no container, so the rhythm is that of what the page shows. No two
+// sections in a row move with the scroll (FR-007): the cover gives way, and two scenes together fail the build.
 import sections from 'virtual:specmate/sections';
+import { rhythm, scrolls } from '../lib/rhythm.ts';
+import { CUSTOM_TYPE, closingId, isShown, listEntry, navLinks, parseComposition } from '../lib/sections.ts';
 import type { Site } from '../lib/site.ts';
 
 interface Props {
@@ -12,6 +16,38 @@ interface Props {
 }
 
 const { site } = Astro.props;
+const entries = parseComposition(sections.map(([key]) => listEntry(key)));
+const shown = entries.filter((entry) => isShown(entry, site)).map((entry) => entry.key);
+const beats = new Map(rhythm(shown, { map: site.map !== undefined }).map((beat, i) => [shown[i], beat]));
+/** The section of an entry the header links to, if it does. */
+const linked = new Map(
+  entries.map(({ key, type }) => [
+    key,
+    type === CUSTOM_TYPE ? undefined : navLinks(site, [type])[0]?.href.split('#')[1],
+  ]),
+);
+const moves = new Map(scrolls(shown).map((move, i) => [shown[i], move]));
 ---
 
-{sections.map(([, Component]) => <Component site={site} />)}
+{
+  sections.map(([key, Component]) => {
+    const beat = beats.get(key);
+    if (beat === undefined) return <Component site={site} />;
+    return (
+      <div
+        data-layout={beat.layout}
+        data-ground={beat.ground}
+        data-scale={beat.scale}
+        data-scroll={moves.get(key) ? 'moves' : undefined}
+      >
+        <Component site={site} />
+        {linked.get(key) && (
+          <details class="mark" name="menu" aria-hidden="true">
+            <summary tabindex="-1" />
+            <span id={closingId(linked.get(key) ?? '')} />
+          </details>
+        )}
+      </div>
+    );
+  })
+}

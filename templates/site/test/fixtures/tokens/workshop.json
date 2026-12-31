@@ -1,0 +1,57 @@
+{
+  "$comment": "FICTITIOUS tokens of an invented garage (US-27): Arial Black headings, an orange secondary. Not a real client.",
+  "color": {
+    "light": {
+      "bg": "#f7f9fb",
+      "surface": "#e3e9f0",
+      "text": "#10192b",
+      "text-muted": "#3b475c",
+      "accent": "#0b4a8f",
+      "on-accent": "#ffffff",
+      "focus": "#b33c00",
+      "secondary": "#b33c00",
+      "on-secondary": "#ffffff",
+      "tint": "#ffe9d6",
+      "on-tint": "#10192b",
+      "inverse": "#10192b",
+      "on-inverse": "#e6edf7"
+    },
+    "dark": {
+      "bg": "#0d1420",
+      "surface": "#1a2434",
+      "text": "#e6edf7",
+      "text-muted": "#b5c2d6",
+      "accent": "#8ec1ff",
+      "on-accent": "#0d1420",
+      "focus": "#ffab73",
+      "secondary": "#ffab73",
+      "on-secondary": "#0d1420",
+      "tint": "#2b3648",
+      "on-tint": "#e6edf7",
+      "inverse": "#060a12",
+      "on-inverse": "#e6edf7"
+    }
+  },
+  "font": {
+    "family": "\"Inter Variable\", system-ui, sans-serif",
+    "familyHeading": "\"Arial Black\", Arial, sans-serif",
+    "size": {
+      "base": "1.125rem",
+      "small": "1rem",
+      "h1": "clamp(2rem, 1.4rem + 3vw, 3.25rem)",
+      "h2": "clamp(1.5rem, 1.2rem + 1.5vw, 2rem)",
+      "display": "clamp(2.25rem, 1.5rem + 3.5vw, 4rem)"
+    },
+    "lineHeight": 1.6
+  },
+  "space": {
+    "1": "0.5rem",
+    "2": "1rem",
+    "3": "1.5rem",
+    "4": "2.5rem",
+    "5": "4rem"
+  },
+  "radius": "0.125rem",
+  "contentWidth": "68rem",
+  "focusWidth": "3px"
+}

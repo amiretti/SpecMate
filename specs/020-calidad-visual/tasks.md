@@ -20,8 +20,8 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
   con un auto en el elevador). Referencia en `boceto/`: fondo claro, un disco de freno enorme cortado por el borde, una sola
   pieza en el color secundario, Servicios sobre fondo oscuro y un precio destacado.
   - **Para el piloto:** el diferencial tiene que pesar más que en el boceto, donde es un párrafo chico.
-  - **Tipografía:** los títulos usan Arial Black, que muchos celulares no traen (ADR-0030 pide autoalojar). Proponer una
-    libre parecida y mostrársela a Harvi antes de usarla.
+  - **Tipografía:** los títulos usan Arial Black, que muchos celulares no traen (ADR-0030 pide autoalojar). **Archivo Black**,
+    aprobada por Harvi (plan, decisión 10).
 
 ## Fase 1 · PR 1: los datos
 
@@ -44,20 +44,57 @@ Formato: `- [ ] T### [P] [US#] <entregable> · cierra: AC-n · nivel · est · v
 
 ## Fase 2 · PR 2: base y piloto
 
-- [ ] T005 [US1] Ritmo y escala: `src/lib/rhythm.ts`, `Sections.astro` y `global.css`; una fila por variante; sin `rise`
+- [x] T005 [US1] Ritmo y escala: `src/lib/rhythm.ts`, `Sections.astro` y `global.css`; una fila por variante; sin `rise`
   general. Prueba con todas las composiciones de la tabla de rubros. · cierra: AC-4, AC-5, AC-7 · nivel: máximo · est: 100k ·
   verifica: `node --test templates/site/test/rhythm.test.mjs`
-- [ ] T006 [US1] Portada y header: `hero/Banda` según la dirección elegida, botón, dibujo `taller-mecanico` y enlace a
+- [x] T006 [US1] Portada y header: `hero/Banda` según la dirección elegida, botón, dibujo `taller-mecanico` y enlace a
   Servicios. · cierra: AC-1, AC-6, AC-8 · nivel: máximo · est: 130k · verifica: `test/first-screen.test.mjs` a 360 y 1280 px
-- [ ] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
+- [x] T007 [US1] Las otras 8 variantes de `taller-demo` y el footer. · cierra: AC-5, AC-8, AC-9 · nivel: máximo · est: 150k ·
   verifica: `npm run verify:section` sobre cada una
-- [ ] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
+- [x] T008 [US1] Crítica de un agente que no diseñó, una corrección, y **AC-10 con Harvi** según `quickstart.md` §2. Como
   mucho dos vueltas. · cierra: AC-10 · nivel: máximo · est: 80k · verifica: manual
+  - **Crítica independiente:** "mostrable, con arreglos"; los cinco, aplicados con su test.
+  - **Vuelta 1 de 2 (Harvi, 2026-12-31): "se lo mostraría, pero corrijiendo algunas cosas"**, y vale para todos los sitios:
+    1. **Mapa** de fondo en Ubicación, gratis y con la paleta en claro y oscuro: ADR-0043 (Aceptada, "sí, apruebo"); T013 y T014.
+    2. **"Cómo llegar"** en una pestaña nueva y, en el celular, con elección de aplicación: hecho (`Directions.astro`).
+    3. **Ningún enlace subrayado**, ni en reposo ni en hover: hecho, con la regla `underline` en los controles.
+    4. **Crossfade, shared element, magnification y blur:** hechos en `global.css`; criterio de uso en `scroll-motion`.
+    5. **Menú hamburguesa** en el celular, en todos los sitios, nunca la palabra: hecho (`Sticky.astro`).
+    6. **Más recursos de movimiento**, disponibles y no obligatorios: T010 (`data-model.md`). Equipo menos clásico: T015.
+  - **Vuelta 2 de 2: aprobado** (Harvi, 2026-12-31): "sí. Me encanta como quedó la sección de equipo... así es como quiero se
+    se vea la web... es más ahora es la mejor parte de la web, como que el resto quedó un poco atras...". **AC-10 cumplido.**
+    Para la entrega 2: llevar el resto al nivel de `team/Escena`, y una alternativa para un equipo **sin fotos**.
+- [x] T013 [P] [US1] Mapa en la plantilla (ADR-0043): `brief.map` en el esquema (zona crítica), control del SVG y las tres
+  variantes de `location` con el mapa de fondo, según el prototipo aprobado (`boceto/mapa-*.png`). Ruta: `frontend` · nivel:
+  máximo · est: 120k · verifica: `test/map.test.mjs`
+- [x] T014 [P] [US1] `specmate map` y `data set geo` en el CLI, con la única conexión en un adaptador. Ruta: `developer` ·
+  nivel: máximo · est: 130k · verifica: `npm run coverage -w @specmate/cli`. Después, `security` (bloqueante) sobre T013 y T014.
 - [ ] T009 `qa` de la entrega 1, con la suite completa. · nivel: estándar · est: 60k · verifica: `Veredicto: aprobado`
+  Primera vuelta: `cambios-pedidos` (AC-7, dos secciones seguidas que se mueven; AC-9, sin registro). Corregido: `scrolls` de
+  `src/lib/rhythm.ts`, y `npm run verify:section` (2026-12-31) en las 18 variantes tocadas, 4/4 cada una: `about/Clasica`,
+  `contact/{Banda,Clasica,Filas}`, `faq/Columnas`, `gallery/Cinta`, `hero/{Banda,Centrada,Clasica}`, `hours/Clasica`,
+  `location/{Clasica,Lateral,Panel}`, `prices/Tarjetas`, `services/Lateral`, `team/{Directorio,Escena}`, `testimonials/Destacado`.
 
 ## Fase 3 · PR 3: el resto (no empieza sin AC-10)
 
-- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`. · cierra: AC-11, AC-12 · nivel: estándar ·
+**Alcance decidido por Harvi (2026-12-31): "B"**, todas las variantes al nivel de `team/Escena`, ~1,3M tokens (el piloto costó
+~1,6M contra 500k previstos). Cada escena se muestra antes en un boceto en movimiento y se construye solo si la aprueba.
+
+- [ ] T016 [US2] `team/Letras`: equipo sin fotos, con la inicial como retrato y un color de la marca por persona. Boceto aprobado
+  (2026-12-31: "B sí"). Si falta la foto de alguno, vale para todos. · nivel: máximo · est: 60k · verifica: `test/team.test.mjs`
+- [ ] T017 [US2] Bocetos de las escenas de Servicios, Precios, Testimonios y Galería. · gate de Harvi, una por una
+  Respuesta (2026-12-31): "me encantaron todos los efecto... el único que me hace un poco de ruido es el de precios... por lo
+  general la vista de precios es un poco más estática (con efectos en hovers y quizás podemos aplicar alguno como magnification
+  o blur pero no se si conviene mostrar paneles que se apilan aquí. el efecto me encanta, pero lo usaría en otra section".
+  Aprobadas: Servicios, Galería y Testimonios. Precios queda quieta, con efectos al pasar el mouse; los paneles que se apilan van a otra sección.
+  Precios y Testimonios apilados, bocetos aprobados (2026-12-31: "me encantó! Tiene que ir po ahí definitivamente"): de 2 a 4
+  precios, columnas con un destacado que se desliza a la que se mira; con 5 o más, una lista; las opiniones apiladas, alternativa
+  al carrusel. Condición: al crecer, un precio nunca tapa la palabra de al lado ("desde"): crecen juntos, y lo mide un test.
+
+- [x] T015 [US1] `team/Directorio` menos clásico, con pocas personas y con fotos o sin ellas (pedido al ver el piloto). Ruta:
+  lead · nivel: máximo · est: 40k · verifica: `test/pilot-sections.test.mjs`
+- [ ] T010 [US2] Las otras 24 variantes y los dibujos `restaurante` y `ferreteria`, con los recursos de movimiento de
+  `data-model.md` en `testimonials`, `team` y `gallery`; más testimonios y personas inventadas en los sitios de prueba. · cierra: AC-11, AC-12 · nivel: estándar ·
   est: 300k · verifica: las 33 pasan `verify:section`
 - [ ] T011 [US2] `restaurante-demo` y `ferreteria-demo` reconstruidos, crítica, y **AC-15 con Harvi**. · cierra: AC-14, AC-15 ·
   nivel: máximo · est: 120k · verifica: manual

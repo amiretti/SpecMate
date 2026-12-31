@@ -4,6 +4,29 @@
   box-sizing: border-box;
 }
 
+/* Sizes the pages share, all derived from the tokens of the site (US-27, plan: the token contract does not change). */
+:root {
+  --header-size: calc(var(--space-4) + var(--space-2) * 2);
+  --font-size-hero: calc(var(--font-size-display) * 1.12);
+  --font-size-statement: calc(var(--font-size-base) * 1.3);
+  --font-size-lead: calc(var(--font-size-base) * 1.06);
+  --font-size-figure: calc(var(--font-size-h2) * 1.12);
+}
+
+/* A hairline of the text color of each ground; where color-mix is not known it falls back to that color, whole. */
+:root,
+[data-ground] {
+  --color-rule: color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+
+@media (min-width: 60rem) {
+  :root {
+    --font-size-statement: calc(var(--font-size-base) * 1.6);
+    --font-size-lead: calc(var(--font-size-base) * 1.2);
+    --font-size-figure: calc(var(--font-size-display) * 0.98);
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -19,8 +42,10 @@ img {
   display: block;
 }
 
+/* No link is underlined, at rest or on hover (Harvi, 2026-12-31): it answers the pointer with an effect, below. */
 a {
   color: inherit;
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -32,27 +57,143 @@ html {
   scroll-padding-block-start: calc(var(--space-5) + var(--space-2));
 }
 
-/* Motion (US-21 S3): only CSS and only for visitors with no preference against it. The sections rise into place as
-   they scroll into view (scroll-driven, where supported); opacity stays put so contrast never depends on scroll. */
+/* The ground and the scale of each section (US-27, src/lib/rhythm.ts), on its container (Sections.astro). A ground
+   repaints the color tokens inside it with its own pair, so a variant uses --color-text, --color-accent... and is
+   readable on any of them; both colors of a pair are checked together (TOKEN_PAIRS). */
+/* --ground is the color under the section, for what a variant lays over a picture. */
+[data-ground] {
+  --ground: var(--color-bg);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+[data-ground="tint"] {
+  --color-surface: var(--color-tint);
+  --color-text: var(--color-on-tint);
+  --color-text-muted: var(--color-on-tint);
+  --color-accent: var(--color-on-tint);
+  --color-accent-ink: var(--color-on-tint);
+  --color-secondary-ink: var(--color-on-tint);
+  --color-on-accent: var(--color-tint);
+  --color-focus: var(--color-on-tint);
+  --ground: var(--color-tint);
+  background: var(--color-tint);
+}
+
+[data-ground="inverse"] {
+  --color-surface: var(--color-inverse);
+  --color-text: var(--color-on-inverse);
+  --color-text-muted: var(--color-on-inverse);
+  --color-accent: var(--color-on-inverse);
+  --color-accent-ink: var(--color-on-inverse);
+  --color-secondary-ink: var(--color-on-inverse);
+  --color-on-accent: var(--color-inverse);
+  --color-focus: var(--color-on-inverse);
+  --ground: var(--color-inverse);
+  background: var(--color-inverse);
+}
+
+/* The mark the phone menu goes to (Sections.astro): at the top of its section, with no size, and always laid out, so a
+   browser that does not open it still scrolls to it. */
+[data-ground] {
+  position: relative;
+}
+
+.mark {
+  position: absolute;
+  inset-block-start: 0;
+}
+
+.mark > summary {
+  display: none;
+}
+
+.mark::details-content {
+  content-visibility: visible;
+  display: block;
+}
+
+[data-scale="regular"] {
+  --font-size-title: calc(var(--font-size-h2) * 1.1);
+  --section-space: calc(var(--space-4) * 1.2);
+}
+
+[data-scale="large"] {
+  --font-size-title: calc(var(--font-size-h2) * 1.3);
+  --section-space: calc(var(--space-4) * 1.4);
+}
+
+@media (min-width: 60rem) {
+  [data-scale="regular"] {
+    --font-size-title: calc(var(--font-size-h2) * 1.25);
+    --section-space: calc(var(--space-5) * 1.1);
+  }
+
+  [data-scale="large"] {
+    --font-size-title: calc(var(--font-size-h2) * 1.6);
+    --section-space: calc(var(--space-5) * 1.5);
+  }
+}
+
+/* Motion (US-21 S3; US-27 FR-007): only CSS and only for visitors with no preference against it. No two
+   sections in a row move with the scroll (src/lib/rhythm.ts). On the cover, the part of the drawing that turns does so
+   with the scroll, and the rest of the piece stays put. It starts and ends whole, so nothing is lost without it. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 
-  @supports (animation-timeline: view()) {
+  @supports (animation-timeline: scroll()) {
     /* Longhands on purpose: the minifier folds animation-timeline into the animation shorthand, which browsers drop. */
-    main > section {
-      animation-name: rise;
+    [data-scroll="moves"] .turns {
+      transform-box: view-box;
+      transform-origin: 500px 500px;
+      animation-name: turn;
       animation-timing-function: linear;
       animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 50%;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
     }
   }
 
-  @keyframes rise {
+  @keyframes turn {
     from {
-      translate: 0 var(--space-4);
+      rotate: 0deg;
+    }
+    to {
+      rotate: 60deg;
+    }
+  }
+}
+
+/* The interaction effects of the library (Harvi, 2026-12-31), in CSS alone and only without a preference against motion:
+   - Crossfade: a page fades into the next one of the site. A browser without it just changes the page.
+   - Shared element: what both pages have travels between them; the brand does (view-transition-name, in the header).
+   - Magnification: [data-effect="magnify"], a row of links where the one under the pointer grows and its neighbours less.
+   - Blur: [data-effect="focus"], a list of links where the others go out of focus. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  [data-effect] a {
+    transition-property: scale, filter, background-color, color;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @media (hover: hover) {
+    [data-effect="magnify"] a:hover {
+      scale: 1.14;
+    }
+
+    [data-effect="magnify"] li:hover + li > a,
+    [data-effect="magnify"] li:has(+ li:hover) > a {
+      scale: 1.05;
+    }
+
+    [data-effect="focus"]:has(a:hover) a:not(:hover) {
+      filter: blur(2px);
     }
   }
 }
@@ -86,6 +227,16 @@ html {
   margin-inline: auto;
 }
 
+/* A heading font of a single weight is never fattened by the browser. */
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-synthesis: none;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
 h1 {
   font-size: var(--font-size-h1);
   line-height: 1.15;
@@ -93,13 +244,26 @@ h1 {
 }
 
 h2 {
-  font-size: var(--font-size-h2);
-  line-height: 1.25;
-  margin-block: 0 var(--space-2);
+  font-size: var(--font-size-title, var(--font-size-h2));
+  line-height: 1.1;
+  margin-block: 0 var(--space-3);
 }
 
 section {
-  padding-block: var(--space-4);
+  padding-block: var(--section-space, var(--space-4));
+}
+
+/* Two sections in a row on the page's own ground: a single space parts them too, unless the first ends in
+   a map or the second starts with one, which keeps its own place above the card. */
+[data-ground="base"]:not([data-scale="display"], :has(> .map-to-edge))
+  + [data-ground="base"]
+  > section:first-child:not(.on-map) {
+  padding-block-start: 0;
+}
+
+/* The free sections of one variant share its ground: a single space parts them, not two. */
+[data-ground] section + section {
+  padding-block-start: 0;
 }
 
 .hero-grid {
@@ -156,11 +320,13 @@ section {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 600;
-  text-decoration: none;
 }
 
-.button:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .button:hover {
+    background: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
 }
 
 .hours-row {
@@ -174,6 +340,10 @@ h3 {
 
 address {
   font-style: normal;
+}
+
+.brand-logo {
+  flex: none;
 }
 
 .brand-logo img {

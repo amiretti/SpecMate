@@ -19,7 +19,7 @@ contrato de tokens **no cambia**: los tamaños nuevos se derivan con `calc()` en
 
 ## Constitution Check (pasa)
 
-- I ✅ sin dependencias. · III y ADR-0030 ✅ CSS puro, sin JavaScript, nada inline.
+- I ✅ una dependencia, aprobada por el developer (2026-12-31): `@fontsource/archivo-black` (OFL, 18 KB; decisión 10). · III y ADR-0030 ✅ CSS puro, sin JavaScript, nada inline.
 - IV ✅ rojo primero en todo AC con test. Lo visual no tiene test posible: se cierra con AC-10 y AC-15.
 - V ✅ los textos son datos escapados. · IX ✅ ritmo, dibujo y botón salen de tablas, sin modelo.
 - XI ✅ diferencial y acción llevan `source` y `confirmedBy`; el dibujo es decorativo (`alt=""`).
@@ -45,12 +45,17 @@ elegido por la composición, y la variante no recibe otra propiedad.
 5. **Dibujo por rubro.** SVG propio y monocromo en `src/assets/drawings/`, coloreado por tokens, de 8 KB como mucho.
    `compose confirm` escribe cuál va, desde la tabla de rubros. Entran `taller-mecanico`, `restaurante` y `ferreteria`;
    sin dibujo, la portada usa el recurso tipográfico.
-6. **Un solo recurso de scroll:** se saca `rise` de todas las secciones y queda uno en la portada. `gallery/Cinta` es la
-   excepción que se resuelve sola: si está en la página, la portada queda quieta. La skill `scroll-motion` se corrige.
+6. **Recursos de scroll, nunca dos seguidos** (cambiado con FR-007, 2026-12-31; antes, uno por página): se saca `rise` de
+   todas las secciones. La portada gira su dibujo y le cede el lugar a la sección que sigue si esa se mueve; dos escenas
+   juntas (`team/Escena`, `gallery/Cinta`) rompen el build nombrándolas (`scrolls` de `src/lib/rhythm.ts`).
 7. **Crítica acotada.** Un agente que no diseñó, con las guías de `impeccable` y de `antialgorithm`, critica las capturas
    una vez antes de cada entrega. Se corrige una vez y pasa a Harvi.
 8. **`impeccable` se usa solo como guía de lectura.** Su binario no se baja en esta historia.
 9. **El navegador de los ejemplos no cambia:** la CSP, los headers y los 8 controles quedan como están.
+
+10. **Archivo Black en lugar de Arial Black** (developer, 2026-12-31: "sí a Archivo Black"). Muchos celulares no traen Arial
+    Black, y ADR-0030 pide fuentes autoalojadas. Tiene su mismo ancho en el boceto. Se carga solo si los tokens del sitio
+    nombran Arial Black en `font.familyHeading`; los demás sitios no la descargan.
 
 ## Estructura
 
@@ -61,7 +66,7 @@ elegido por la composición, y la variante no recibe otra propiedad.
 | `templates/site/src/styles/global.css`, `src/sections/**`, `src/chrome/**` | Escala, fondos y rediseño |
 | `templates/site/src/assets/drawings/` | Tres dibujos |
 | `packages/cli/src/domain/{brief,composition}.ts` | Publica los dos datos; dibujo por rubro |
-| `.agents/skills/{scroll-motion,construccion}/`, `src/sections/README.md` | Un recurso por página; contrato de una variante |
+| `.agents/skills/{scroll-motion,construccion}/`, `src/sections/README.md` | Nunca dos recursos seguidos; contrato de una variante |
 
 ## Orden test-first y entregas
 

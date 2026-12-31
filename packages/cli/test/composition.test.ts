@@ -21,6 +21,7 @@ import {
   requireData,
   requireFiles,
   setVariant,
+  teamScene,
   withBase,
 } from '../src/domain/composition.ts';
 import type { SectionType } from '../src/domain/sections.ts';
@@ -82,6 +83,19 @@ describe('the base composition: a table, without a model (FR-001, decision 1)', 
 
   it('without a confirmed action every variant is Clasica', () => {
     expect(baseComposition(RESTAURANTE, undefined, all).entries.every((e) => e.variant === 'Clasica')).toBe(true);
+  });
+
+  it('gives the team its scene only when it can shine: 2 to 6 people, each with a photo, and a site that has it', () => {
+    const photo = { file: 'x', alt: 'x' };
+    const team = (n: number, without = 0) => Array.from({ length: n }, (_, i) => (i < without ? {} : { photo }));
+    expect([2, 6].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([true, true]);
+    expect([1, 7].map((n) => teamScene(team(n), ['Clasica', 'Escena']))).toEqual([false, false]);
+    expect(teamScene(team(3, 1), ['Clasica', 'Escena'])).toBe(false);
+    expect(teamScene(team(3), ['Clasica'])).toBe(false);
+    expect(teamScene(undefined, undefined)).toBe(false);
+    const entry = (scene: boolean) => baseComposition(['hero', 'team'], 'visit', all, scene).entries[1];
+    expect(entry(true)).toEqual({ type: 'team', variant: 'Escena', reason: 'todo el equipo tiene foto' });
+    expect(entry(false)?.variant).toBe('Clasica');
   });
 
   it('a section without confirmed data does not enter: it is missing (edge case of the spec)', () => {

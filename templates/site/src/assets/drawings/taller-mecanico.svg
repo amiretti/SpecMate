@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -14 1048 1010" aria-hidden="true">
+  <g class="turns">
+    <circle cx="500" cy="500" r="484" fill="var(--color-surface)"/>
+    <circle cx="500" cy="500" r="478" fill="none" stroke="var(--color-text)" stroke-width="12" stroke-opacity="0.16"/>
+    <circle cx="500" cy="500" r="462" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <circle cx="500" cy="500" r="420" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <circle cx="500" cy="500" r="374" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <circle cx="500" cy="500" r="328" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <circle cx="500" cy="500" r="282" fill="none" stroke="var(--color-text)" stroke-width="2" stroke-opacity="0.14"/>
+    <g fill="none" stroke="var(--color-inverse)" stroke-width="22" stroke-linecap="round">
+      <circle cx="500" cy="500" r="300" pathLength="20" stroke-dasharray="0 1" transform="rotate(0 500 500)"/>
+      <circle cx="500" cy="500" r="345.7" pathLength="20" stroke-dasharray="0 1" transform="rotate(4.5 500 500)"/>
+      <circle cx="500" cy="500" r="392" pathLength="20" stroke-dasharray="0 1" transform="rotate(9 500 500)"/>
+      <circle cx="500" cy="500" r="438" pathLength="20" stroke-dasharray="0 1" transform="rotate(13.5 500 500)"/>
+    </g>
+    <circle cx="500" cy="500" r="258" fill="var(--color-inverse)"/>
+    <circle cx="500" cy="500" r="236" fill="var(--color-accent)"/>
+    <circle cx="500" cy="500" r="168" fill="none" stroke="var(--color-inverse)" stroke-width="64" stroke-linecap="round" pathLength="5" stroke-dasharray="0 1" transform="rotate(-90 500 500)"/>
+    <path fill="var(--color-on-inverse)" d="M520 332L510 349.3L490 349.3L480 332L490 314.7L510 314.7zM676.1 459.7L657.9 468L641.6 456.4L643.5 436.5L661.7 428.2L678 439.8zM605.2 654.8L585.6 651L579.1 632.1L592.3 617L611.9 620.8L618.4 639.7zM395.5 655.1L381.8 640.6L387.5 621.4L407 616.7L420.7 631.3L415 650.4zM324.4 460.4L321.7 440.6L337.5 428.3L356 435.8L358.8 455.6L343 467.9z"/>
+    <circle cx="500" cy="500" r="104" fill="var(--color-inverse)"/>
+    <circle cx="500" cy="500" r="82" fill="var(--color-surface)"/>
+    <circle cx="500" cy="500" r="34" fill="var(--color-inverse)"/>
+  </g>
+  <g class="still">
+    <path fill="var(--color-secondary)" d="M-37 443.6A540 540 0 0 1 297.7 -0.7L392.9 234.8A286 286 0 0 0 215.6 470.1z"/>
+    <g fill="var(--color-inverse)" fill-opacity="0.28">
+      <path d="M171.8 465.5A330 330 0 0 1 376.4 194L392.9 234.8A286 286 0 0 0 215.6 470.1z"/>
+      <path d="M-37 443.6A540 540 0 0 1 297.7 -0.7L312.7 36.4A500 500 0 0 0 2.7 447.7z"/>
+      <path d="M62 366.1A458 458 0 0 1 120.3 243.9L191.6 292A372 372 0 0 0 144.3 391.2z"/>
+      <path d="M149.2 205.6A458 458 0 0 1 250.6 115.9L297.4 188A372 372 0 0 0 215 260.9z"/>
+    </g>
+    <g fill="var(--color-inverse)">
+      <circle cx="91.3" cy="427.9" r="15"/>
+      <circle cx="318.1" cy="127" r="15"/>
+    </g>
+  </g>
+</svg>

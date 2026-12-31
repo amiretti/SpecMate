@@ -122,7 +122,8 @@ type SiteCommand =
   | 'domain'
   | 'brief'
   | 'compose'
-  | 'content';
+  | 'content'
+  | 'map';
 
 async function guardInside(deps: ResolveDeps) {
   const specmate = await deps.folder.realPath(await deps.specmateRoot());

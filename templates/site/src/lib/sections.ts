@@ -120,6 +120,13 @@ export function hasSection(type: SectionType, site: Site): boolean {
 }
 
 /**
+ * Whether an entry of the composition renders something: a library section with its data, or an a-medida one with its
+ * content. Sections.astro leaves out the rest, so the rhythm (US-27) is that of the sections the page shows.
+ */
+export const isShown = (entry: Entry, site: Site): boolean =>
+  entry.type === CUSTOM_TYPE ? site.custom[entry.variant] !== undefined : hasSection(entry.type, site);
+
+/**
  * The title of the location section (US-23 S3, decision L6; ADR-0035): "Ubicación" only with a confirmed address; with
  * only a service area it is "Zona de atención", with no address, map nor "Cómo llegar".
  */
@@ -127,6 +134,7 @@ export const locationTitle = (site: Pick<Site, 'address'>): string =>
   site.address === undefined ? 'Zona de atención' : 'Ubicación';
 
 const NAV_LABELS: Partial<Record<SectionType, (site: Site) => string>> = {
+  services: () => 'Servicios',
   about: () => 'Nosotros',
   team: () => 'Equipo',
   prices: () => 'Precios',
@@ -138,11 +146,18 @@ const NAV_LABELS: Partial<Record<SectionType, (site: Site) => string>> = {
   faq: () => 'Preguntas frecuentes',
 };
 
-/** The header links: one per section of the page that has a label, in the order of the composition. */
+/** Where the phone menu goes to reach a section and close itself (src/chrome/header/Sticky.astro, Sections.astro). */
+export const closingId = (id: string): string => `ir-${id}`;
+export const closingHref = (href: string): string => href.replace('#', '#ir-');
+
+/**
+ * The header links: one per section of the page that has a label, in the order of the composition. "Servicios" goes to
+ * the first free section of the brief, the only one whose id is not of its type (US-27 FR-010).
+ */
 export function navLinks(site: Site, types: readonly SectionType[]): { href: string; label: string }[] {
   return types.flatMap((type) => {
     const label = NAV_LABELS[type];
-    const id = SECTION_IDS[type as keyof typeof SECTION_IDS];
+    const id = type === 'services' ? site.sections[0]?.id : SECTION_IDS[type];
     return label && id && hasSection(type, site) ? [{ href: `/#${id}`, label: label(site) }] : [];
   });
 }
@@ -150,7 +165,7 @@ export function navLinks(site: Site, types: readonly SectionType[]): { href: str
 /** The reason of a composition entry: from 1 to 200 visible characters (graphemes of the trimmed text). */
 export const REASON_MAX = 200;
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
-const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
+export const visibleLength = (text: string): number => [...graphemes.segment(text.trim())].length;
 
 /**
  * Control, bidi and invisible characters: the same set the CLI refuses in a reason (packages/cli/src/domain/
@@ -165,7 +180,7 @@ const isHidden = (code: number): boolean =>
   code === 0x2060 ||
   (code >= 0x2066 && code <= 0x2069) ||
   code === 0xfeff;
-const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
+export const hasHidden = (text: string): boolean => [...text].some((ch) => isHidden(ch.codePointAt(0) ?? 0));
 
 const ENTRY_KEYS = new Set(['key', 'reason', 'custom']);
 const LIST_ENTRY_KEYS = new Set(['key', 'custom']);

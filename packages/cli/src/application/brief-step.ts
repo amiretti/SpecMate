@@ -8,9 +8,11 @@ import { parseProfileStep } from '../domain/business-profile.ts';
 import { type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
+import { parseMapStep } from '../domain/map.ts';
 import { parseDomainStep, siteUrlOf } from '../domain/site-domain.ts';
 import { parseSlug } from '../domain/slug.ts';
 import { type InventoryDeps, resolveSite } from './inventory-client-folder.ts';
+import { checkMapFile } from './map-step.ts';
 import type { SiteBrief, SiteComposition } from './ports.ts';
 
 export interface BriefDeps extends Pick<InventoryDeps, 'folder' | 'relevamiento' | 'specmateRoot'> {
@@ -70,15 +72,17 @@ export async function briefInputs(
   subdomain: string | undefined,
   deps: Pick<BriefDeps, 'relevamiento'>,
 ): Promise<BriefInputs> {
-  const read = (name: 'profile' | 'business' | 'logo' | 'domain' | 'content') => deps.relevamiento.readStep(site, name);
-  const [profile, business, logo, domain, content] = await Promise.all([
+  const read = (name: 'profile' | 'business' | 'logo' | 'domain' | 'content' | 'map') =>
+    deps.relevamiento.readStep(site, name);
+  const [profile, business, logo, domain, content, map] = await Promise.all([
     read('profile').then(parseProfileStep),
     read('business').then(parseBusinessStep),
     read('logo').then(parseLogoStep),
     read('domain').then(parseDomainStep),
     read('content').then(parseContentStep),
+    read('map').then(parseMapStep),
   ]);
-  return { profile, business, logo, domain, content, siteUrl: siteUrlOf(domain, parseSlug(slug), subdomain) };
+  return { profile, business, logo, domain, content, map, siteUrl: siteUrlOf(domain, parseSlug(slug), subdomain) };
 }
 
 export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise<BriefResult> {
@@ -95,6 +99,7 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
   if (gaps.length > 0) return { ready: false, gaps, written: false, file };
   await checkLogoCopies(site, inputs.logo, deps);
   await checkPhotoCopies(site, inputs.content, deps);
+  if (inputs.map) await checkMapFile(site, inputs.map, deps);
   const brief = buildBrief(inputs);
   await deps.siteBrief.validate(site, { $schemaVersion: 1, brief });
   if (request.check) {

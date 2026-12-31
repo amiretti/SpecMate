@@ -12,8 +12,9 @@ description: >-
 # Scroll de referencia
 
 Pedido del developer (US-24, L9): el scroll de un sitio tiene que estar a la altura de
-las páginas de vanguardia, como las de Apple. **Cada vez que una sección lo permita, se
-usa uno de estos cinco recursos.** Una barra de scroll lateral nunca es la solución.
+las páginas de vanguardia, como las de Apple. **Son recursos disponibles, nunca
+obligatorios** (US-27, FR-007): se usa uno cuando la sección tiene contenido para lucirlo, y una página puede no usar
+ninguno. Si usa varios, no repite el mismo ni los pone en dos secciones seguidas: si todo se mueve, nada se destaca. Una barra de scroll lateral nunca es la solución.
 
 ## Los cinco recursos
 
@@ -71,6 +72,20 @@ Firefox 159, octubre de 2026; Chrome 115 y Safari 26 antes) y de `position: stic
    fijo mismo (`clip`).
 7. **Peso:** la variante suma 30 KB como mucho y cada foto pesa como mucho 250 KB
    (ADR-0030). Un recurso que pide más cuadros de los que entran no se usa.
+
+## Efectos de interacción (Harvi, 2026-12-31, todos los sitios)
+
+Ningún enlace se subraya, ni en reposo ni en hover. En su lugar, cuando la sección lo necesite:
+
+| Efecto | Para qué | Cómo está hecho |
+|---|---|---|
+| **Crossfade** | Pasar de una página a otra, o de un panel a otro, sin corte | `@view-transition { navigation: auto }`; donde no hay soporte, cambia sin efecto |
+| **Shared element** | Que el ojo siga lo que estaba mirando: la marca, el título de una tarjeta que se abre | el mismo `view-transition-name` en las dos vistas |
+| **Magnification** | Una fila corta de enlaces o íconos, como el menú | `data-effect="magnify"` |
+| **Blur** | Que el dato bajo el cursor salte a la vista en una lista, o el fondo de un panel | `data-effect="focus"`; `::backdrop` |
+
+Están en `global.css`, en CSS puro y solo sin preferencia de movimiento reducido. Uno por grupo de enlaces: no se suman.
+No cuentan como recurso de scroll.
 
 ## Cómo se verifica
 

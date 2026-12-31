@@ -1,9 +1,13 @@
 ---
+import Directions from '../../components/Directions.astro';
+import PlaceMap from '../../components/PlaceMap.astro';
 import { hasSection, locationTitle, SECTION_IDS } from '../../lib/sections.ts';
-// Ubicación Clasica (US-23 S3-S5): the confirmed address with "Cómo llegar", and the service area. The address and
-// "Cómo llegar" only with a confirmed address (ADR-0035); with only a service area the section is "Zona de atención"
-// (locationTitle, decision L6); nothing without address nor area.
-import { addressText, directionsUrl, type Site } from '../../lib/site.ts';
+// Ubicación Clasica (US-23 S3-S5; US-27 FR-008): the confirmed address, large, with "Cómo llegar" next to it, or right under it when
+// both do not fit in a line, and the
+// service area. The address and "Cómo llegar" only with a confirmed address (ADR-0035); with only a service area the
+// section is "Zona de atención" (locationTitle, decision L6); nothing without address nor area. With a map (ADR-0043) it is the whole
+// background and the same data go on a card over it.
+import { addressText, type Site } from '../../lib/site.ts';
 
 interface Props {
   site: Site;
@@ -11,38 +15,138 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.location;
-const directions = directionsUrl(site);
 ---
 
 {
   hasSection('location', site) && (
-    <section id={id} aria-labelledby={`titulo-${id}`}>
-      <div class="container">
+    <section id={id} aria-labelledby={`titulo-${id}`} class={site.map && 'on-map map-to-edge'}>
+      <div class:list={['container', site.map && 'card']}>
         <h2 id={`titulo-${id}`}>{locationTitle(site)}</h2>
         {site.address && (
-          <>
-            <h3>Dirección</h3>
+          <div class="place">
             <address>{addressText(site.address)}</address>
-            {directions && (
-              <p>
-                <a href={directions} rel="noopener noreferrer">
-                  Cómo llegar
-                </a>
-              </p>
-            )}
-          </>
+            <Directions site={site} id="mapas-ubicacion" cover={site.map !== undefined} />
+          </div>
         )}
         {site.areaServed.length > 0 && (
-          <>
+          <div class="area">
             {site.address && <h3>Zona de atención</h3>}
-            <ul>
+            <ul class:list={{ alone: !site.address }}>
               {site.areaServed.map((zone) => (
                 <li>{zone}</li>
               ))}
             </ul>
-          </>
+          </div>
         )}
       </div>
+      {site.map && <PlaceMap map={site.map} />}
     </section>
   )
 }
+
+<style>
+  .place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+  address {
+    flex: 0 1 auto;
+    font-size: var(--font-size-statement);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .place + .area {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-rule);
+  }
+  h3 {
+    margin-block: 0 var(--space-1);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .alone {
+    font-size: var(--font-size-statement);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  @media (min-width: 60rem) {
+    address {
+      font-size: calc(var(--font-size-h2) * 1.15);
+    }
+  }
+  .on-map {
+    --map-size: 21rem;
+    --map-free: 17.5rem;
+    --map-inset: 0 0 calc(100% - var(--map-size));
+    --osm-rise: calc(var(--map-size) - var(--map-free) + var(--space-1));
+    --pin-x: 50%;
+    --pin-y: 10.5rem;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: var(--map-free) var(--space-4);
+    background: var(--color-surface);
+  }
+  .card {
+    --shadow: color-mix(in srgb, var(--color-inverse) 45%, transparent);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    box-shadow: 0 18px 50px -18px var(--shadow);
+  }
+  /* Over the link that covers the map, so they can be selected. */
+  .card h2,
+  .card address,
+  .card .area {
+    position: relative;
+    z-index: 2;
+  }
+  .card .place {
+    display: grid;
+    justify-items: start;
+  }
+  .card address {
+    font-size: calc(var(--font-size-base) * 1.25);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  @media (min-width: 48rem) {
+    .on-map {
+      --edge: max(var(--space-2), (100% - var(--content-width)) / 2);
+      --map-inset: 0;
+      --osm-rise: 0;
+      --pin-x: 76%;
+      --pin-y: 50%;
+      display: grid;
+      align-items: center;
+      min-block-size: 35rem;
+      padding-block: var(--space-5);
+    }
+    .card {
+      inline-size: 24rem;
+      margin-inline: var(--edge) 0;
+      padding: var(--space-4);
+    }
+  }
+  @media (min-width: 60rem) {
+    .on-map {
+      --pin-x: 61%;
+    }
+    .card {
+      inline-size: 27rem;
+    }
+  }
+</style>

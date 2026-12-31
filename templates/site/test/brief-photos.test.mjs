@@ -2,7 +2,7 @@
 // PNG, JPEG or WebP files directly in src/assets/photos/, inside the repo, with the guarantees of the logo: a path that
 // leaves the folder, an absolute path, a symlink that resolves outside it or another format fails naming the field,
 // confirmed or not. Only confirmed photos are published, processed with sharp to AVIF and WebP (a team photo at most
-// 480 px wide, a gallery photo at most 1600 px, never enlarged) as /photos/photo.<hash>.<ext>: neither the original,
+// 1040 px wide, a gallery photo at most 1600 px, never enlarged) as /photos/photo.<hash>.<ext>: neither the original,
 // nor its metadata (EXIF, GPS, XMP, ICC), nor the client's file name reaches dist/. A file used twice is published
 // once per size, and a photo over MAX_PHOTO_MEGAPIXELS fails before it is decoded.
 import assert from 'node:assert/strict';
@@ -424,7 +424,7 @@ describe('dist/ holds only the processed confirmed photos (AC-3, AC-4)', () => {
 
   it('each confirmed photo is published once per size, as AVIF and WebP, under /photos/', () => {
     const photos = names.filter((n) => n.startsWith('photos/'));
-    // lucia: team (480) and gallery (1200, not enlarged); mesa: gallery once, though listed twice. Two formats each.
+    // lucia: team (1040) and gallery (1200, not enlarged); mesa: gallery once, though listed twice. Two formats each.
     assert.equal(photos.length, 6, photos.join(', '));
     for (const name of photos) assert.match(name, /^photos\/photo\.[0-9a-f]{8}\.(avif|webp)$/);
   });

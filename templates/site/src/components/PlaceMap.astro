@@ -1,0 +1,177 @@
+---
+// The map of the place behind Ubicación (ADR-0043): the streets of the site's own file, a pin on the confirmed point and
+// the attribution, in the colors of the site. It asks nothing to anyone. The section it goes into is `position: relative`
+// and `isolation: isolate`, and says with custom properties where the map is (--map-inset) and where the pin is in it
+// (--pin-x, --pin-y); the "Cómo llegar" of the section covers the map with its link (Directions, `cover`), so the map is
+// decorative for assistive technology. From back to front: streets and pin (-1), the card, that link (1), and the
+// attribution and the texts of the card (2).
+import { readMap } from '../lib/map.ts';
+import type { Site } from '../lib/site.ts';
+
+interface Props {
+  map: NonNullable<Site['map']>;
+}
+
+const { layers, names } = readMap(__SITE_ROOT__, Astro.props.map);
+---
+
+<div class="map">
+  <div class="plane" aria-hidden="true">
+    <svg class="streets" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice">
+      {layers.map((layer) => <path class={layer.name} d={layer.d} />)}
+      {
+        names.map((name) => (
+          <text x={name.x} y={name.y} transform={name.transform}>
+            {name.text}
+          </text>
+        ))
+      }
+    </svg>
+    <svg class="pin" viewBox="0 0 36 48">
+      <path d="M18 47C13 37 2 29 2 17.5a16 16 0 0 1 32 0C34 29 23 37 18 47z"></path>
+      <circle cx="18" cy="17.5" r="6"></circle>
+    </svg>
+  </div>
+  <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+</div>
+
+<style>
+  .map {
+    position: absolute;
+    inset: var(--map-inset, 0);
+    overflow: clip;
+  }
+  /* Centred on the pin and as big as it takes to reach every edge: the point of the file, its center, is under the pin
+     at any size. The smallest width, with the size of the names, keeps a street name at 12 px or more. */
+  .plane {
+    --plane-min: 70rem;
+    --name-size: 18px;
+    position: absolute;
+    z-index: -1;
+    inset-inline-start: var(--pin-x);
+    inset-block-start: var(--pin-y);
+    inline-size: max(2 * var(--pin-x), 2 * (100% - var(--pin-x)), var(--plane-min));
+    block-size: max(2 * var(--pin-y), 2 * (100% - var(--pin-y)));
+    translate: -50% -50%;
+    background: var(--color-surface);
+  }
+  .streets {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .streets path {
+    vector-effect: non-scaling-stroke;
+  }
+  .streets .park,
+  .streets .water {
+    stroke: none;
+  }
+  .park {
+    fill: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface));
+  }
+  .water {
+    fill: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface));
+  }
+  .rail {
+    stroke: color-mix(in srgb, var(--color-text) 35%, var(--color-surface));
+    stroke-width: 2;
+    stroke-linecap: butt;
+    stroke-dasharray: 8 6;
+  }
+  .minor {
+    stroke-width: 4;
+  }
+  .mid {
+    stroke-width: 7;
+  }
+  .major {
+    stroke: color-mix(in srgb, var(--color-accent) 34%, var(--color-bg));
+    stroke-width: 10;
+  }
+  .streets text {
+    fill: var(--color-text);
+    stroke: var(--color-surface);
+    stroke-width: 5px;
+    paint-order: stroke;
+    font-size: var(--name-size);
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  /* Its tip is the middle of its foot. The outline is the pair of its own color, so it is seen on any palette. */
+  .pin {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: 3.4rem;
+    translate: -50% -100%;
+    fill: var(--color-secondary);
+    stroke: var(--color-on-secondary);
+    stroke-width: 1.5;
+    filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--color-inverse) 35%, transparent));
+  }
+  .pin circle {
+    fill: var(--color-on-secondary);
+  }
+  .osm {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 var(--osm-rise, 0) auto;
+    padding: 0.2rem 0.7rem;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: calc(var(--font-size-small) * 0.85);
+  }
+  @media (hover: hover) {
+    .osm:hover {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+  }
+  .osm:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  @media (min-width: 60rem) {
+    .plane {
+      --plane-min: 76rem;
+    }
+    .minor {
+      stroke-width: 5;
+    }
+    .mid {
+      stroke-width: 9;
+    }
+    .major {
+      stroke-width: 12;
+    }
+  }
+  @media (min-width: 90rem) {
+    .plane {
+      --plane-min: 96rem;
+      --name-size: 13px;
+    }
+  }
+  @media (min-width: 130rem) {
+    .plane {
+      --plane-min: 120rem;
+      --name-size: 11px;
+    }
+  }
+  /* With the pointer on the map, or the focus on "Cómo llegar", the pin lifts off the street. */
+  @media (prefers-reduced-motion: no-preference) {
+    .pin {
+      transition-property: translate;
+      transition-duration: 200ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @media (hover: hover) {
+      :global(section:has(.cover:hover)) .pin {
+        translate: -50% -110%;
+      }
+    }
+  }
+</style>

@@ -1,7 +1,8 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Precios Tarjetas (US-24): each confirmed concept as a card in a grid, with the price as written in the brief on an
-// accent band and the detail below; nothing without a confirmed price.
+// Precios Tarjetas (US-24; US-27 T007): the first confirmed price of the brief leads, larger and in the secondary
+// color; the others go beside it, or below when they are many. The price reads as written: a "desde" before a number
+// is only set smaller, over it. Nothing without a confirmed price.
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -10,6 +11,16 @@ interface Props {
 
 const { site } = Astro.props;
 const id = SECTION_IDS.prices;
+
+/** "desde $ 48.000" in its two parts; any other price is one. Joined by a space they are the confirmed text. */
+function parts(price: string): { from?: string | undefined; amount: string } {
+  const [, from, amount] = price.match(/^(desde) (.*\d.*)$/i) ?? [];
+  return amount ? { from, amount } : { amount: price };
+}
+const items = site.prices.map((item) => ({ ...item, ...parts(item.price) }));
+/** A price written in words, or a range, does not fit at the size of a number. */
+const WORDY = 11;
+const BESIDE = 2;
 ---
 
 {
@@ -17,11 +28,13 @@ const id = SECTION_IDS.prices;
     <section id={id} aria-labelledby={`titulo-${id}`}>
       <div class="container">
         <h2 id={`titulo-${id}`}>Precios</h2>
-        <ul class="cards">
-          {site.prices.map((item) => (
-            <li class="card">
+        <ul class:list={['prices', { single: items.length === 1, many: items.length - 1 > BESIDE }]}>
+          {items.map((item) => (
+            <li>
               <h3>{item.concept}</h3>
-              <p class="price">{item.price}</p>
+              <p class:list={['price', { wordy: item.amount.length > WORDY }]}>
+                {item.from && <span class="from">{item.from}</span>} <span class="amount">{item.amount}</span>
+              </p>
               {item.detail && <p class="detail">{item.detail}</p>}
             </li>
           ))}
@@ -32,41 +45,101 @@ const id = SECTION_IDS.prices;
 }
 
 <style>
-  .cards {
+  .prices {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: var(--space-3);
   }
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: var(--focus-width) solid var(--color-text-muted);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    color: var(--color-text);
+  li {
+    display: grid;
+    align-content: end;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+  li + li:not(:nth-child(2)) {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-rule);
   }
   h3 {
     margin: 0;
-    overflow-wrap: anywhere;
+    font-size: var(--font-size-lead);
+    line-height: 1.3;
   }
   .price {
+    order: -1;
     margin: 0;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-weight: bold;
+  }
+  .from {
+    display: block;
+    color: var(--color-text-muted);
+  }
+  .amount {
+    font-family: var(--font-heading);
+    font-size: calc(var(--font-size-h2) * 1.25);
+    font-weight: 700;
+    font-synthesis: none;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .price {
+    text-wrap: balance;
+  }
+  .wordy .amount {
     font-size: var(--font-size-h2);
-    overflow-wrap: anywhere;
   }
   .detail {
     margin: 0;
     color: var(--color-text-muted);
-    overflow-wrap: anywhere;
+  }
+
+  /* The one that leads: its number is the largest, in the secondary color where it can be read (tokens.ts). */
+  li:first-child .amount {
+    color: var(--color-secondary-ink);
+    font-size: calc(var(--font-size-display) * 1.08);
+    line-height: 1;
+  }
+  li:first-child .wordy .amount {
+    font-size: calc(var(--font-size-h2) * 1.3);
+  }
+
+  /* In a row the numbers stand on one line, the concepts on the next and the details under them. */
+  @media (min-width: 60rem) {
+    .prices {
+      grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+      gap: var(--space-1) var(--space-4);
+    }
+    li {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-content: normal;
+    }
+    li + li:not(:nth-child(2)) {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .price {
+      align-self: end;
+    }
+    .amount {
+      font-size: calc(var(--font-size-h2) * 1.35);
+    }
+    /* One other price takes the room of two. */
+    li:nth-child(2):last-child {
+      grid-column: span 2;
+    }
+    .single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .many {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .many li:first-child {
+      grid-column: 1 / -1;
+    }
+    .many li:not(:last-child) {
+      margin-block-end: var(--space-3);
+    }
   }
 </style>

@@ -8,6 +8,7 @@ import {
   confirmAll,
   confirmData,
   type DataField,
+  geoFromText,
   type HoursEntry,
   markNotApplicable,
   parseBusinessStep,
@@ -34,6 +35,7 @@ export interface DataResult {
 
 export type DataChange =
   | { action: 'set'; field: DataField; value: unknown }
+  | { action: 'geo'; latitude: string; longitude: string }
   | { action: 'confirm'; field: DataField }
   | { action: 'confirm-all' }
   | { action: 'na'; field: DataField }
@@ -78,6 +80,9 @@ export async function changeData(
   switch (change.action) {
     case 'set':
       next = setData(business, change.field, change.value, category);
+      break;
+    case 'geo':
+      next = setData(business, 'geo', geoFromText(change.latitude, change.longitude));
       break;
     case 'confirm':
       next = confirmData(business, change.field, by);

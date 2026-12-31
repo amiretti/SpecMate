@@ -34,7 +34,7 @@ monorepo.
   (revisión de seguridad de US-14), dibujado a ese alto. Otro formato rompe el build. Un logo o un
   `src/assets/brand/` que sea symlink tiene que resolver dentro del repo y en su propio `src/assets/brand/`.
   Las fotos de portada, equipo y galería siguen la misma garantía en `src/assets/photos/` (PNG, JPEG o WebP; `assetPath`):
-  `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 480 px (equipo) o 1600 px (galería) como máximo, y la portada a 480, 800 y 1200 px,
+  `src/lib/photos.ts` publica solo las confirmadas, en AVIF y WebP, a 1040 px (equipo) o 1600 px (galería) como máximo, y la portada a 480, 800 y 1200 px,
   y sin agrandar, como `/photos/photo.<hash>.<ext>` (`src/pages/photos/[file].ts`), sin EXIF ni el nombre del archivo
   del cliente. Cada formato pesa como mucho 250 KB (ADR-0030): si no entra, se recomprime con menos calidad y, si
   tampoco, el build falla nombrando el archivo (US-24). La portada sale además en JPEG para `og:image` (`shareImage`).
@@ -66,7 +66,7 @@ monorepo.
   Una variante nombrada sin archivo rompe el build nombrándola. `index.astro` no escribe secciones a mano: sin composición
   usa `DEFAULT_COMPOSITION`, la variante `Clasica` de cada tipo (US-23, US-24). Los ids son del tipo (`SECTION_IDS`), así que
   una composición lleva una variante por tipo, y un tipo repetido rompe el build. Una variante no renderiza nada si
-  `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`).
+  `hasSection(tipo, site)` es falso, y el header enlaza solo a las secciones de la composición con datos (`navLinks`; "Servicios" va a la primera sección libre).
   Horarios (`hours`) y ubicación (`location`) son dos secciones. Servicios son las secciones libres del brief.
   **Sección a medida** (US-25 FR-008, FR-009; ADR-0032 §5): lo que la biblioteca no tiene vive en el repo del cliente,
   `src/sections/a-medida/<Nombre>.astro`, con clave `a-medida/<Nombre>` y `custom: true` en la composición (en la forma de
@@ -97,12 +97,26 @@ monorepo.
   `inverse`; `test/chrome-footer.test.mjs`). Los enlaces `tel:`, `wa.me` y `mailto:` salen solo de `contactLinks`
   (`src/lib/contact.ts`), que usan la sección de contacto y el footer.
 - **Movimiento solo en CSS** (US-21): toda `animation` o `transition` va dentro de
-  `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Las
-  secciones suben al entrar en pantalla con `animation-timeline: view()` y sin tocar la opacidad, para que el contraste
-  no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
+  `@media (prefers-reduced-motion: no-preference)`, y lo controla `chrome-header` sobre el CSS de las 3 variantes. Dos
+  secciones seguidas nunca se mueven con el scroll (US-27 FR-007, `scrolls` de `src/lib/rhythm.ts`): la portada (la parte
+  `turns` del dibujo) le cede el lugar a la que sigue, y dos escenas juntas (`gallery/Cinta`, `team/Escena`) rompen el build
+  nombrándolas. Ninguna toca la opacidad de un texto, para que el contraste no dependa del scroll. Se escribe en longhands, porque el minificador mete `animation-timeline` en el shorthand y el
   navegador lo descarta.
+- **Ritmo** (US-27, `src/lib/rhythm.ts`): cada variante tiene su fila `{ layout, scale, ground? }` y `Sections.astro` pone
+  cada sección en un contenedor con `data-layout`, `data-ground` y `data-scale`. La portada es la única `display` y dos
+  secciones seguidas nunca repiten las tres cosas. `global.css` redefine los tokens de color con el par de cada fondo.
+- **Dibujo del rubro** (US-27): `src/assets/drawings/<drawing>.svg`, en línea y decorativo, solo sin foto de portada
+  confirmada. `src/lib/drawings.ts` (`readDrawing`) lo revisa en cada build: archivo regular, sin links, 8 KB como mucho y
+  solo formas y atributos de su lista, con colores por tokens; cualquier otra cosa rompe el build.
+- **Mapa de Ubicación** (ADR-0043): `src/assets/map/ubicacion.svg`, el único archivo que acepta `brief.map`, que
+  confirmado exige `address` y `geo` confirmados (`site.map`). `brief.map.sha256` es el del archivo confirmado: si los bytes que lee
+  el build son otros, falla. Es dato no confiable: `src/lib/map.ts` lo lee contra su
+  gramática completa (40 KB como mucho, 6 capas de calles y hasta 7 nombres) y `PlaceMap.astro` lo vuelve a escribir
+  escapado, nunca tal cual. La atribución "© OpenStreetMap" va siempre. Los tests usan un mapa inventado
+  (`test/fixtures/map/`), nunca datos reales.
 - **Estilos desde `src/data/tokens.json`** (custom properties en `/tokens.css`), sin
-  valores sueltos en el CSS escrito a mano; fuentes autoalojadas.
+  valores sueltos en el CSS escrito a mano; fuentes autoalojadas. Las medidas nuevas se derivan de los tokens con
+  `calc()` en `global.css`. Archivo Black se carga solo si `font.familyHeading` nombra Arial Black (`headingStack`).
 - **Orígenes externos solo de la lista blanca del brief**, con motivo: `brief.allowedOrigins`
   (`{ origin, reason }`, https exacto) en `relevamiento.json`; vacía en las 3 variantes.
 - `_headers` versionado con CSP, HSTS (sin `includeSubDomains` por defecto), `nosniff`,

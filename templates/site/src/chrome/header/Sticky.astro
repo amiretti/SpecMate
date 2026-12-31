@@ -2,7 +2,11 @@
 // Header variant (US-21 S1, #61): fixed at the top while the page scrolls, the logo and the name, and the navigation
 // with no underline at rest. Below 48rem the links fold into a <details> menu, so the bar fits a phone with no
 // JavaScript; one list or the other is rendered (display: none hides the other from assistive technology too).
+// Choosing a section closes the menu, with HTML alone: its links go to a mark inside a closed <details> of the same name
+// as the menu (Sections.astro); the browser opens the one it goes to, and only one of a name is open at a time. A browser
+// that may not do it keeps the plain links, which leave the menu open.
 import Logo from '../../components/Logo.astro';
+import { closingHref } from '../../lib/sections.ts';
 import type { Site } from '../../lib/site.ts';
 
 interface Props {
@@ -10,20 +14,29 @@ interface Props {
   links: { href: string; label: string }[];
 }
 
+/** More links than these do not fit one line beside the name on a tablet, so the menu stays folded until 60rem. */
+const MANY = 6;
+
 const { site, links } = Astro.props;
 ---
 
 <header class="site-header">
   <div class="container inner">
     <a class="brand" href="/">{site.logo && <Logo logo={site.logo} />}<span>{site.name}</span></a>
-    <nav aria-label="Secciones">
-      <ul class="bar">
+    <nav aria-label="Secciones" class:list={{ many: links.length > MANY }}>
+      <ul class="bar" data-effect="magnify">
         {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
       </ul>
-      <details class="menu">
-        <summary>Menú</summary>
-        <ul>
+      <details class="menu" name="menu">
+        <summary>
+          <span class="bars" aria-hidden="true"></span>
+          <span class="word">Menú</span>
+        </summary>
+        <ul class="plain">
           {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        </ul>
+        <ul class="closing">
+          {links.map((link) => <li><a href={closingHref(link.href)}>{link.label}</a></li>)}
         </ul>
       </details>
     </nav>
@@ -35,17 +48,17 @@ const { site, links } = Astro.props;
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-surface);
+    background: var(--color-bg);
     color: var(--color-text);
     padding-block: var(--space-1);
-    border-block-end: var(--focus-width) solid var(--color-tint);
+    border-block-end: calc(var(--focus-width) / 3) solid var(--color-surface);
   }
 
   .inner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    min-block-size: calc(var(--header-size) - var(--space-1) * 2 - var(--focus-width) / 3);
     gap: var(--space-1) var(--space-2);
   }
 
@@ -53,9 +66,12 @@ const { site, links } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    min-inline-size: 0;
+    view-transition-name: brand;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
   }
 
   ul {
@@ -71,8 +87,9 @@ const { site, links } = Astro.props;
 
   nav a {
     display: block;
-    padding: var(--space-1) var(--space-2);
-    text-decoration: none;
+    padding: var(--space-1);
+    font-size: var(--font-size-small);
+    font-weight: 550;
   }
 
   nav a:hover,
@@ -85,29 +102,111 @@ const { site, links } = Astro.props;
     display: none;
   }
 
+  /* Three bars, never the word (Harvi, 2026-12-31, every site): the name is there for a screen reader only. */
   summary {
-    padding: var(--space-1) var(--space-2);
-    font-weight: 600;
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    margin-inline-end: calc(var(--space-1) * -1);
+    list-style: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .menu[open] ul {
-    padding-block: var(--space-1);
+  .word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: clip;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bars {
+    --step: 0.45rem;
+    position: relative;
+    inline-size: 1.6rem;
+    block-size: 0.16rem;
+    background: currentColor;
+  }
+
+  .bars::before,
+  .bars::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+  }
+
+  .bars::before {
+    translate: 0 calc(var(--step) * -1);
+  }
+
+  .bars::after {
+    translate: 0 var(--step);
+  }
+
+  /* Open, it is a cross. */
+  [open] .bars {
+    background: transparent;
+  }
+
+  [open] .bars::before {
+    translate: 0;
+    rotate: 45deg;
+  }
+
+  [open] .bars::after {
+    translate: 0;
+    rotate: -45deg;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Under the bar, over the page: opening the menu moves nothing. */
+  .menu ul {
+    position: absolute;
+    inset-block-start: var(--header-size);
+    inset-inline: 0;
+    max-block-size: calc(100svh - var(--header-size));
+    overflow-y: auto;
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    background: var(--color-bg);
+    border-block-end: var(--focus-width) solid var(--color-text);
+  }
+
+  .closing {
+    display: none;
+  }
+
+  @supports selector(::details-content) {
+    .plain {
+      display: none;
+    }
+
+    .closing {
+      display: block;
+    }
+  }
+
+  .menu a {
+    padding: var(--space-1);
+    font-size: var(--font-size-base);
   }
 
   nav {
     margin-inline-start: auto;
   }
 
-  nav:has(.menu[open]) {
-    flex-basis: 100%;
-  }
-
   @media (min-width: 48rem) {
     .bar {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-1);
+      justify-content: flex-end;
+      gap: 0 var(--space-1);
     }
 
     .menu {
@@ -115,8 +214,26 @@ const { site, links } = Astro.props;
     }
   }
 
+  @media (min-width: 48rem) and (max-width: 59.99rem) {
+    .many .bar {
+      display: none;
+    }
+
+    .many .menu {
+      display: block;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    nav a,
+    .bars,
+    .bars::before,
+    .bars::after {
+      transition-property: background-color, rotate, translate;
+      transition-duration: 220ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .menu a,
     summary {
       transition:
         background-color 0.2s ease,

@@ -1,6 +1,7 @@
 ---
 import { hasSection, SECTION_IDS } from '../../lib/sections.ts';
-// Horarios Clasica (US-23 S4, S5): the confirmed hours as a list of days and times; nothing without hours.
+// Horarios Clasica (US-23 S4, S5; US-27 FR-008): the confirmed hours as the sign on a door, days on one side and large
+// times on the other, beside the title; one row fills it as well as seven. Nothing without hours.
 import { hoursText, type Site } from '../../lib/site.ts';
 
 interface Props {
@@ -14,11 +15,11 @@ const id = SECTION_IDS.hours;
 {
   hasSection('hours', site) && (
     <section id={id} aria-labelledby={`titulo-${id}`}>
-      <div class="container">
+      <div class="container sign">
         <h2 id={`titulo-${id}`}>Horarios</h2>
-        <dl class="hours">
+        <dl>
           {site.hours.map((h) => (
-            <div class="hours-row">
+            <div>
               <dt>{h.label}</dt>
               <dd>{hoursText(h)}</dd>
             </div>
@@ -28,3 +29,55 @@ const id = SECTION_IDS.hours;
     </section>
   )
 }
+
+<style>
+  .sign {
+    display: grid;
+    gap: var(--space-2) var(--space-4);
+  }
+  h2,
+  dl,
+  dd {
+    margin: 0;
+  }
+  dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--color-rule);
+  }
+  dl > div:first-child {
+    padding-block-start: 0;
+  }
+  dl > div:last-child {
+    border-block-end: 0;
+  }
+  dt {
+    overflow-wrap: anywhere;
+  }
+  dd {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-statement);
+    font-weight: 700;
+    font-synthesis: none;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  @media (min-width: 60rem) {
+    .sign {
+      grid-template-columns: 1fr 1.25fr;
+      align-items: start;
+    }
+    dt {
+      font-size: var(--font-size-lead);
+    }
+    dd {
+      font-size: var(--font-size-h2);
+    }
+  }
+</style>

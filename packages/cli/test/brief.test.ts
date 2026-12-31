@@ -6,6 +6,7 @@ import { type BriefInputs, briefGaps, buildBrief, customGaps, customWithContent 
 import type { Business, DataValue } from '../src/domain/business-data.ts';
 import { FIELD_NAMES, type Profile } from '../src/domain/business-profile.ts';
 import { emptyContent } from '../src/domain/content.ts';
+import { MAP_FILE, type MapStep } from '../src/domain/map.ts';
 
 const by = 'Harvi';
 const sure = <T>(value: T | null, source?: string): DataValue<T> => ({
@@ -61,6 +62,50 @@ describe('briefGaps', () => {
       inputs({ profile: { version: 1, fields }, logo: undefined, siteUrl: { gap: 'the site URL' } }),
     );
     expect(gaps).toEqual(['goal.action', 'tone.choice (to confirm)', 'logo', 'the site URL']);
+  });
+});
+
+describe('geo and the map (US-27 T014, ADR-0043)', () => {
+  const PLACE = { latitude: -20.5, longitude: 10.25 };
+  const address = { street: 'Calle Inventada 1', locality: 'Córdoba', country: 'AR' };
+  const placed = () => business({ address: sure(address), geo: sure(PLACE) });
+  const map: MapStep = {
+    version: 1,
+    state: 'confirmed',
+    file: MAP_FILE,
+    sha256: 'a'.repeat(64),
+    ...PLACE,
+    fetchedAt: '2026-12-31T10:00:00.000Z',
+    confirmedBy: by,
+  };
+
+  it('publishes both when they are confirmed, the map from OpenStreetMap', () => {
+    const brief = buildBrief(inputs({ business: placed(), map }));
+    expect(brief.geo).toEqual({ ...PLACE, ...from('Harvi') });
+    // The hash ties the confirmation to the bytes Harvi saw (security review of T014).
+    expect(brief.map).toEqual({
+      file: 'src/assets/map/ubicacion.svg',
+      sha256: 'a'.repeat(64),
+      ...from('OpenStreetMap'),
+    });
+  });
+
+  it('publishes geo without a map', () => {
+    const brief = buildBrief(inputs({ business: placed() }));
+    expect(brief.geo).toEqual({ ...PLACE, ...from('Harvi') });
+    expect(brief).not.toHaveProperty('map');
+  });
+
+  it('a map only found, or drawn for other coordinates, is a gap and stops the brief', () => {
+    const { confirmedBy: _, ...found } = map;
+    for (const [step, gap] of [
+      [{ ...found, state: 'found' }, 'map (to confirm'],
+      [{ ...map, latitude: 1 }, 'other coordinates'],
+    ] as [MapStep, string][]) {
+      const change = inputs({ business: placed(), map: step });
+      expect(briefGaps(change)).toEqual([expect.stringContaining(gap)]);
+      expect(() => buildBrief(change)).toThrow('every gap closed');
+    }
   });
 });
 

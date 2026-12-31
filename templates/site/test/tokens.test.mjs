@@ -12,6 +12,8 @@ import { listFiles } from './lib/scan.mjs';
 const tokens = JSON.parse(await readFile(path.join(srcDir, 'data', 'tokens.json'), 'utf8'));
 const clone = () => structuredClone(tokens);
 const declarations = (css) => [...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
+/** The declarations of the contract, without the ones the build derives from them (--color-*-ink, US-27). */
+const own = (css) => declarations(css ?? '').filter(([name]) => !name.endsWith('-ink'));
 
 // Custom properties and values that US-09's tokens.css defined, plus the ones the section library adds (US-20,
 // ADR-0040 point 3): the example tokens.json keeps them.
@@ -67,20 +69,20 @@ describe('tokens.json -> CSS custom properties', () => {
   const [lightPart, darkPart] = css.split('@media (prefers-color-scheme: dark)');
 
   it('keeps the custom properties and light values of the contract', () => {
-    assert.deepEqual(Object.fromEntries(declarations(lightPart ?? '')), LEGACY);
+    assert.deepEqual(Object.fromEntries(own(lightPart)), LEGACY);
     assert.match(lightPart ?? '', /color-scheme:\s*light dark/);
   });
 
   it('keeps the dark palette inside prefers-color-scheme: dark', () => {
-    assert.deepEqual(Object.fromEntries(declarations(darkPart ?? '')), LEGACY_DARK);
+    assert.deepEqual(Object.fromEntries(own(darkPart)), LEGACY_DARK);
   });
 
   it('declares one custom property per token (29 light + 13 dark)', () => {
-    assert.equal(declarations(lightPart ?? '').length, 29);
-    assert.equal(declarations(darkPart ?? '').length, 13);
+    assert.equal(own(lightPart).length, 29);
+    assert.equal(own(darkPart).length, 13);
   });
 
-  it('changing a token value changes the generated CSS, only that declaration', () => {
+  it('changing a token value changes the generated CSS, only that declaration and its ink', () => {
     const changed = clone();
     changed.color.light.accent = '#112233';
     changed.space['3'] = '2rem';
@@ -92,7 +94,7 @@ describe('tokens.json -> CSS custom properties', () => {
     const added = declarations(next)
       .map(([k, v]) => `${k}: ${v}`)
       .filter((d) => !before.has(d));
-    assert.deepEqual(added.sort(), ['--color-accent: #112233', '--space-3: 2rem']);
+    assert.deepEqual(added.sort(), ['--color-accent-ink: #112233', '--color-accent: #112233', '--space-3: 2rem']);
   });
 
   it('the output has no @import, url(), markup or escapes', () => {
@@ -304,4 +306,34 @@ describe('tokens with a CSS comment', () => {
       assert.throws(() => buildTokensCss(copy), /token "font\.size\.h1" is invalid/);
     });
   }
+});
+
+// US-27 T008: a brand color is only written as text where it can be read. The contract checks each color with its pair,
+// not on the page, so the build decides: the color itself at 4.5:1 or more on the page, the text color otherwise.
+describe('brand colors as text (--color-*-ink)', () => {
+  const inks = (change) => {
+    const t = clone();
+    change(t.color.light);
+    const root = buildTokensCss(t).split('@media')[0];
+    return ['accent', 'secondary'].map((name) => root.match(new RegExp(`--color-${name}-ink: ([^;]+);`))?.[1]);
+  };
+
+  it('is the brand color when it contrasts with the page', () =>
+    assert.deepEqual(
+      inks((c) => Object.assign(c, { bg: '#ffffff', text: '#111111', accent: '#0b4a8f', secondary: '#b33c00' })),
+      ['#0b4a8f', '#b33c00'],
+    ));
+
+  it('is the text color when it does not, at either side of 4.5:1', () => {
+    // On white, #767676 is 4.54:1 and #777777 is 4.48:1.
+    assert.deepEqual(
+      inks((c) => Object.assign(c, { bg: '#ffffff', text: '#111111', accent: '#767676', secondary: '#777777' })),
+      ['#767676', '#111111'],
+    );
+  });
+
+  it('each mode decides on its own', () => {
+    const dark = buildTokensCss(tokens).split('@media')[1];
+    assert.match(dark, /--color-accent-ink: #f0b06e;/);
+  });
 });

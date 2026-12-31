@@ -14,6 +14,7 @@ export default defineConfig({
       thresholds: {
         'src/domain/brief.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
         'src/domain/composition.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
+        'src/domain/map.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
         'src/domain/content.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
       },
     },

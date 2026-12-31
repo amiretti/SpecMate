@@ -92,6 +92,8 @@ const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
       .scrub {
         view-timeline-name: --cinta;
         view-timeline-axis: block;
+        /* Less than the height of the header, so the frame is stuck from the first step. */
+        padding-block: var(--space-4);
       }
       .scrub.short {
         block-size: 250svh;
