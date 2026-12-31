@@ -113,6 +113,7 @@ describe('maximum length of every publishable text (AC-7)', () => {
       name: 60,
       tagline: 120,
       about: 1000,
+      differentiator: 280,
       sectionTitle: 80,
       sectionBody: 1000,
       sectionItem: 120,

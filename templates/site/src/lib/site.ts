@@ -9,6 +9,13 @@ import path from 'node:path';
 export const SCHEMA_VERSION = 1;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 export type Day = (typeof DAYS)[number];
+/**
+ * What the visitor may be asked to do (US-27): the actions of the CLI's relevamiento, which
+ * packages/cli/test/text-limits.test.ts holds to this list. The button of each one is in action.ts.
+ */
+export const ACTIONS = ['call', 'whatsapp', 'book', 'visit', 'quote'] as const;
+export type Action = (typeof ACTIONS)[number];
+const isAction = (value: unknown): value is Action => (ACTIONS as readonly unknown[]).includes(value);
 export type AiCrawlerPolicy = 'allow' | 'block';
 
 export interface AllowedOrigin {
@@ -99,6 +106,9 @@ export interface Site {
   name: string;
   tagline: string;
   about: string;
+  /** What sets the business apart, in the client's words, and what the visitor is asked to do (US-27). */
+  differentiator?: string;
+  action?: Action;
   /** At least one confirmed channel. */
   contact: Contact;
   hours: Hours[];
@@ -146,6 +156,7 @@ export const TEXT_LIMITS = Object.freeze({
   name: 60,
   tagline: 120,
   about: 1000,
+  differentiator: 280,
   sectionTitle: 80,
   sectionBody: 1000,
   sectionItem: 120,
@@ -338,6 +349,24 @@ function requiredText(brief: Rec, key: 'name' | 'tagline' | 'about'): string {
   const item = strict(field(brief, key), at, ['text', ...SOURCED]);
   required(item, at);
   return text(item, 'text', `${at}.text`, TEXT_LIMITS[key]);
+}
+
+/** US-27: optional; its form is checked even when unconfirmed, and only a confirmed one reaches the site. */
+function parseDifferentiator(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined;
+  const at = 'brief.differentiator';
+  const item = strict(raw, at, ['text', ...SOURCED]);
+  const value = text(item, 'text', `${at}.text`, TEXT_LIMITS.differentiator);
+  return confirmed(item, at) ? value : undefined;
+}
+
+function parseAction(raw: unknown): Action | undefined {
+  if (raw === undefined) return undefined;
+  const at = 'brief.action';
+  const item = strict(raw, at, ['value', ...SOURCED]);
+  const value = field(item, 'value');
+  if (!isAction(value)) return fail(`${at}.value`, `must be one of: ${ACTIONS.join(', ')}`);
+  return confirmed(item, at) ? value : undefined;
 }
 
 /** A phone or WhatsApp number; its format is checked even when unconfirmed. */
@@ -561,6 +590,8 @@ const BRIEF_KEYS = [
   'name',
   'tagline',
   'about',
+  'differentiator',
+  'action',
   'contact',
   'hours',
   'address',
@@ -748,6 +779,10 @@ export function parseRelevamiento(input: unknown, { root }: ParseOptions): Site 
     custom: parseCustom(brief),
     allowedOrigins: list(brief, 'allowedOrigins', 'brief.allowedOrigins').map(parseAllowedOrigin),
   };
+  const differentiator = parseDifferentiator(field(brief, 'differentiator'));
+  if (differentiator !== undefined) site.differentiator = differentiator;
+  const action = parseAction(field(brief, 'action'));
+  if (action) site.action = action;
   const address = parseAddress(field(brief, 'address'));
   if (address) site.address = address;
   const geo = parseGeo(field(brief, 'geo'));
