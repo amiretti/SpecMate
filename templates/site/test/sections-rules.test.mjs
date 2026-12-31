@@ -92,6 +92,19 @@ describe('the section library control', () => {
     assert.deepEqual(await sectionFindings(dir), [{ file: 'gallery/Strip.astro', line: 9, rule: 'horizontal scroll' }]);
   });
 
+  it('keyframes carry the name of their variant: they are not scoped, and two sections of a page would share them', async () => {
+    const keyframes = (name) => variant(`  @keyframes ${name} {\n    to {\n      scale: 1;\n    }\n  }`);
+    const dir = await library({
+      'gallery/Loose.astro': keyframes('open'),
+      'gallery/Other.astro': keyframes('gallery-loose-open'),
+      'team/Own.astro': keyframes('team-own-open'),
+    });
+    assert.deepEqual(await sectionFindings(dir), [
+      { file: 'gallery/Loose.astro', line: 8, rule: 'keyframes name' },
+      { file: 'gallery/Other.astro', line: 8, rule: 'keyframes name' },
+    ]);
+  });
+
   it('a vertical scroll or clipped overflow is not a horizontal scroll', async () => {
     const dir = await library({
       'gallery/Clip.astro': variant('  .x {\n    overflow: clip;\n    overflow-y: auto;\n  }'),

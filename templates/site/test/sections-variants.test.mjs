@@ -142,7 +142,9 @@ describe('every section variant keeps the contract of a variant (S3, S4, S6)', {
           }
           if (type === 'testimonials') assert.equal(section.includes('Gómez'), false, 'never the full surname');
           if (type === 'team' || type === 'gallery') {
-            const photos = type === 'team' ? site.team.flatMap((m) => (m.photo ? [m.photo] : [])) : site.gallery;
+            // team/Letras is for a team that is missing a photo: letters for everybody, so nobody looks missing (US-27 T016).
+            const people = key === 'team/Letras' ? [] : site.team;
+            const photos = type === 'team' ? people.flatMap((m) => (m.photo ? [m.photo] : [])) : site.gallery;
             const imgs = tags(section, 'img');
             assert.equal(imgs.length, photos.length, 'one image per confirmed photo, none for a member without one');
             for (const photo of photos) {

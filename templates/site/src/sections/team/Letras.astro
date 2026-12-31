@@ -272,19 +272,19 @@ const scene = fitsScene(members.length);
         animation-timeline: --team;
       }
       .scene li + li {
-        animation-name: open;
+        animation-name: team-letras-open;
         animation-range: contain var(--from) contain var(--in);
       }
       .scene .letter {
         transform-origin: 50% 40%;
-        animation-name: turn-in;
+        animation-name: team-letras-turn-in;
         animation-range: contain var(--from) contain var(--gone);
       }
       .scene li:first-child .letter {
         animation-range: entry 0% contain var(--gone);
       }
       .scene .roll {
-        animation-name: roll-in, roll-out;
+        animation-name: team-letras-roll-in, team-letras-roll-out;
         animation-fill-mode: backwards, forwards;
         animation-timeline: --team, --team;
         animation-range:
@@ -297,7 +297,7 @@ const scene = fitsScene(members.length);
           contain var(--leave) contain var(--gone);
       }
       .scene li:last-child .roll {
-        animation-name: roll-in;
+        animation-name: team-letras-roll-in;
       }
 
       @media (min-width: 60rem) {
@@ -324,7 +324,7 @@ const scene = fitsScene(members.length);
       }
     }
 
-    @keyframes open {
+    @keyframes team-letras-open {
       from {
         clip-path: circle(0 at 82% 100%);
       }
@@ -332,7 +332,7 @@ const scene = fitsScene(members.length);
         clip-path: circle(150% at 82% 100%);
       }
     }
-    @keyframes turn-in {
+    @keyframes team-letras-turn-in {
       from {
         rotate: -24deg;
         scale: 0.6;
@@ -346,12 +346,12 @@ const scene = fitsScene(members.length);
         scale: 1.12;
       }
     }
-    @keyframes roll-in {
+    @keyframes team-letras-roll-in {
       from {
         translate: 0 135%;
       }
     }
-    @keyframes roll-out {
+    @keyframes team-letras-roll-out {
       to {
         translate: 0 -135%;
       }

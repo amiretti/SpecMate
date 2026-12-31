@@ -114,9 +114,9 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
         overflow: clip;
         isolation: isolate;
       }
+      /* Under the photos: one that leaves passes over it. */
       .scene h2 {
         position: absolute;
-        z-index: 1;
         inset: var(--space-3) auto auto var(--side);
         margin: 0;
         font-size: var(--font-size-statement);
@@ -186,13 +186,13 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
         animation-range: contain 4% contain 78%;
       }
       .scene .track li {
-        animation-name: leave;
+        animation-name: gallery-escena-leave;
       }
       .scene .track li:first-child {
-        animation-name: open;
+        animation-name: gallery-escena-open;
       }
       .scene .track li:first-child img {
-        animation-name: settle;
+        animation-name: gallery-escena-settle;
       }
 
       @media (min-width: 60rem) {
@@ -214,7 +214,7 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
         }
       }
     }
-    @keyframes open {
+    @keyframes gallery-escena-open {
       from {
         clip-path: var(--window);
       }
@@ -222,7 +222,7 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
         clip-path: inset(0);
       }
     }
-    @keyframes settle {
+    @keyframes gallery-escena-settle {
       from {
         scale: var(--shrink);
       }
@@ -230,7 +230,7 @@ const groups = scene ? [items.slice(0, ON_STAGE), items.slice(ON_STAGE)].filter(
         scale: 1;
       }
     }
-    @keyframes leave {
+    @keyframes gallery-escena-leave {
       to {
         translate: var(--x) var(--y);
         scale: 1.7;

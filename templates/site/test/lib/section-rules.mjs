@@ -61,6 +61,15 @@ export function variantFindings(file, source) {
     for (const underline of text.matchAll(UNDERLINE)) {
       findings.push({ file, line: cssStart + lineOf(text, underline.index) - 1, rule: 'underline' });
     }
+    // Astro scopes the rules, not the keyframes: with a plain name, a section moves with those of another one of the page.
+    for (const keyframes of text.matchAll(/@keyframes\s+([\w-]+)/g)) {
+      const own = file
+        .replace(/\.astro$/, '')
+        .replace('/', '-')
+        .toLowerCase();
+      if (!keyframes[1].startsWith(`${own}-`))
+        findings.push({ file, line: cssStart + lineOf(text, keyframes.index) - 1, rule: 'keyframes name' });
+    }
     for (const motion of motionDeclarations(text)) {
       if (motion.value === 'none' || motion.stack.some((at) => NO_PREFERENCE.test(at))) continue;
       findings.push({ file, line: cssStart + lineOf(text, motion.index) - 1, rule: 'motion' });

@@ -73,6 +73,8 @@ fails naming it.
   `testimonials/Apilados` (2 to 6, none long) piles one panel over the other;
   `services/Iluminada` lights each service as it is read; `gallery/Escena` (3 photos or more) opens the first one to the page; `testimonials/Carrusel` takes any number and
   scrolls on its own, so it may go next to a scene.
+- **Keyframes** are not scoped by Astro: they start with the name of the variant (`team-escena-open`; rule `keyframes
+  name`), or a section would move with those of another one of the page.
 - **Links** (Harvi, 2026-12-31, every site): never underlined, at rest or on hover (rule `underline`). A link answers the
   pointer with an effect of `global.css`: `data-effect="magnify"` on a short row of links (the one under the pointer
   grows, its neighbours less) and `data-effect="focus"` on a list of links (the others go out of focus). Between pages the

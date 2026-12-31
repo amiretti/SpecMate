@@ -121,7 +121,7 @@ const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
         display: flex;
         inline-size: max-content;
         gap: var(--space-3);
-        animation-name: cinta-slide;
+        animation-name: gallery-cinta-slide;
         animation-timing-function: linear;
         animation-fill-mode: both;
         animation-timeline: --cinta;
@@ -143,7 +143,7 @@ const track = items.length > 6 ? 'long' : items.length > 3 ? 'medium' : 'short';
   }
 
   /* From the strip's start to its end lined up with the frame's end; never further right than the start. */
-  @keyframes cinta-slide {
+  @keyframes gallery-cinta-slide {
     to {
       translate: min(0px, calc(100cqi - 100%)) 0;
     }

@@ -297,26 +297,26 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
         animation-timeline: --team;
       }
       .scene .progress::after {
-        animation-name: fill;
+        animation-name: team-escena-fill;
         animation-range: contain 0% contain 100%;
       }
       .scene .photo {
-        animation-name: wipe;
+        animation-name: team-escena-wipe;
         animation-range: contain var(--from) contain var(--in);
       }
       .scene li:first-child .photo {
-        animation-name: open;
+        animation-name: team-escena-open;
         animation-range: entry 35% contain 5%;
       }
       .scene img {
-        animation-name: take-color;
+        animation-name: team-escena-take-color;
         animation-range: contain var(--from) contain calc(var(--in) + 6%);
       }
       .scene li:first-child img {
         animation-range: entry 35% contain 12%;
       }
       .scene .roll {
-        animation-name: roll-in, roll-out;
+        animation-name: team-escena-roll-in, team-escena-roll-out;
         animation-fill-mode: backwards, forwards;
         animation-timeline: --team, --team;
         animation-range:
@@ -329,7 +329,7 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
           contain var(--leave) contain var(--gone);
       }
       .scene li:last-child .roll {
-        animation-name: roll-in;
+        animation-name: team-escena-roll-in;
       }
 
       @media (min-width: 60rem) {
@@ -358,12 +358,12 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
       }
     }
 
-    @keyframes fill {
+    @keyframes team-escena-fill {
       from {
         scale: 0 1;
       }
     }
-    @keyframes open {
+    @keyframes team-escena-open {
       from {
         clip-path: inset(18% 12% 18% 30%);
       }
@@ -371,7 +371,7 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
         clip-path: inset(0);
       }
     }
-    @keyframes wipe {
+    @keyframes team-escena-wipe {
       from {
         clip-path: inset(100% 0 0);
       }
@@ -379,7 +379,7 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
         clip-path: inset(0);
       }
     }
-    @keyframes take-color {
+    @keyframes team-escena-take-color {
       from {
         scale: 1.25;
         filter: grayscale(1) contrast(1.1);
@@ -391,12 +391,12 @@ const scene = fitsScene(members.length) && members.every((member) => member.imag
         opacity: 1;
       }
     }
-    @keyframes roll-in {
+    @keyframes team-escena-roll-in {
       from {
         translate: 0 135%;
       }
     }
-    @keyframes roll-out {
+    @keyframes team-escena-roll-out {
       to {
         translate: 0 -135%;
       }
