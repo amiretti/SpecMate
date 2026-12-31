@@ -15,6 +15,8 @@ export interface Row {
   scale: Scale;
   /** Only for a variant that cannot sit on any other: a cover, one that paints its own band or tinted cards, or a strip wider than its ground. */
   ground?: Ground;
+  /** For a variant that looks best on one, and takes another when its neighbours have it. */
+  likes?: Ground;
 }
 export interface Beat extends Row {
   ground: Ground;
@@ -34,7 +36,7 @@ export const RHYTHM: Readonly<Record<string, Row>> = {
   'team/Circulos': { layout: 'list', scale: 'regular' },
   'team/Clasica': { layout: 'grid', scale: 'regular' },
   'team/Directorio': { layout: 'list', scale: 'regular' },
-  'team/Escena': { layout: 'feature', scale: 'large', ground: 'inverse' },
+  'team/Escena': { layout: 'feature', scale: 'large', likes: 'inverse' },
   'gallery/Cinta': { layout: 'feature', scale: 'large', ground: 'base' },
   'gallery/Clasica': { layout: 'grid', scale: 'large' },
   'gallery/Mosaico': { layout: 'grid', scale: 'large' },
@@ -91,7 +93,8 @@ export function rhythm(keys: readonly string[], { map = false }: { map?: boolean
   for (const [i, row] of rows.entries()) {
     const free = (ground: Ground): boolean =>
       !clash(beats[i - 1], { ...row, ground }) && !(rows[i + 1]?.ground && clash(rows[i + 1], { ...row, ground }));
-    const ground = row.ground ?? [preferred(position), ...GROUNDS].find(free) ?? 'base';
+    const ground =
+      row.ground ?? [...(row.likes ? [row.likes] : []), preferred(position), ...GROUNDS].find(free) ?? 'base';
     beats.push({ ...row, ground });
     if (row.scale !== 'display') position += 1;
   }

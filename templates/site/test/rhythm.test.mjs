@@ -62,6 +62,12 @@ describe('the table has one row per variant (plan decision 3)', () => {
 });
 
 describe('the rhythm of a composition (AC-4, AC-5)', () => {
+  it('the scene of the team is dark, and gives way next to a dark section that cannot', () => {
+    const grounds = (...keys) => rhythm(keys).map((beat) => beat.ground);
+    assert.equal(grounds('hero/Banda', 'services/Lateral', 'prices/Carta', 'team/Escena')[3], 'inverse');
+    assert.notEqual(grounds('hero/Banda', 'team/Escena', 'contact/Banda')[1], 'inverse');
+  });
+
   for (const [category, types] of Object.entries(CATEGORIES)) {
     it(`${category}: one leading section, the cover, and no equal neighbours, with any variants`, () => {
       // Every variant of a type beside every variant of the next ones: windows of four cover each choice of a ground.
