@@ -139,7 +139,7 @@ html {
 
 /* Motion (US-21 S3; US-27 FR-007): only CSS and only for visitors with no preference against it. No two
    sections in a row move with the scroll (src/lib/rhythm.ts). On the cover, the part of the drawing that turns does so
-   with the scroll, and the rest of the piece stays put. It starts and ends whole, so nothing is lost without it. */
+   with the scroll, and the rest of the piece stays put; a photo that fills the screen (.nears) comes closer. It starts and ends whole, so nothing is lost without it. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -155,6 +155,23 @@ html {
       animation-fill-mode: both;
       animation-timeline: scroll(root block);
       animation-range: 0 100vh;
+    }
+
+    [data-scroll="moves"] .nears {
+      animation-name: near;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 90vh;
+    }
+  }
+
+  @keyframes near {
+    from {
+      scale: 1;
+    }
+    to {
+      scale: 1.18;
     }
   }
 

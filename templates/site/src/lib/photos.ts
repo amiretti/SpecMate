@@ -2,7 +2,7 @@
 // team members and gallery items, already validated by parseRelevamiento (PNG, JPEG or WebP directly under src/assets/photos/,
 // inside the repo). Like the logo (src/lib/logo.ts), they are read from disk, not through astro:assets, so nothing
 // else of src/assets/ reaches dist/. Each is converted with sharp to AVIF and WebP, at most TEAM_WIDTH, GALLERY_WIDTH or,
-// for the hero, each of COVER_WIDTHS wide and never enlarged; sharp drops the metadata (EXIF, GPS) unless asked to keep it. The published name is
+// for the hero, each of COVER_WIDTHS and COVER_WIDEST wide and never enlarged; sharp drops the metadata (EXIF, GPS) unless asked to keep it. The published name is
 // "photo.<hash>.<ext>", so the client's file name never reaches dist/, and the same file at the same size is
 // published once. A format that weighs more than MAX_PHOTO_BYTES is encoded again at lower qualities (US-24 S6).
 // The team and gallery variants of US-24 show them with photoImage, each writing its own <picture> so its scoped styles
@@ -20,6 +20,8 @@ export const TEAM_WIDTH = 1040;
 export const GALLERY_WIDTH = 1600;
 /** The widths the hero photo is published at (US-25 T015): it is what the visitor waits for, so a phone gets a small one. */
 export const COVER_WIDTHS = [480, 800, 1200] as const;
+/** One more for a cover that fills a large screen; a photo too detailed for it under the cap goes without it. */
+export const COVER_WIDEST = 1600;
 /** Width of the JPEG shown when the link of the site is shared. */
 export const SHARE_WIDTH = 1200;
 
@@ -88,6 +90,9 @@ async function build(rel: string, maxWidth: number, root: string): Promise<Photo
   };
 }
 
+/** A photo that no quality brings under MAX_PHOTO_BYTES. */
+class TooHeavyError extends Error {}
+
 /** The first encoding of `format`, from its qualities in order, that weighs at most MAX_PHOTO_BYTES (US-24 S6). */
 async function fitting(rel: string, format: keyof typeof QUALITIES, encode: (quality: number) => Promise<Buffer>) {
   const qualities = QUALITIES[format];
@@ -95,7 +100,7 @@ async function fitting(rel: string, format: keyof typeof QUALITIES, encode: (qua
     const bytes = await encode(quality);
     if (bytes.length <= MAX_PHOTO_BYTES) return bytes;
   }
-  throw new Error(
+  throw new TooHeavyError(
     `relevamiento: "${rel}" weighs more than ${MAX_PHOTO_BYTES / 1000} KB as ${FORMAT_NAMES[format]} even at quality ${qualities.at(-1)}: use a smaller or less detailed photo`,
   );
 }
@@ -140,9 +145,20 @@ export async function photoImage(photo: Photo, kind: PhotoKind, root: string): P
   };
 }
 
-/** The <picture> data of the hero photo: every width of COVER_WIDTHS the file reaches, in each srcset. */
+/** The hero photo at each of its widths, narrowest first. */
+async function coverVariants(rel: string, root: string): Promise<PhotoVariant[]> {
+  const variants = await Promise.all(COVER_WIDTHS.map((width) => variantAt(rel, width, root)));
+  try {
+    variants.push(await variantAt(rel, COVER_WIDEST, root));
+  } catch (error) {
+    if (!(error instanceof TooHeavyError)) throw error;
+  }
+  return variants;
+}
+
+/** The <picture> data of the hero photo: every width the file reaches, in each srcset. */
 export async function coverImage(photo: Photo, root: string): Promise<PhotoImage> {
-  const variants = await Promise.all(COVER_WIDTHS.map((width) => variantAt(photo.file, width, root)));
+  const variants = await coverVariants(photo.file, root);
   // A file narrower than a width is not enlarged, so the wider ones repeat it: each width once.
   const byWidth = [...new Map(variants.map((variant) => [variant.width, variant])).values()];
   const widest = byWidth.at(-1) as PhotoVariant;
@@ -182,10 +198,10 @@ export async function photoFiles(
     ...site.gallery.map((item): [string, PhotoKind] => [item.file, 'gallery']),
   ];
   const { image } = site;
-  const variants = await Promise.all([
-    ...wanted.map(([file, kind]) => photoVariant(file, kind, root)),
-    ...(image ? COVER_WIDTHS.map((width) => variantAt(image.file, width, root)) : []),
-  ]);
+  const variants = [
+    ...(await Promise.all(wanted.map(([file, kind]) => photoVariant(file, kind, root)))),
+    ...(image ? await coverVariants(image.file, root) : []),
+  ];
   const byName = new Map<string, PublishedFile>();
   const share = image ? [await shareImage(image.file, root)] : [];
   for (const file of [...variants.flatMap((variant) => variant.files), ...share]) byName.set(file.name, file);

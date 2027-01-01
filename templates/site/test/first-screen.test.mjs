@@ -1,7 +1,8 @@
 // Rules (US-27 FR-001, FR-006, FR-007; AC-1, AC-6, AC-7; T006): in Chromium with the real CSP, at 360x800 and
 // 1280x800, the cover of a garage with no photo shows whole, without scrolling, its name, tagline, differentiator, main
 // button and the drawing of the trade; the secondary color is on that screen and on the button, with its pair; the
-// drawing turns with the scroll, except with reduced motion or when the next section is the one that moves.
+// drawing turns with the scroll, except with reduced motion or when the next section is the one that moves. With a
+// confirmed photo the same texts are whole on that screen, and in Clasica the photo is the screen, edge to edge.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,6 +20,11 @@ const SCREENS = [
   [1280, 800],
 ];
 const { name, tagline } = workshop.brief;
+const LONG = {
+  name: 'Ferretería y Bulonería Hermanos del Sur',
+  differentiator:
+    'Vendemos tornillos, clavos y bulones por unidad, cortamos caños a medida y te decimos qué llevar antes de que gastes de más.',
+};
 
 describe('the first screen of the garage (Chromium)', { concurrency: false }, () => {
   let copy;
@@ -31,6 +37,11 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
     await writeFile(path.join(copy, 'src', 'data', 'tokens.json'), tokens);
     const gallery = structuredClone(workshop);
     gallery.brief.gallery = section.brief.gallery;
+    const photo = structuredClone(workshop);
+    photo.brief.image = { ...section.brief.gallery[0], caption: undefined };
+    const longest = structuredClone(photo);
+    longest.brief.name.text = LONG.name;
+    longest.brief.differentiator.text = LONG.differentiator;
     const file = (keys, drawing) => ({
       $schemaVersion: 1,
       sections: keys.map((key) => ({ key, reason: 'r' })),
@@ -44,6 +55,15 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
       ['Centrada', workshop, file(['hero/Centrada', ...rest], 'taller-mecanico')],
       ['initial-Clasica', workshop, file(['hero/Clasica', ...rest])],
       ['initial-Centrada', workshop, file(['hero/Centrada', ...rest])],
+      ['photo-Banda', photo, file(COMPOSITION)],
+      ['photo-Clasica', photo, file(['hero/Clasica', ...rest])],
+      ['photo-Centrada', photo, file(['hero/Centrada', ...rest])],
+      ['photo-long', longest, file(['hero/Clasica', ...rest])],
+      [
+        'photo-pinned',
+        { ...photo, brief: { ...photo.brief, gallery: section.brief.gallery } },
+        file(['hero/Clasica', 'gallery/Cinta', 'contact/Banda']),
+      ],
       ['pinned', gallery, file(['hero/Banda', 'gallery/Cinta', 'contact/Banda'], 'taller-mecanico')],
     ]) {
       const data = path.join(copy, `${target}.relevamiento.json`);
@@ -87,7 +107,17 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
   for (const screen of SCREENS) {
     const [width, height] = screen;
     const at = `${width}x${height}`;
-    for (const target of ['Banda', 'initial', 'Clasica', 'Centrada', 'initial-Clasica', 'initial-Centrada']) {
+    for (const target of [
+      'Banda',
+      'initial',
+      'Clasica',
+      'Centrada',
+      'initial-Clasica',
+      'initial-Centrada',
+      'photo-Banda',
+      'photo-Clasica',
+      'photo-Centrada',
+    ]) {
       it(`${target} at ${at}: name, tagline, differentiator and button are whole on the first screen`, async () => {
         const page = await open(target, screen);
         const boxes = await texts(page, [name.text, tagline.text, DIFFERENTIATOR, 'Pedir presupuesto']);
@@ -152,6 +182,56 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
         assert.ok(shown * tall >= width * height * 0.2, `${Math.round(shown)}x${Math.round(tall)} px of picture`);
         for (const box of await texts(page, [name.text, tagline.text, DIFFERENTIATOR, 'Pedir presupuesto']))
           assert.ok(box.bottom <= visual.top || box.right <= visual.left, `"${box.piece}" over the picture`);
+        assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+        await page.context().close();
+      });
+    }
+
+    for (const target of ['photo-Clasica', 'photo-long']) {
+      it(`${target} at ${at}: the photo is the screen, edge to edge, and the words stand on the page, not on it`, async () => {
+        const page = await open(target, screen);
+        const wanted =
+          target === 'photo-long'
+            ? [LONG.name, tagline.text, LONG.differentiator, 'Pedir presupuesto']
+            : [name.text, tagline.text, DIFFERENTIATOR, 'Pedir presupuesto'];
+        const {
+          cover,
+          frame,
+          words,
+          paper,
+          page: ground,
+        } = await page.evaluate(() => {
+          const box = (node) => {
+            const { top, left, right, bottom } = node.getBoundingClientRect();
+            return { top, left, right, bottom };
+          };
+          const cover = document.querySelector('[data-scale="display"]');
+          const words = cover.querySelector('h1').parentElement;
+          return {
+            cover: box(cover),
+            frame: box(cover.querySelector('picture')),
+            words: box(words),
+            paper: getComputedStyle(words).backgroundColor,
+            page: getComputedStyle(cover).backgroundColor,
+          };
+        });
+        assert.ok(frame.left <= 0 && frame.right >= width, JSON.stringify(frame));
+        // A name this long sets the header in two lines, which moves the cover down by the second one.
+        const ends = cover.bottom - height;
+        assert.ok(
+          target === 'photo-long' ? ends < 40 : Math.abs(ends) <= 1,
+          `the cover ends with the screen (${ends})`,
+        );
+        assert.equal(frame.top, cover.top);
+        const hidden = (words.right - words.left) * Math.max(0, frame.bottom - Math.max(words.top, frame.top));
+        const shown = (frame.right - frame.left) * (frame.bottom - frame.top) - hidden;
+        assert.ok(shown >= width * height * 0.25, `${Math.round((shown / width / height) * 100)} % of photo`);
+        assert.equal(paper, ground, 'the block is the page itself');
+        for (const box of await texts(page, wanted)) {
+          assert.ok(!box.missing, `"${box.piece}" is on the cover`);
+          assert.ok(box.top >= words.top && box.left >= words.left, JSON.stringify({ box, words }));
+          assert.ok(box.right <= words.right && box.bottom <= Math.min(words.bottom, height), JSON.stringify(box));
+        }
         assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
         await page.context().close();
       });
@@ -240,6 +320,30 @@ describe('the first screen of the garage (Chromium)', { concurrency: false }, ()
     );
     assert.deepEqual(hidden, []);
     await calm.context().close();
+  });
+
+  it('the photo of Clasica comes closer with the scroll; not with reduced motion, nor before a scene (FR-007)', async () => {
+    const scaleAt = async (page, y) => {
+      await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
+      await page.waitForFunction(() => new Promise((done) => requestAnimationFrame(() => done(true))));
+      return page.$eval('[data-scale="display"] img', (img) =>
+        Number(getComputedStyle(img).scale.replace('none', '1')),
+      );
+    };
+    const at400 = {};
+    for (const [target, reducedMotion] of [
+      ['photo-Clasica', 'no-preference'],
+      ['photo-Clasica', 'reduce'],
+      ['photo-pinned', 'no-preference'],
+    ]) {
+      const page = await open(target, [1280, 800], { reducedMotion });
+      assert.equal(await scaleAt(page, 0), 1);
+      at400[`${target} ${reducedMotion}`] = await scaleAt(page, 400);
+      await page.context().close();
+    }
+    assert.ok(at400['photo-Clasica no-preference'] > 1.05, JSON.stringify(at400));
+    assert.equal(at400['photo-Clasica reduce'], 1);
+    assert.equal(at400['photo-pinned no-preference'], 1);
   });
 
   it('with the pinned gallery right after it, the cover stays still (FR-007)', async () => {

@@ -45,7 +45,8 @@ fails naming it.
   tagline), the button through `components/MainButton.astro`, and without a confirmed photo the drawing of the trade
   (`virtual:specmate/drawing`, undefined without one), or else the initial of the name, in every cover (`components/CoverArt.astro`; `Banda` sets its own). A drawing is an SVG of `src/assets/drawings/`, at most 8 KB, made of
   shapes colored with `var(--color-…)`; `src/lib/drawings.ts` lists what it may hold and the build refuses the rest. It is
-  decorative and never stands for the place, the team or a job of the client. Its `class="turns"` part turns with the
+  decorative and never stands for the place, the team or a job of the client. With a photo, `Clasica` is the photo from edge to
+  edge, with the words on a block of the page cut into its corner; `class="nears"` brings a photo closer with the scroll. Its `class="turns"` part turns with the
   scroll and its `class="still"` part stays put.
 - **Little and much** (US-27 FR-008): one thing leads each section, and one datum fills it. A variant picks its size from
   the length or the number of the confirmed data (a short `about` is a statement, a long one is set in columns; one price

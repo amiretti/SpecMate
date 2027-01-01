@@ -13,6 +13,7 @@ import { after, before, describe, it } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import sharp from 'sharp';
 import {
+  coverImage,
   GALLERY_WIDTH,
   MAX_PHOTO_BYTES,
   MAX_PHOTO_MEGAPIXELS,
@@ -368,12 +369,12 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
     return [...files.values()];
   }
 
-  it('the hero photo: 3 widths in 2 formats and a JPEG, without the metadata of the client', async () => {
+  it('the hero photo: 4 widths in 2 formats and a JPEG, without the metadata of the client', async () => {
     const files = await publishCover(await jpeg(2400, 1600));
     assert.deepEqual(files.map((f) => f.type).sort(), [
-      ...Array(3).fill('image/avif'),
+      ...Array(4).fill('image/avif'),
       'image/jpeg',
-      ...Array(3).fill('image/webp'),
+      ...Array(4).fill('image/webp'),
     ]);
     for (const file of files) {
       assert.match(file.name, /^photo\.[0-9a-f]{8}\.(avif|webp|jpg)$/);
@@ -382,6 +383,27 @@ describe('a published photo is processed, sized and stripped (AC-4)', () => {
       const raw = Buffer.from(file.bytes).toString('latin1');
       for (const mark of MARKS) assert.ok(!raw.includes(mark), `${file.name} carries ${mark}`);
     }
+  });
+
+  it('the hero photo: one too detailed for the widest size is published without it, in the page and in the files', async () => {
+    const file = 'src/assets/photos/cover-0a1b2c3d.jpg';
+    await withRepo({ 'cover-0a1b2c3d.jpg': await noisy(1600, 2400, 1.65) }, async (_dir, repo) => {
+      const { width, sources } = await coverImage({ file, alt: 'El local' }, repo);
+      assert.equal(width, 1200);
+      const names = (await photoFiles({ team: [], gallery: [], image: { file, alt: 'El local' } }, repo)).map(
+        (f) => f.url,
+      );
+      for (const { srcset } of sources)
+        assert.deepEqual(
+          srcset.split(', ').map((one) => [one.split(' ')[1], names.includes(one.split(' ')[0])]),
+          [
+            ['480w', true],
+            ['800w', true],
+            ['1200w', true],
+          ],
+        );
+      assert.equal(names.length, 7);
+    });
   });
 
   it(`the hero photo: each file weighs at most ${MAX_PHOTO_BYTES} bytes, and over ${MAX_PHOTO_MEGAPIXELS} megapixels fails naming it`, async () => {
