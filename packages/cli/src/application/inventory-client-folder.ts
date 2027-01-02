@@ -113,6 +113,7 @@ export interface InventoryResult {
 type ResolveDeps = Pick<InventoryDeps, 'folder' | 'relevamiento' | 'specmateRoot'>;
 type SiteCommand =
   | 'inventory'
+  | 'texts'
   | 'tokens'
   | 'profile'
   | 'sections'

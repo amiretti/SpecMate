@@ -32,12 +32,19 @@ const SITE_LOADERS = new Set([
   'infrastructure/node-site-tokens.ts',
 ]);
 
+/** What only the conversion of documents may import (US-26, ADR-0044): its process, and in it the three libraries. */
+const DOCUMENT_MODULES: Readonly<Record<string, readonly string[]>> = {
+  'infrastructure/document-worker.ts': ['node:worker_threads', 'jszip', 'mammoth', 'unpdf'],
+};
+
 /** The modules from outside that are not on the list, and the imports whose module is not written in the code. */
 function otherModules(name: string, source: string): string[] {
   const code = source.replace(/^\s*\/\/.*$/gm, '');
   const written = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*|\brequire\s*\(\s*)(['"])([^'"\n]+)\1/g;
   const found = [...code.matchAll(written)].map((match) => match[2] as string);
-  const others = found.filter((module) => !module.startsWith('.') && !BUILTINS.has(module));
+  const others = found.filter(
+    (module) => !module.startsWith('.') && !BUILTINS.has(module) && !DOCUMENT_MODULES[name]?.includes(module),
+  );
   const site = SITE_LOADERS.has(name) ? /\bimport\s*\(\s*pathToFileURL\(file\)\.href\s*\)/g : /(?!)/g;
   if (/\bimport\s*\(\s*(?!['"])/.test(code.replace(site, ''))) others.push('import(…)');
   return others;
@@ -58,6 +65,7 @@ export function networkUses(source: string): string[] {
 /** What each file under src/ may use, and nothing else: the local git, and the one connection of the CLI (ADR-0043). */
 const ALLOWED: Readonly<Record<string, string>> = {
   'infrastructure/git-cli.ts': 'node:child_process',
+  'infrastructure/node-document-reader.ts': 'node:child_process',
   'infrastructure/overpass-street-map.ts': 'fetch',
 };
 export const STREET_MAP = 'infrastructure/overpass-street-map.ts';

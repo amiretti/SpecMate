@@ -14,6 +14,7 @@ import {
 } from '../../../templates/site/src/lib/site.ts';
 import { InvalidChoiceError } from '../src/domain/choice.ts';
 import {
+  authorNotices,
   COMPONENT_NAME,
   type ContentItem,
   type ContentProposal,
@@ -441,7 +442,7 @@ describe('testimonials (AC-5, FR-005; #113, #114)', () => {
       'G\u043E\u043Egle',
     ])
       expect(namesReviewPlatform(source), source).toBe(true);
-    for (const source of ['opiniones-clientes.txt', 'mapsa.txt', 'bitmaps.txt', 'Mensaje de Facebook'])
+    for (const source of ['opiniones-clientes.txt', 'отзыв.txt', 'mapsa.txt', 'bitmaps.txt', 'Mensaje de Facebook'])
       expect(namesReviewPlatform(source), source).toBe(false);
   });
 
@@ -457,6 +458,21 @@ describe('testimonials (AC-5, FR-005; #113, #114)', () => {
     ]);
     expect(notices({ given: 'Ana María', family: 'Gómez' })).toEqual([]);
     expect(notices({ given: 'Marta' })).toEqual([]);
+  });
+
+  it('a confirmed author that may publish a family name whole is said, by its number (#114)', () => {
+    const item = (author: Record<string, string>, state = 'confirmed') => ({
+      value: { text: 't', author },
+      source: 'a.txt',
+      quote: 'una cita larga',
+      state,
+    });
+    const step = {
+      ...emptyContent(),
+      testimonials: [item({ given: 'Marta' }), item({ given: 'Lucía Prueba' }), item({ given: 'Ana Gil' }, 'found')],
+    } as unknown as ContentStep;
+    expect(authorNotices(step)).toHaveLength(1);
+    expect(authorNotices(step)[0]).toContain('testimonials2: "Lucía Prueba"');
   });
 
   it('the author shown to confirm is the one the template publishes', () => {

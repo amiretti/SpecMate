@@ -51,6 +51,7 @@ import {
   type SectionsResult,
   showSections,
 } from '../application/sections-step.ts';
+import { clientTexts, type TextsDeps, type TextsResult } from '../application/texts-step.ts';
 import {
   DATA_FIELDS,
   type DataField,
@@ -69,6 +70,7 @@ import {
   type PhotoEntry,
   publishedAuthor,
 } from '../domain/content.ts';
+import { DOCUMENT_LIMITS, type Problem } from '../domain/documents.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { EXPECTED_KINDS, type InventoryEntry, type Kind } from '../domain/inventory.ts';
 import { SECTION_TYPES } from '../domain/sections.ts';
@@ -80,6 +82,7 @@ export const CLIENTS_ENV = 'SPECMATE_CLIENTS_DIR';
 
 export const USAGE = `Usage: specmate new <slug>
        specmate inventory <slug> [--clients <dir>]
+       specmate texts <slug> [--clients <dir>]
        specmate tokens <slug> [--clients <dir>] [--file <path>] [--confirm]
        specmate profile <slug> [propose] [--clients <dir>]
        specmate profile <slug> set <field> <value> | confirm <field> | pick <field>
@@ -99,6 +102,10 @@ new        Creates ./<slug>: a git repo with the SpecMate site template and its 
 inventory  Lists what the client folder <clients>/<slug> holds and what is missing, read only, and saves it in
            steps.inventory of ./<slug>/relevamiento.json. To correct a kind, edit "kind" there and run it again.
            --clients <dir>  root of the client folders, outside the SpecMate repo (default: $${CLIENTS_ENV})
+texts      Converts the PDF and DOCX files of the inventory (texts, brand manual and prices) to Markdown, in this machine
+           and without a model, so that the agent reads them: one file each in ./<slug>/.specmate/texts/, which git
+           ignores. The client folder is only read. What cannot be converted (scanned, with a password, damaged or too
+           large) is named with its reason and does not stop the rest. Run it again when a document changes.
 tokens     Translates the client's tokens file found by inventory to the site's token contract: DTCG 2025.10 with the
            contract names directly, any other format through the mapping saved in steps.tokens of relevamiento.json.
            Checks the color contrast (WCAG 2.2 AA) and writes ./<slug>/src/data/tokens.json only when the mapping is
@@ -227,6 +234,7 @@ export type CliDeps = CreateClientRepoDeps &
   LogoDeps &
   ReferencesDeps &
   DataDeps &
+  TextsDeps &
   DomainDeps &
   BriefDeps &
   MapDeps &
@@ -275,6 +283,35 @@ export function formatInventory({ inventory, clientDir, file }: InventoryResult)
     `Ignored: ${inventory.summary.ignored}`,
     `Saved in ${file}`,
   ].join('\n');
+}
+
+/** What Harvi can do about each reason (US-26 FR-008); any other problem is already a sentence. */
+const PROBLEMS: Readonly<Record<Problem, string>> = {
+  scanned: 'it has no text, only images: ask for the original or copy it into a .txt',
+  empty: 'it has no text',
+  encrypted: 'it has a password: ask for a copy without it',
+  damaged: 'it cannot be opened: ask for it again',
+  'too-large': 'it holds too much to be read',
+  'too-many-pages': `it has more than ${DOCUMENT_LIMITS.pages} pages`,
+  timeout: `it takes more than ${DOCUMENT_LIMITS.milliseconds / 1000} seconds to read`,
+  'unsupported-format': 'ask for it as DOCX or PDF',
+};
+
+export function formatTexts({ clientDir, documents }: TextsResult): string {
+  const done = documents.filter((document) => document.file !== undefined);
+  return [
+    `Texts of ${clientDir}`,
+    ...(documents.length === 0 ? ['No PDF or DOCX to convert'] : []),
+    ...documents.map(({ path: name, file, bytes, problem = '' }, i) => {
+      if (file !== undefined) return `  [${i + 1}] ${name} -> ${file} (${bytes} bytes)`;
+      const known = Object.hasOwn(PROBLEMS, problem) ? `${problem}: ${PROBLEMS[problem as Problem]}` : problem;
+      return `  [${i + 1}] ${name}: not converted, ${known}`;
+    }),
+    ...documents.flatMap(({ path: name, notices }) => notices.map((notice) => `Notice: ${name}, ${notice}`)),
+    ...(documents.length === 0 ? [] : [`Converted ${done.length} of ${documents.length}`]),
+  ]
+    .map(printable)
+    .join('\n');
 }
 
 const clip = (value: unknown) => {
@@ -1224,6 +1261,7 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
   if (
     (command !== 'new' &&
       command !== 'inventory' &&
+      command !== 'texts' &&
       command !== 'tokens' &&
       command !== 'profile' &&
       command !== 'sections' &&
@@ -1349,6 +1387,22 @@ export async function main(argv: readonly string[], io: Io, deps: CliDeps): Prom
           deps,
         );
         return { out: formatTokens(result), code: result.blocked ? 1 : 0 };
+      },
+      printable,
+    );
+  if (command === 'texts')
+    return run(
+      io,
+      'texts',
+      async () => {
+        const slug = parseSlug(slugArg);
+        const clientsRoot = path.resolve(io.cwd, clients);
+        return formatTexts(
+          await clientTexts(
+            { clientsRoot, clientDir: path.join(clientsRoot, slug), siteDir: path.resolve(io.cwd, slug) },
+            deps,
+          ),
+        );
       },
       printable,
     );

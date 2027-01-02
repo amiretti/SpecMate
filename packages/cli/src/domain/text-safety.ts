@@ -36,3 +36,9 @@ export const textProblem = (text: string): string | undefined =>
     : looksLikeSecret(text)
       ? 'looks like a secret: it is not saved'
       : undefined;
+
+/** What no screen draws: controls but the line break, and everything Unicode says to ignore. */
+const HIDDEN = /(?!\n)[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+
+/** The text of a document without what nobody sees in it (US-26); its line breaks stay. */
+export const withoutHidden = (text: string): string => text.replace(HIDDEN, '');
