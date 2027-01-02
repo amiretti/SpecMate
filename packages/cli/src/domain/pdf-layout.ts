@@ -92,50 +92,58 @@ interface Placed {
   line: Line;
 }
 
+const heightOf = (a: Placed, b: Placed) => Math.max(a.line.height, b.line.height);
+/** A row with only texts, two or more: the titles of the columns of a table. */
+const isTitles = ({ cells }: Line) => cells.length > 1 && !cells.some(isPrice);
+
+/**
+ * The texts over or under a price, in its own column, that may be its product instead of `left`. Not a title: of the
+ * prices, or as wide as the product and the price; nor one with another price between them, which it could go with.
+ */
+const rivals = (price: Placed, left: Cell, all: readonly Placed[]): Placed[] =>
+  all.filter(
+    (other) =>
+      !isPrice(other.cell) &&
+      !PRICE_TITLE.test(other.cell.text) &&
+      !sameRow(other.line, price.line) &&
+      overlaps(other.cell, price.cell) &&
+      !overlaps(other.cell, left) &&
+      Math.abs(other.line.y - price.line.y) <= NEAR * heightOf(other, price) &&
+      !all.some(
+        ({ cell, line }) =>
+          isPrice(cell) && overlaps(cell, price.cell) && (line.y - price.line.y) * (line.y - other.line.y) < 0,
+      ),
+  );
+
 /** The product each price of a block goes with, when only one reading of the whole block is possible. */
-function productsOf(block: readonly Placed[], all: readonly Placed[]): Cell[] | undefined {
+function productsOf(block: readonly Placed[], all: readonly Placed[], lone: ReadonlySet<Cell>): Cell[] | undefined {
   // One price alone in its column proves nothing: it may be a number inside a text beside it.
-  const column = all.filter(({ cell }) => isPrice(cell) && overlaps(cell, (block[0] as Placed).cell));
-  if (column.length < 2) return undefined;
+  const first = (block[0] as Placed).cell;
+  if (block.length === 1 && !all.some(({ cell }) => isPrice(cell) && !lone.has(cell) && overlaps(cell, first)))
+    return undefined;
   const products: Cell[] = [];
   const offsets: number[] = [];
   for (const price of block) {
-    const height = (other: Placed) => Math.max(other.line.height, price.line.height);
-    const row = all
-      .filter(({ cell, line }) => cell !== price.cell && sameRow(line, price.line) && cell.x < price.cell.x)
-      .sort((a, b) => b.cell.x - a.cell.x);
-    const [left, next] = row;
+    const row = all.filter(({ cell, line }) => cell !== price.cell && sameRow(line, price.line));
+    const [left, next] = row.filter(({ cell }) => cell.x < price.cell.x).sort((a, b) => b.cell.x - a.cell.x);
     if (!left || isPrice(left.cell) || products.includes(left.cell)) return undefined;
     if (next && overlaps(left.cell, next.cell)) return undefined; // two products at its height
     const after = left.line.cells[left.line.cells.indexOf(left.cell) + 1];
     if (after && isPrice(after)) return undefined; // it already has its price
-    // A text over or under the price may be its product, unless it is a title: of the prices, or as wide as both blocks.
-    const own = all.some(
-      (other) =>
-        !isPrice(other.cell) &&
-        !sameRow(other.line, price.line) &&
-        overlaps(other.cell, price.cell) &&
-        !overlaps(other.cell, left.cell) &&
-        !PRICE_TITLE.test(other.cell.text) &&
-        Math.abs(other.line.y - price.line.y) <= NEAR * height(other) &&
-        // Another price between them is the one that text could go with.
-        !column.some(({ line }) => (line.y - price.line.y) * (line.y - other.line.y) < 0),
-    );
-    if (own) return undefined;
+    // What is at its right may be its product too, unless that one has its own price after it.
+    const [right, beyond] = row.filter(({ cell }) => cell.x > price.cell.x).sort((a, b) => a.cell.x - b.cell.x);
+    if (right && !isPrice(right.cell) && !(beyond && isPrice(beyond.cell))) return undefined;
+    if (rivals(price, left.cell, all).length > 0) return undefined;
     products.push(left.cell);
-    offsets.push((price.line.y - left.line.y) / height(left));
+    offsets.push((price.line.y - left.line.y) / heightOf(left, price));
   }
   return Math.max(...offsets) - Math.min(...offsets) <= WOBBLE ? products : undefined;
 }
 
 /** The prices with no product at their left in their own line, in blocks: one over the other, with no text between. */
-function loneBlocks(lines: readonly Line[], all: readonly Placed[]): Placed[][] {
-  const lone = lines.flatMap((line) => {
-    const text = line.cells.findIndex((cell) => !isPrice(cell));
-    return line.cells.slice(0, text === -1 ? undefined : text).map((cell) => ({ cell, line }));
-  });
+function blocksOf(lone: readonly Placed[], all: readonly Placed[]): Placed[][] {
   const blocks: Placed[][] = [];
-  for (const price of lone.sort((a, b) => b.line.y - a.line.y)) {
+  for (const price of [...lone].sort((a, b) => b.line.y - a.line.y)) {
     const block = blocks.find((prices) => {
       const last = prices.at(-1) as Placed;
       return (
@@ -153,18 +161,39 @@ function loneBlocks(lines: readonly Line[], all: readonly Placed[]): Placed[][] 
   return blocks.filter((block) => block.length > 1 || block.some(({ cell }) => isSure(cell)));
 }
 
-/** Moves the prices next to their products; gives back, in the order of the document, the ones it could not tell. */
+/**
+ * Moves the prices next to their products; gives back, in the order of the document, the ones in doubt. One that
+ * cannot be told says that the page is not laid out as this rule thinks: none is moved and all are in doubt.
+ */
 function matchPrices(lines: readonly Line[]): string[] {
   const all = lines.flatMap((line) => line.cells.map((cell) => ({ cell, line })));
-  const unmatched = new Set<Cell>();
+  const starts = new Map(lines.map((line) => [line, line.cells.findIndex((cell) => !isPrice(cell))]));
+  /** The text before a price in its own line, if any. */
+  const before = ({ cell, line }: Placed) => {
+    const start = starts.get(line) as number;
+    const at = line.cells.indexOf(cell);
+    return start === -1 || at < start ? undefined : line.cells.slice(0, at).findLast((other) => !isPrice(other));
+  };
+  const prices = all.filter(({ cell }) => isPrice(cell));
+  const blocks = blocksOf(
+    prices.filter((price) => !before(price)),
+    all,
+  );
+  const lone = new Set(blocks.flat().map(({ cell }) => cell));
   const moves: { price: Placed; product: Cell }[] = [];
-  for (const block of loneBlocks(lines, all)) {
-    const products = productsOf(block, all);
-    for (const [i, price] of block.entries()) {
-      if (products) moves.push({ price, product: products[i] as Cell });
-      else unmatched.add(price.cell);
-    }
+  let doubt = false;
+  for (const block of blocks) {
+    const products = productsOf(block, all, lone);
+    if (!products) doubt = true;
+    else for (const [i, price] of block.entries()) moves.push({ price, product: products[i] as Cell });
   }
+  // A price already beside a text may have come there from the card next to it, when the page is written row by row.
+  doubt ||= prices.some((price) => {
+    const left = before(price);
+    return left && rivals(price, left, all).some(({ line }) => !isTitles(line));
+  });
+  // Then the ones that are beside a text are in doubt too: every price of the page is said.
+  if (doubt) return prices.filter(({ cell }) => lone.has(cell) || isSure(cell)).map(({ cell }) => cell.text);
   for (const { price, product } of moves) {
     price.line.cells.splice(price.line.cells.indexOf(price.cell), 1);
     const row = lines.find((line) => line.cells.includes(product)) as Line;
@@ -172,7 +201,7 @@ function matchPrices(lines: readonly Line[]): string[] {
     const next = row.cells.findIndex((cell) => cell.x > price.cell.x);
     row.cells.splice(next === -1 ? row.cells.length : next, 0, price.cell);
   }
-  return all.filter(({ cell }) => unmatched.has(cell)).map(({ cell }) => cell.text);
+  return [];
 }
 
 const CUT = /(\p{L}+)(-|\u00AD)$/u;

@@ -56,9 +56,9 @@ publicación. Comandos previstos:
   conversión con la red interceptada. El build tiene dos salidas (`build.mjs`): `index.js` y `document-worker.js`, que van
   juntas. Licencias y versiones exactas: `test/licenses.test.ts`. El Markdown es solo para leer: **nunca** es prueba de una
   cita.
-- **Un precio nunca se asigna adivinando** (US-26, `src/domain/pdf-layout.ts`): los precios de una columna se unen a sus productos todos
-  juntos o ninguno. Una fila que no coincide, un interlineado distinto o un texto que también podría ser el producto deja
-  el bloque donde estaba y se avisa. Una celda combinada de Word se repite en cada fila y columna que ocupa.
+- **Un precio nunca se asigna adivinando** (US-26, `src/domain/pdf-layout.ts`): los precios de una página se unen a sus productos todos
+  juntos o ninguno. Una fila que no coincide, un interlineado distinto o un texto que también podría ser el producto los
+  deja donde estaban y el aviso los nombra a todos. Lo cuida una prueba con 5.000 listas al azar (`test/lib/price-lists.ts`). Una celda combinada de Word se repite en cada fila y columna que ocupa.
 - **El contrato de tokens vive solo en la plantilla** (US-16, plan decisión 1): `specmate tokens` importa el
   `src/lib/tokens.ts` del repo del sitio (`TOKEN_PATHS` y `buildTokensCss`); el CLI no tiene copia de la lista. Un
   token sin valor, un valor que no convierte o un contraste bajo el umbral bloquean la escritura: nunca se completa con

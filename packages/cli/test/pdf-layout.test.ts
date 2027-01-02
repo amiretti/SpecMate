@@ -3,6 +3,7 @@
 // said with its page. What no rule can tell is never guessed. Positions and texts are invented.
 import { describe, expect, it } from 'vitest';
 import { layoutPages, type TextItem } from '../src/domain/pdf-layout.ts';
+import { priceList, silentMistakes } from './lib/price-lists.ts';
 
 /** A piece of text 12 high; its width is 6 per letter. */
 const at = (text: string, x: number, y: number): TextItem => ({ text, x, y, width: text.length * 6, height: 12 });
@@ -174,8 +175,8 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
       ...[at('Pizza', 0, 700), at('Fugazza', 0, 680)],
       ...[at('$ 1', 200, 700), at('$ 2', 200, 680), at('$ 3', 300, 700), at('$ 4', 300, 680)],
     );
-    expect(sizes.text.split('\n').slice(0, 2)).toEqual(['Pizza $ 1', 'Fugazza $ 2']);
-    expect(sizes.notices).toEqual([unmatched('$ 3', '$ 4')]);
+    expect(sizes.text).not.toContain('Pizza $');
+    expect(sizes.notices).toEqual([unmatched('$ 1', '$ 2', '$ 3', '$ 4')]);
   });
 
   it('two prices that want the same product are both said', () => {
@@ -185,7 +186,7 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
 
   it('a product that already has its price takes no other', () => {
     const result = page(at('Corte', 0, 700), at('$ 1', 300, 700), at('fin', 0, 600), at('$ 2', 300, 695));
-    expect(result).toEqual({ text: 'Corte $ 1\nfin\n$ 2', notices: [unmatched('$ 2')] });
+    expect(result).toEqual({ text: 'Corte $ 1\nfin\n$ 2', notices: [unmatched('$ 1', '$ 2')] });
   });
 
   it('names the page', () => {
@@ -216,6 +217,52 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
   it('the spacing may wobble as much as a program rounds it', () => {
     const result = page(at('Corte', 50, 700), at('Barba', 50, 680), at('$ 1', 300, 699.4), at('$ 2', 300, 680.3));
     expect(result).toEqual({ text: 'Corte $ 1\nBarba $ 2', notices: [] });
+  });
+
+  it('a price before its name does not go with the product before it (qa, N2)', () => {
+    const left = [at('$ 100', 50, 700), at('$ 200', 50, 680), at('Corte', 130, 700), at('Barba', 130, 680)];
+    const right = [at('$ 300', 300, 700), at('$ 400', 300, 680), at('Color', 380, 700), at('Peinado', 380, 680)];
+    const both = page(...left, ...right);
+    expect(both.text).not.toMatch(/(Corte|Barba) \$/);
+    expect(both.notices).toEqual([unmatched('$ 100', '$ 200', '$ 300', '$ 400')]);
+    // Without the prices at the left nothing tells whether each goes with what is before or after it.
+    expect(page(...left.slice(2), ...right).notices).toEqual([unmatched('$ 300', '$ 400')]);
+  });
+
+  it('cards one lower than the other, written row by row, are said (qa, N3)', () => {
+    const result = page(
+      ...[at('Corte', 50, 700), at('$ 100', 50, 680), at('Color', 300, 680), at('Barba', 50, 660)],
+      ...[at('$ 300', 300, 660), at('$ 200', 50, 640), at('Peinado', 300, 640), at('$ 400', 300, 620)],
+    );
+    expect(result.notices).toEqual([unmatched('$ 100', '$ 300', '$ 200', '$ 400')]);
+  });
+
+  it('cards with a photo between the name and the price are said (qa, N1)', () => {
+    const card = (name: string, price: string, x: number, y: number) => [at(name, x, y), at(price, x, y - 100)];
+    const result = page(
+      ...[...card('Corte', '$ 100', 50, 800), ...card('Barba', '$ 200', 50, 660), ...card('Alisado', '$ 500', 50, 520)],
+      ...[...card('Color', '$ 300', 300, 760), ...card('Peinado', '$ 400', 300, 620)],
+    );
+    expect(result.text).not.toMatch(/[a-z] \$/);
+    expect(result.notices).toEqual([unmatched('$ 100', '$ 200', '$ 500', '$ 300', '$ 400')]);
+  });
+
+  it('one price in doubt leaves every price of the page where it was, but not those of another page', () => {
+    const list = [at('Corte', 50, 700), at('Barba', 50, 680), at('$ 1', 300, 700), at('$ 2', 300, 680)];
+    const result = layoutPages([[...list, at('fin', 50, 400), at('$ 9', 400, 300)], list]);
+    expect(result.text).toBe('Corte\nBarba\n$ 1\n$ 2\nfin\n$ 9\n\nCorte $ 1\nBarba $ 2');
+    expect(result.notices).toEqual([unmatched('$ 1', '$ 2', '$ 9')]);
+  });
+
+  it('a table with its titles, a column of sizes or a note under it is not in doubt', () => {
+    const result = page(
+      ...[at('Pizza', 50, 720), at('Chica', 200, 720), at('Grande', 300, 720)],
+      ...[at('Muzza', 50, 700), at('$ 1', 200, 700), at('$ 2', 300, 700)],
+      ...[at('Fugazza', 50, 680), at('$ 3', 200, 680), at('$ 4', 300, 680)],
+      at('Los precios no incluyen el envío, ni las bebidas', 50, 660),
+    );
+    expect(result.notices).toEqual([]);
+    expect(result.text).toContain('Muzza $ 1 $ 2\nFugazza $ 3 $ 4');
   });
 
   it('a price over its name does not go with the card beside it (qa, B1)', () => {
@@ -296,5 +343,26 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
 
   it('characters that are not seen do not get through (security, B1)', () => {
     expect(page(at('Ho\u202Ela\u200B \u2066mundo', 0, 700)).text).toBe('Hola mundo');
+  });
+
+  it('over 5000 lists laid out in every way, none is left with another product and not said (SC-002)', () => {
+    const mistakes: string[] = [];
+    const clean: Record<string, number> = {};
+    for (let seed = 0; seed < 5000; seed += 1) {
+      const list = priceList(seed);
+      const result = layoutPages([list.items]);
+      for (const pair of silentMistakes(list, result)) mistakes.push(`${seed}, ${list.style}: ${pair}`);
+      // And the ones with the price after its product are not all in doubt: saying everything would prove nothing.
+      if (list.style.startsWith('row, ')) {
+        clean.total = (clean.total ?? 0) + 1;
+        if (result.notices.length === 0) {
+          clean.sure = (clean.sure ?? 0) + 1;
+          for (const [name, price] of list.truth) expect(result.text).toContain(`${name} ${price}`);
+        }
+      }
+    }
+    expect(mistakes).toEqual([]);
+    expect(clean.total).toBeGreaterThan(1000);
+    expect((clean.sure as number) / (clean.total as number)).toBeGreaterThan(0.9);
   });
 });

@@ -29,6 +29,9 @@ Spec y plan aprobados el 2027-01-02. Todo inline por el lead, con el test primer
   - **También:** estilos propios de un DOCX ignorados (M1), avisos acotados (M2), caracteres invisibles fuera (B1), test de red
     más amplio (B4), umbrales de cobertura y PDF de Word de prueba (`qa`, O5), barra en una celda (O4) y palabra cortada en un
     producto (O3).
+- **Segunda ronda de `qa` (N1 a N3):** tres diagramaciones más asignaban un precio a otro producto sin avisar. En vez de un
+  parche por caso, la duda pasa a ser de la página entera, y un generador de listas al azar que conoce la respuesta busca los
+  errores: 3.607 de 50.000 antes de cubrir toda la página, 0 de 100.000 después. Quedan 5.000 como test.
 - **Licencias:** `duck` dice solo "BSD" en su `package.json`; su `LICENSE` es la de dos cláusulas, que ya está en la lista. El test lo
   comprueba. No hizo falta otra excepción.
 - **`no-network.test.ts`:** ADR-0044 habla de "sin excepciones nuevas" de red, y no las hay. Lo que se admite son los módulos de la

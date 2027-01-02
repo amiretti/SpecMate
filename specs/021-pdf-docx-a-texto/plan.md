@@ -44,9 +44,10 @@ documento corto, ~0,1 s; compilado con `esbuild` corre sin `node_modules` (2,8 M
    con el mismo nombre. Cada corrida borra los que ya no corresponden.
 5. **Orden de un PDF** (`domain/pdf-layout.ts`): se respeta el del documento, que en la prueba leyó bien las columnas.
    Encima, dos reglas:
-   - **Precios en un bloque aparte:** cada uno se une al texto más cercano a su izquierda, a la misma altura, **todos los de la
-     columna o ninguno** (corregido tras `qa`). No se une el bloque si una fila no coincide, si el interlineado es otro o si
-     un texto arriba o abajo también podría ser el producto: queda donde estaba y sale el aviso con la página.
+   - **Precios en un bloque aparte:** cada uno se une al texto más cercano a su izquierda, a la misma altura, **todos los
+     de la página o ninguno** (corregido tras `qa`). Hay duda si una fila no coincide, si el interlineado es otro o si un
+     texto arriba, abajo o a la derecha también podría ser el producto. Con una sola duda no se mueve ningún precio de la
+     página y el aviso los nombra a todos.
    - **Palabra cortada:** se une si la línea termina en letra y guion y la siguiente empieza en minúscula, salvo que la misma
      palabra aparezca con guion en otra parte del documento.
 6. **DOCX** (`domain/html-to-markdown.ts`): títulos, párrafos, listas, tablas y enlaces (con su dirección, que las referencias
