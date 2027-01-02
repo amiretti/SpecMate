@@ -16,6 +16,7 @@ export interface TextItem {
 interface Cell {
   text: string;
   x: number;
+  y: number;
   right: number;
 }
 
@@ -29,7 +30,7 @@ interface Line {
 const SAME_ROW = 0.5;
 const SPACE = 0.2;
 const CELL = 1.5;
-/** How much the distance between each price and its product may change in a block: what a program rounds, no more. */
+/** How much the height of each price over its product may change in a page: what a program rounds, no more. */
 const WOBBLE = 0.15;
 /** How far up or down, in heights, a text in the column of a price may be its product. */
 const NEAR = 5;
@@ -76,12 +77,12 @@ function toLines(items: readonly TextItem[]): Line[] {
     const height = Math.max(item.height, 1);
     const right = item.x + item.width;
     if (line && cell && gap > -height && sameRow(line, { cells: [], y: item.y, height })) {
-      if (gap > CELL * height) line.cells.push({ text, x: item.x, right });
+      if (gap > CELL * height) line.cells.push({ text, x: item.x, y: item.y, right });
       else {
         cell.text += (spaced || gap > SPACE * height ? ' ' : '') + text;
         cell.right = right;
       }
-    } else lines.push({ cells: [{ text, x: item.x, right }], y: item.y, height });
+    } else lines.push({ cells: [{ text, x: item.x, y: item.y, right }], y: item.y, height });
     spaced = false;
   }
   for (const line of lines) for (const cell of line.cells) cell.text = cell.text.replace(/\s+/g, ' ').trim();
@@ -94,6 +95,8 @@ interface Placed {
 }
 
 const heightOf = (a: Placed, b: Placed) => Math.max(a.line.height, b.line.height);
+/** How far apart two cells are in height, in letters: of each cell, since a line joins some that are not quite level. */
+const apart = (a: Placed, b: Placed) => Math.abs(a.cell.y - b.cell.y) / heightOf(a, b);
 /** A row with only texts, two or more: the titles of the columns of a table. */
 const isTitles = ({ cells }: Line) => cells.length > 1 && !cells.some(isPrice);
 
@@ -106,13 +109,13 @@ const rivals = (price: Placed, left: Cell, all: readonly Placed[]): Placed[] =>
     (other) =>
       !isPrice(other.cell) &&
       !PRICE_TITLE.test(other.cell.text) &&
-      !sameRow(other.line, price.line) &&
+      apart(other, price) > SAME_ROW &&
       overlaps(other.cell, price.cell) &&
       !overlaps(other.cell, left) &&
-      Math.abs(other.line.y - price.line.y) <= NEAR * heightOf(other, price) &&
+      apart(other, price) <= NEAR &&
       !all.some(
-        ({ cell, line }) =>
-          isPrice(cell) && overlaps(cell, price.cell) && (line.y - price.line.y) * (line.y - other.line.y) < 0,
+        ({ cell }) =>
+          isPrice(cell) && overlaps(cell, price.cell) && (cell.y - price.cell.y) * (cell.y - other.cell.y) < 0,
       ),
   );
 
@@ -123,9 +126,8 @@ function productsOf(block: readonly Placed[], all: readonly Placed[], lone: Read
   if (block.length === 1 && !all.some(({ cell }) => isPrice(cell) && !lone.has(cell) && overlaps(cell, first)))
     return undefined;
   const products: Cell[] = [];
-  const offsets: number[] = [];
   for (const price of block) {
-    const row = all.filter(({ cell, line }) => cell !== price.cell && sameRow(line, price.line));
+    const row = all.filter((other) => other.cell !== price.cell && apart(other, price) <= SAME_ROW);
     const [left, next] = row.filter(({ cell }) => cell.x < price.cell.x).sort((a, b) => b.cell.x - a.cell.x);
     if (!left || isPrice(left.cell) || products.includes(left.cell)) return undefined;
     if (next && overlaps(left.cell, next.cell)) return undefined; // two products at its height
@@ -136,22 +138,20 @@ function productsOf(block: readonly Placed[], all: readonly Placed[], lone: Read
     if (right && !isPrice(right.cell) && !(beyond && isPrice(beyond.cell))) return undefined;
     if (rivals(price, left.cell, all).length > 0) return undefined;
     products.push(left.cell);
-    offsets.push((price.line.y - left.line.y) / heightOf(left, price));
   }
-  return Math.max(...offsets) - Math.min(...offsets) <= WOBBLE ? products : undefined;
+  return products;
 }
 
 /** The prices with no product at their left in their own line, in blocks: one over the other, with no text between. */
 function blocksOf(lone: readonly Placed[], all: readonly Placed[]): Placed[][] {
   const blocks: Placed[][] = [];
-  for (const price of [...lone].sort((a, b) => b.line.y - a.line.y)) {
+  for (const price of [...lone].sort((a, b) => b.cell.y - a.cell.y)) {
     const block = blocks.find((prices) => {
       const last = prices.at(-1) as Placed;
       return (
         overlaps(last.cell, price.cell) &&
         !all.some(
-          ({ cell, line }) =>
-            !isPrice(cell) && overlaps(cell, price.cell) && line.y < last.line.y && line.y > price.line.y,
+          ({ cell }) => !isPrice(cell) && overlaps(cell, price.cell) && cell.y < last.cell.y && cell.y > price.cell.y,
         )
       );
     });
@@ -189,10 +189,27 @@ function matchPrices(lines: readonly Line[]): string[] {
     else for (const [i, price] of block.entries()) moves.push({ price, product: products[i] as Cell });
   }
   // A price already beside a text may have come there from the card next to it, when the page is written row by row.
-  doubt ||= prices.some((price) => {
-    const left = before(price);
-    return left && rivals(price, left, all).some(({ line }) => !isTitles(line));
-  });
+  const pairs = [...moves];
+  for (const price of prices) {
+    const product = before(price);
+    if (!product) continue;
+    pairs.push({ price, product });
+    doubt ||= rivals(price, product, all).some(({ line }) => !isTitles(line));
+  }
+  // A text nearer to the price than its product, a little higher or lower, was skipped for being out of its row.
+  doubt ||= pairs.some(({ price, product }) =>
+    all.some(
+      (other) =>
+        !isPrice(other.cell) &&
+        other.cell.x > product.x &&
+        other.cell.x < price.cell.x &&
+        !overlaps(other.cell, product) &&
+        apart(other, price) <= 1,
+    ),
+  );
+  // Prices with another spacing than the products end up beside one that is not theirs, even if some rows match.
+  const offsets = pairs.map(({ price, product }) => (price.cell.y - product.y) / price.line.height);
+  doubt ||= Math.max(...offsets) - Math.min(...offsets) > WOBBLE;
   // Then the ones that are beside a text are in doubt too: every price of the page is said.
   if (doubt) return prices.filter(({ cell }) => lone.has(cell) || isSure(cell)).map(({ cell }) => cell.text);
   for (const { price, product } of moves) {

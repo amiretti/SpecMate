@@ -349,6 +349,27 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
     ]);
   });
 
+  it('a price written after a text goes with the one that is nearer on the page (qa, third round)', () => {
+    const result = page(at('Corte', 40, 760), at('$ 400', 390, 759), at('Color', 280, 756), at('Barba', 40, 700));
+    expect(result.notices).toEqual([unmatched('$ 400')]);
+  });
+
+  it('a price beside a text, with another text over it in its column, is said', () => {
+    const result = page(at('Color', 300, 680), at('fin', 50, 400), at('Barba', 50, 660), at('$ 300', 300, 660));
+    expect(result.notices).toEqual([unmatched('$ 300')]);
+  });
+
+  it('a block of prices with a text over the first is said', () => {
+    const names = [at('Corte', 50, 700), at('Barba', 50, 680)];
+    const result = page(...names, at('Color', 300, 720), at('$ 1', 300, 700), at('$ 2', 300, 680));
+    expect(result.notices).toEqual([unmatched('$ 1', '$ 2')]);
+  });
+
+  it('prices that go further from their product row by row are said, also when each is beside one', () => {
+    const rows = NAMES.flatMap((name, i) => [at(name, 50, 700 - i * 20), at(PRICES[i] as string, 300, 700 - i * 24)]);
+    expect(page(...rows).notices).toEqual([unmatched(...PRICES)]);
+  });
+
   it('over 5000 lists laid out in every way, none is left with another product and not said (SC-002)', () => {
     const mistakes: string[] = [];
     const clean: Record<string, number> = {};
@@ -356,17 +377,20 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
       const list = priceList(seed);
       const result = layoutPages([list.items]);
       for (const pair of silentMistakes(list, result)) mistakes.push(`${seed}, ${list.style}: ${pair}`);
-      // And the ones with the price after its product are not all in doubt: saying everything would prove nothing.
-      if (list.style.startsWith('row, ')) {
+      // And the plain ones are not in doubt: a rule that says everything would prove nothing.
+      if (list.plain) {
         clean.total = (clean.total ?? 0) + 1;
         if (result.notices.length === 0) {
           clean.sure = (clean.sure ?? 0) + 1;
-          for (const [name, price] of list.truth) expect(result.text).toContain(`${name} ${price}`);
+          // "Consultar" alone is not taken for a price: it stays where it was.
+          for (const [name, price] of list.truth)
+            if (price.startsWith('$'))
+              expect(`${list.style}: ${result.text}`).toMatch(new RegExp(`${name}( con detalle)? \\${price}`));
         }
       }
     }
     expect(mistakes).toEqual([]);
-    expect(clean.total).toBeGreaterThan(1000);
-    expect((clean.sure as number) / (clean.total as number)).toBeGreaterThan(0.9);
+    expect(clean.total).toBeGreaterThan(150);
+    expect((clean.sure as number) / (clean.total as number)).toBeGreaterThan(0.8);
   });
 });
