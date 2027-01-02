@@ -50,10 +50,29 @@ export const CONTENT_TEXT_MAX = Object.freeze({
 });
 
 /**
- * A testimonial comes from the client, never from a review platform (US-22 FR-006, #113). The same expression as the
- * template's `parseTestimonial`, which the build applies again; test/content.test.ts keeps both equal.
+ * A testimonial comes from the client, never from a review platform (US-22 FR-006, #113). The same function as
+ * the template's site.ts, which the build applies again; test/content.test.ts keeps both equal.
  */
-export const REVIEW_PLATFORM = /google|tripadvisor|(?<![a-z0-9])maps(?![a-z0-9])|facebook\.com\/\S*reviews/i;
+export function namesReviewPlatform(value: string): boolean {
+  const lookalikes: Record<string, string> = {
+    '\u0430': 'a',
+    '\u0435': 'e',
+    '\u043E': 'o',
+    '\u0440': 'p',
+    '\u0441': 'c',
+  };
+  const plain = value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[\u0430-\u044F]/g, (letter) => lookalikes[letter] ?? letter);
+  if (/google|trip[^a-z0-9]?advisor|trustpilot|mercado[^a-z0-9]?libre/.test(plain)) return true;
+  if (/(?<![a-z0-9])(?:maps|yelp|booking|g\.page)(?![a-z0-9])/.test(plain)) return true;
+  return (
+    /facebook|(?<![a-z0-9])fb\.com/.test(plain) &&
+    /review|resena|opinion|calificacion|valoracion|recomendacion|estrella/.test(plain)
+  );
+}
 
 /** The name of an a-medida section: the template's COMPONENT_NAME (site.ts), kept equal by test/content.test.ts. */
 export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
@@ -351,12 +370,16 @@ export function parseContentProposal(
     if (!sources.has(source)) fail(`${at}.source`, `${source} is not a text file of the inventory`);
     if (!READABLE_AS_TEXT.has(extension(source)))
       fail(`${at}.source`, `${source} cannot be read as text: the quote must be in a .txt or .md file`);
-    if (destination === 'testimonials' && REVIEW_PLATFORM.test(source))
-      fail(
-        `${at}.source`,
-        'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
-      );
     if (destination === 'testimonials') {
+      for (const [key, named] of [
+        ['source', source],
+        ['value.context', value.context],
+      ] as const)
+        if (typeof named === 'string' && namesReviewPlatform(named))
+          fail(
+            `${at}.${key}`,
+            'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
+          );
       const author = value.author as Author;
       if (maybeWhole(author))
         notices.push(

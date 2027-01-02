@@ -713,9 +713,29 @@ function parsePrice(raw: unknown, at: string): Price | undefined {
 }
 
 // A testimonial comes from the client (US-22 FR-006): one copied from a review platform is not theirs to publish.
-// A cheap net on the source; the agents of US-25 are what keep the provenance true. No \b: an underscore is a letter for
-// it, so "opiniones_google.txt" would pass.
-const REVIEW_PLATFORM = /google|tripadvisor|(?<![a-z0-9])maps(?![a-z0-9])|facebook\.com\/\S*reviews/i;
+// A cheap net on the source and the context; the agents of US-25 are what keep the provenance true. It reads the letters
+// as a person does: full width, accents and the Cyrillic ones that look Latin. Facebook is also where a client writes, so
+// it needs a word of reviews beside it. No \b: an underscore is a letter for it, so "opiniones_google.txt" would pass.
+export function namesReviewPlatform(value: string): boolean {
+  const lookalikes: Record<string, string> = {
+    '\u0430': 'a',
+    '\u0435': 'e',
+    '\u043E': 'o',
+    '\u0440': 'p',
+    '\u0441': 'c',
+  };
+  const plain = value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[\u0430-\u044F]/g, (letter) => lookalikes[letter] ?? letter);
+  if (/google|trip[^a-z0-9]?advisor|trustpilot|mercado[^a-z0-9]?libre/.test(plain)) return true;
+  if (/(?<![a-z0-9])(?:maps|yelp|booking|g\.page)(?![a-z0-9])/.test(plain)) return true;
+  return (
+    /facebook|(?<![a-z0-9])fb\.com/.test(plain) &&
+    /review|resena|opinion|calificacion|valoracion|recomendacion|estrella/.test(plain)
+  );
+}
 
 function parseTestimonial(raw: unknown, at: string): Testimonial | undefined {
   const item = strict(raw, at, ['text', 'author', 'context', ...SOURCED]);
@@ -725,11 +745,13 @@ function parseTestimonial(raw: unknown, at: string): Testimonial | undefined {
   const family = optionalText(author, 'family', `${at}.author.family`, TEXT_LIMITS.authorFamily);
   const context = optionalText(item, 'context', `${at}.context`, TEXT_LIMITS.testimonialContext);
   const isConfirmed = confirmed(item, at);
-  if (REVIEW_PLATFORM.test(String(field(item, 'source')))) {
-    fail(
-      `${at}.source`,
-      'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
-    );
+  for (const key of ['source', 'context']) {
+    if (namesReviewPlatform(String(field(item, key)))) {
+      fail(
+        `${at}.${key}`,
+        'names a review platform: testimonials come from the client, never from Google, Maps or a review site',
+      );
+    }
   }
   if (!isConfirmed) return undefined;
   // Only the first character of the family name, as a reader sees it, leaves the parser (D4, AC-10).
