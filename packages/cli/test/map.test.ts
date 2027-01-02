@@ -654,9 +654,15 @@ describe('what of the map keeps the brief from being built', () => {
 
   it('a site with an address and no map says so, and what to do; it is not a gap (Harvi: every site has its map)', () => {
     const { fields } = ready();
-    const { geo: _, ...withoutGeo } = fields;
+    const { geo, ...withoutGeo } = fields;
     expect(mapNotice(undefined, ready())).toBe('the location has no map: run specmate map');
-    expect(mapNotice(undefined, { ...ready(), fields: withoutGeo })).toContain('specmate data set geo');
+    expect(mapNotice(undefined, { ...ready(), fields: withoutGeo })).toBe(
+      'the location has no map: give where it is with specmate data set geo <latitude> <longitude>, confirm it with specmate data confirm geo, run specmate map',
+    );
+    const toConfirm = { ...fields, geo: { ...(geo as NonNullable<typeof geo>), state: 'found' as const } };
+    expect(mapNotice(undefined, { ...ready(), fields: toConfirm })).toBe(
+      'the location has no map: confirm it with specmate data confirm geo, run specmate map',
+    );
     expect(mapNotice(FOUND, ready())).toBeUndefined();
     expect(mapNotice(undefined, emptyBusiness())).toBeUndefined();
   });

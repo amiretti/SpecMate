@@ -1,7 +1,7 @@
 // Rules (US-25 T015, AC-10; principle XI): the photo of the hero is a photo of the client, `brief.image`: a file directly
 // in src/assets/photos/ with its alt, its source and who confirmed it. Like any optional datum, unconfirmed it is not
 // published; no photo of the template ever stands in for it, so without one the site has no hero photo, no og:image and no
-// image in the JSON-LD. It is published as AVIF and WebP at 480, 800 and 1200 px, never enlarged, and as one JPEG for the
+// image in the JSON-LD. It is published as AVIF and WebP at 480, 800, 1200 and 1600 px, never enlarged, and as one JPEG for the
 // link previews, each at most 250 KB (ADR-0030). `exampleNotice` stays a text of the template, outside XI (US-22 D2): it
 // is the notice that the business is invented, written by Harvi, not by the client, so it takes no provenance.
 import assert from 'node:assert/strict';
