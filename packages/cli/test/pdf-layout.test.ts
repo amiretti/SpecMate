@@ -343,7 +343,10 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
 
   it('characters that are not seen do not get through (security, B1)', () => {
     expect(page(at('Ho\u202Ela\u200B \u2066\u2062\uFE0F\u3164mundo', 0, 700)).text).toBe('Hola mundo');
-    // Nor do they hide a price from the rule.
+    // Nor do they hide a price from the rule, the soft hyphen included.
+    expect(page(at('Corte', 0, 700), at('fin', 0, 600), at('$\u00AD100', 300, 650)).notices).toEqual([
+      unmatched('$100'),
+    ]);
     expect(page(at('Corte', 0, 700), at('fin', 0, 600), at('$\u200B100', 300, 650)).notices).toEqual([
       unmatched('$100'),
     ]);

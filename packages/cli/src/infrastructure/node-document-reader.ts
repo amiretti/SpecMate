@@ -1,5 +1,6 @@
 // DocumentReader over a process of its own (US-26; plan decisions 2 and 3, ADR-0044 point 3): the document is not trusted,
-// so each is converted in another process, without the environment variables and with a cap of time and memory. A thread
+// so each is converted in another process, without the environment variables of this one (Windows always adds a few of
+// its own) and with a cap of time and memory. A thread
 // is not enough: when a document exhausts the memory, Node ends the whole process, and here that is only its own
 // (security review of US-26, A2). What the libraries print is not shown.
 import { fork } from 'node:child_process';

@@ -49,7 +49,7 @@ publicación. Comandos previstos:
   un posible secreto no se abre. No sigue links ni junctions, tiene topes (5000 archivos, 10 niveles, 50 MB) y no
   escribe nada en la carpeta del cliente. Los nombres de archivo se muestran con los caracteres de control escapados.
 - **Un documento del cliente se convierte aislado** (US-26, ADR-0044): `infrastructure/document-worker.ts` es un **proceso**
-  por archivo, sin variables de entorno, con 20 s, 300 páginas, 50 MB, 1 MB de texto, 100 MB descomprimidos y 1 GB de
+  por archivo, sin las variables de entorno del comando, con 20 s, 300 páginas, 50 MB, 1 MB de texto, 100 MB descomprimidos y 1 GB de
   memoria (`src/domain/documents.ts`). No alcanza con un hilo: al agotarse la memoria, Node termina el proceso entero. Un
   hilo dentro de ese proceso lo vigila y lo corta; si muere sin responder, sale `too-large` y siguen los demás. Solo él
   importa `unpdf`, `mammoth` y `jszip`, y solo `node-document-reader.ts` lo lanza (`test/no-network.test.ts`); un test corre

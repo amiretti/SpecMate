@@ -65,7 +65,7 @@ function toLines(items: readonly TextItem[]): Line[] {
   const lines: Line[] = [];
   let spaced = false;
   for (const item of items) {
-    // The soft hyphen stays until the cut words are put together.
+    // The soft hyphen stays at the end of a line, until the cut words are put together.
     const text = item.text.replace(/\s+/g, ' ').split('\u00AD').map(withoutHidden).join('\u00AD');
     if (text.trim() === '') {
       spaced = true;
@@ -85,7 +85,12 @@ function toLines(items: readonly TextItem[]): Line[] {
     } else lines.push({ cells: [{ text, x: item.x, y: item.y, right }], y: item.y, height });
     spaced = false;
   }
-  for (const line of lines) for (const cell of line.cells) cell.text = cell.text.replace(/\s+/g, ' ').trim();
+  for (const line of lines)
+    for (const cell of line.cells)
+      cell.text = cell.text
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\u00AD(?!$)/g, '');
   return lines;
 }
 

@@ -9,7 +9,7 @@ Spec y plan aprobados el 2027-01-02. Todo inline por el lead, con el test primer
 - [x] T003 `domain/html-to-markdown.ts` (decisión 6) · AC-1
 - [x] T004 `domain/documents.ts`, `infrastructure/node-document-reader.ts` y `document-worker.ts`: hilo, topes y motivos; `no-network` (decisiones 2 y 3) · AC-1, AC-4
 - [x] T005 `application/texts-step.ts`, `infrastructure/node-site-texts.ts` y `specmate texts` (decisiones 4 y 7) · AC-1, AC-4, AC-5
-- [ ] T006 `AGENTS.md`, ayuda, suite completa, `qa` y `security`
+- [x] T006 `AGENTS.md`, ayuda, suite completa, `qa` y `security`
 
 ## PR 2 · Citas y agentes (US2, US3)
 
@@ -40,6 +40,7 @@ Spec y plan aprobados el 2027-01-02. Todo inline por el lead, con el test primer
 - **Segunda ronda de `security` (A2):** un DOCX de 2 KB con celdas combinadas terminaba el comando entero, porque Node aborta el
   proceso y no solo el hilo. La conversión pasa a un proceso propio (cambia la decisión 2) y se cuenta lo que se escribe.
   Los caracteres invisibles se sacan antes de buscar precios, no después.
+- **Tercera ronda de `security`: aprobado** en `41be1c0`. Su último resto (un guion blando escondía un precio) queda corregido.
 - **Licencias:** `duck` dice solo "BSD" en su `package.json`; su `LICENSE` es la de dos cláusulas, que ya está en la lista. El test lo
   comprueba. No hizo falta otra excepción.
 - **`no-network.test.ts`:** ADR-0044 habla de "sin excepciones nuevas" de red, y no las hay. Lo que se admite son los módulos de la
