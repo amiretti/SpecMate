@@ -7,7 +7,11 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseRelevamiento, COMPONENT_NAME as TEMPLATE_COMPONENT_NAME } from '../../../templates/site/src/lib/site.ts';
+import {
+  parseRelevamiento,
+  COMPONENT_NAME as TEMPLATE_COMPONENT_NAME,
+  namesReviewPlatform as templateNamesReviewPlatform,
+} from '../../../templates/site/src/lib/site.ts';
 import { InvalidChoiceError } from '../src/domain/choice.ts';
 import {
   COMPONENT_NAME,
@@ -23,6 +27,7 @@ import {
   inventoryPhotos,
   lowResolutionFor,
   mergeContent,
+  namesReviewPlatform,
   PHOTO_MAX_BYTES,
   PHOTO_MIN_WIDTH,
   type PhotoEntry,
@@ -33,7 +38,6 @@ import {
   photoCopy,
   photoFileProblem,
   publishedAuthor,
-  REVIEW_PLATFORM,
   removeContent,
   requireCustomSections,
   verifyQuotes,
@@ -404,10 +408,17 @@ describe('testimonials (AC-5, FR-005; #113, #114)', () => {
     );
   });
 
-  it('the guard is the one of the template, as written in site.ts', async () => {
-    const template = await readFile(new URL('../../../templates/site/src/lib/site.ts', import.meta.url), 'utf8');
-    const literal = template.match(/const REVIEW_PLATFORM = (\/.+\/[a-z]*);/)?.[1];
-    expect(literal).toBe(String(REVIEW_PLATFORM));
+  it('one whose context names a review platform is rejected naming it (#113)', () => {
+    const context = (value: string) => ({
+      testimonials: [{ ...testimonial, value: { ...testimonial.value, context: value } }],
+    });
+    rejects(context('Reseña de Google'), 'testimonials[0].value.context', 'review platform');
+    expect(() => parseContentProposal(context('Clienta desde 2019'), SOURCES, PHOTOS)).not.toThrow();
+  });
+
+  it('the guard is the one of the template, as written in site.ts', () => {
+    // The code and not only some results: a platform added to one side alone fails here.
+    expect(String(namesReviewPlatform)).toBe(String(templateNamesReviewPlatform));
     for (const source of [
       'google.txt',
       'Maps/opiniones.md',
@@ -419,10 +430,19 @@ describe('testimonials (AC-5, FR-005; #113, #114)', () => {
       'googlemaps.txt',
       'maps_opiniones.txt',
       'tripadvisor_2026.md',
+      // #113: more platforms, and the same letters written another way.
+      'Reseña de Yelp',
+      'Trustpilot',
+      'Booking',
+      'Mercado Libre',
+      'g.page/inventado',
+      'reseñas de Facebook',
+      'fb.com/x/reviews',
+      'G\u043E\u043Egle',
     ])
-      expect(REVIEW_PLATFORM.test(source), source).toBe(true);
-    for (const source of ['opiniones-clientes.txt', 'mapsa.txt', 'bitmaps.txt'])
-      expect(REVIEW_PLATFORM.test(source), source).toBe(false);
+      expect(namesReviewPlatform(source), source).toBe(true);
+    for (const source of ['opiniones-clientes.txt', 'mapsa.txt', 'bitmaps.txt', 'Mensaje de Facebook'])
+      expect(namesReviewPlatform(source), source).toBe(false);
   });
 
   it('a given name of several words without a family name is noticed, not rejected: it is published whole (#114)', () => {

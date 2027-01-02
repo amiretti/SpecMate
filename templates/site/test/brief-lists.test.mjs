@@ -197,9 +197,34 @@ describe('a testimonial taken from a review platform fails (FR-006)', () => {
     'opiniones_google.txt',
     'googlemaps.txt',
     'maps_opiniones.txt',
+    'Trip Advisor',
+    'Reseña de Yelp',
+    'yelp_2026.txt',
+    'Trustpilot',
+    'Booking',
+    'https://www.booking.com/hotel/ar/inventado.html',
+    'Mercado Libre',
+    'mercadolibre.txt',
+    'https://g.page/r/inventado',
+    'reseñas de Facebook',
+    'opiniones-facebook.txt',
+    'https://fb.com/negocio/reviews',
+    // The same letters written another way: full width, an accent apart, and Cyrillic that looks Latin.
+    'Ｇｏｏｇｌｅ',
+    'resen\u0303as de Facebook',
+    'G\u043E\u043Egle',
   ]) {
     it(`source "${value}" fails`, () => {
       failsWith(source(value), `relevamiento: "brief.testimonials[0].source" ${PLATFORM}`);
+    });
+  }
+
+  for (const value of ['Reseña de Google', 'Vía Trustpilot', 'Opinión en Facebook']) {
+    it(`context "${value}" fails`, () => {
+      failsWith(
+        withItem('testimonials', (t) => (t.context = value)),
+        `relevamiento: "brief.testimonials[0].context" ${PLATFORM}`,
+      );
     });
   }
 
@@ -211,6 +236,14 @@ describe('a testimonial taken from a review platform fails (FR-006)', () => {
 
   it('a source from the client passes, and the rule is only for testimonials', () => {
     assert.doesNotThrow(() => parse(source('Mensaje de WhatsApp de la clienta, reenviado por el negocio')));
+    for (const value of [
+      'Mensaje de Facebook de la clienta',
+      'opiniones-clientes.txt',
+      'bitmaps.txt',
+      'lookbooking.txt',
+    ])
+      assert.doesNotThrow(() => parse(source(value)), value);
+    assert.doesNotThrow(() => parse(withItem('testimonials', (t) => (t.context = 'Clienta desde 2019'))));
     assert.doesNotThrow(() => parse(withItem('team', (m) => (m.source = 'Perfil de Google del negocio'))));
   });
 });
