@@ -163,8 +163,10 @@ function blocksOf(lone: readonly Placed[], all: readonly Placed[]): Placed[][] {
     if (block) block.push(price);
     else blocks.push([price]);
   }
-  // A word such as "Consultar", or a number that could be anything, is a price only among others.
-  return blocks.filter((block) => block.length > 1 || block.some(({ cell }) => isSure(cell)));
+  // A word such as "Consultar", or a number that could be anything, is not a price when it is the only one on its own: the
+  // number of the page, a year. Two of them are a list written that way.
+  const loose = blocks.filter((block) => block.length === 1 && !block.some(({ cell }) => isSure(cell)));
+  return loose.length === 1 ? blocks.filter((block) => block !== loose[0]) : blocks;
 }
 
 /**
@@ -216,7 +218,7 @@ function matchPrices(lines: readonly Line[]): string[] {
   const offsets = pairs.map(({ price, product }) => (price.cell.y - product.y) / price.line.height);
   doubt ||= Math.max(...offsets) - Math.min(...offsets) > WOBBLE;
   // Then the ones that are beside a text are in doubt too: every price of the page is said.
-  if (doubt) return prices.filter(({ cell }) => lone.has(cell) || isSure(cell)).map(({ cell }) => cell.text);
+  if (doubt) return prices.map(({ cell }) => cell.text);
   for (const { price, product } of moves) {
     price.line.cells.splice(price.line.cells.indexOf(price.cell), 1);
     const row = lines.find((line) => line.cells.includes(product)) as Line;

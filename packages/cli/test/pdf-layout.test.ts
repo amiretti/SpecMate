@@ -362,6 +362,27 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
     expect(result.notices).toEqual([unmatched('$ 300')]);
   });
 
+  it('in a page in doubt every price is said, also one that could be a year or a word (review, R3-001)', () => {
+    const cards = ([a, b, c, d]: readonly [string, string, string, string]) =>
+      page(
+        ...[at('Corte', 50, 700), at(a, 50, 680), at('Color', 300, 680), at('Barba', 50, 660)],
+        ...[at(b, 300, 660), at(c, 50, 640), at('Peinado', 300, 640), at(d, 300, 620)],
+      );
+    for (const prices of [
+      ['1500', '2000', '1800', '2500'],
+      ['15', '20', '18', '25'],
+      ['$ 1', 'Consultar', '$ 2', '$ 3'],
+    ] as const)
+      expect(cards(prices).notices).toEqual([unmatched(...prices)]);
+    const under = page(at('Corte', 50, 700), at('1991', 50, 680), at('Barba', 50, 620), at('1992', 50, 600));
+    expect(under.notices).toEqual([unmatched('1991', '1992')]);
+    // The number of the page does not put a clear list in doubt.
+    const list = [at('Corte', 50, 700), at('Barba', 50, 680), at('$ 1', 300, 700), at('$ 2', 300, 680)];
+    expect(page(...list, at('12', 280, 30))).toEqual({ text: 'Corte $ 1\nBarba $ 2\n12', notices: [] });
+    const small = page(at('Color', 300, 680), at('fin', 50, 400), at('Barba', 50, 660), at('2000', 300, 660));
+    expect(small.notices).toEqual([unmatched('2000')]);
+  });
+
   it('a block of prices with a text over the first is said', () => {
     const names = [at('Corte', 50, 700), at('Barba', 50, 680)];
     const result = page(...names, at('Color', 300, 720), at('$ 1', 300, 700), at('$ 2', 300, 680));
@@ -385,10 +406,12 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
         clean.total = (clean.total ?? 0) + 1;
         if (result.notices.length === 0) {
           clean.sure = (clean.sure ?? 0) + 1;
-          // "Consultar" alone is not taken for a price: it stays where it was.
+          // A word, or a number that could be a page, is not taken for a price when it is the only one: it stays where it was.
           for (const [name, price] of list.truth)
-            if (price.startsWith('$'))
-              expect(`${list.style}: ${result.text}`).toMatch(new RegExp(`${name}( con detalle)? \\${price}`));
+            if (/\d/.test(price) && !result.text.split('\n').includes(price))
+              expect(`${list.style}: ${result.text}`).toMatch(
+                new RegExp(`${name}( con detalle)? ${price.replace('$', '\\$')}`),
+              );
         }
       }
     }

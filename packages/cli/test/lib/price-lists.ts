@@ -34,6 +34,13 @@ export function priceList(seed: number): PriceList {
   const order = pick(ORDERS);
   const groups = pick([1, 2, 2, 3]);
   const inRow = style.startsWith('row');
+  // With the sign, without it, and as numbers that could be anything else: a year, a page.
+  const write = pick([
+    (id: number) => `$ ${id}00`,
+    (id: number) => `${id}00`,
+    (id: number) => `${id + 10}`,
+    (id: number) => `${id + 1990}`,
+  ]);
   const truth: [string, string][] = [];
   let plain = style === 'row';
   const placed: { item: TextItem; group: number; column: number; card: number }[] = [];
@@ -51,7 +58,7 @@ export function priceList(seed: number): PriceList {
       const id = truth.length + 1;
       const name = `Producto${'abcdefghijklmnopqrst'[id]}`;
       // Some products have none, and some say it with words.
-      const price = pick([...Array(8).fill(`$ ${id}00`), 'Consultar', '']);
+      const price = pick([...Array(8).fill(write(id)), 'Consultar', '']);
       truth.push([name, price]);
       const top = 780 - down - card * step;
       const first = style === 'row-price-first' || style === 'price-over-name';
@@ -80,7 +87,7 @@ export function silentMistakes({ truth }: PriceList, { text, notices }: { text: 
   return text
     .split('\n')
     .flatMap((line) =>
-      [...line.matchAll(/(Producto\w) (\$ \d+)/g)].flatMap(([pair, name, price]) =>
+      [...line.matchAll(/(Producto\w) ((?:\$ )?\d+)/g)].flatMap(([pair, name, price]) =>
         owner.get(price as string) === name ||
         notices.some((notice) => notice.includes(`"${price}"`) || / and \d+ more$/.test(notice))
           ? []
