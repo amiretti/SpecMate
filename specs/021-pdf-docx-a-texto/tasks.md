@@ -19,3 +19,21 @@ Spec y plan aprobados el 2027-01-02. Todo inline por el lead, con el test primer
 - [ ] T010 Suite completa, `qa` y `security`
 
 ## Registro
+
+- **2027-01-02 · T001 a T005.** `qa` y `security` revisaron `cfb305a`. Bloqueantes, todos corregidos con su test primero:
+  - **SC-002 (`qa`, B1 a B4):** la regla de precios del plan (decisión 5) miraba cada precio por separado y con otro
+    interlineado asignaba mal uno sin avisar. Ahora una columna se une entera o no se une. Cuentan como precio "+ IVA", "/mes",
+    "Consultar" y los números cortos de una columna. Las celdas combinadas de un DOCX se repiten.
+  - **Memoria (`security`, A1):** un PDF de 4 KB pasaba de 2 GB, porque el tope del hilo no cuenta los buffers. El proceso
+    principal vigila la memoria y corta a 1 GB (cambia la decisión 3).
+  - **También:** estilos propios de un DOCX ignorados (M1), avisos acotados (M2), caracteres invisibles fuera (B1), test de red
+    más amplio (B4), umbrales de cobertura y PDF de Word de prueba (`qa`, O5), barra en una celda (O4) y palabra cortada en un
+    producto (O3).
+- **Licencias:** `duck` dice solo "BSD" en su `package.json`; su `LICENSE` es la de dos cláusulas, que ya está en la lista. El test lo
+  comprueba. No hizo falta otra excepción.
+- **`no-network.test.ts`:** ADR-0044 habla de "sin excepciones nuevas" de red, y no las hay. Lo que se admite son los módulos de la
+  conversión, solo en sus dos archivos (plan, decisión 2).
+- **Queda para el PR 2:** una palabra con guion que solo aparece cortada ("lava-/autos") lo pierde (`qa`, O1). La comparación de
+  citas tiene que ignorar el guion en los textos convertidos.
+- **No se hace:** un tope de tiempo por corrida (`security`, B3). Se corta con Ctrl+C y cada archivo ya tiene el suyo.
+- **Aparte:** un archivo de más de 50 MB corta `specmate inventory` entero (`qa`, O2). Es anterior a esta historia.

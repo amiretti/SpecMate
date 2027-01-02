@@ -54,6 +54,40 @@ describe('the HTML of a DOCX as Markdown', () => {
     expect(htmlToMarkdown(html)).toBe('| a b | c d |\n| --- | --- |');
   });
 
+  it('a merged cell is said in every row and column it takes, so no price loses its product (qa, B4)', () => {
+    const cell = (text: string, span = '') => `<td${span}><p>${text}</p></td>`;
+    const table = (...rows: string[]) =>
+      htmlToMarkdown(`<table>${rows.map((row) => `<tr>${row}</tr>`).join('')}</table>`);
+    expect(
+      table(
+        cell('Color', ' rowspan="2"') + cell('Corto') + cell('$ 100'),
+        cell('Largo') + cell('$ 200'),
+        cell('Corte') + cell('Único') + cell('$ 50'),
+      ),
+    ).toBe('| Color | Corto | $ 100 |\n| --- | --- | --- |\n| Color | Largo | $ 200 |\n| Corte | Único | $ 50 |');
+    expect(
+      table(
+        cell('') + cell('Chico') + cell('Grande') + cell('Extra'),
+        cell('Lavado') + cell('$ 100', ' colspan="2"') + cell('$ 300'),
+      ),
+    ).toContain('| Lavado | $ 100 | $ 100 | $ 300 |');
+    expect(
+      table(cell('Corte') + cell('Efectivo', ' rowspan="2"') + cell('$ 1'), cell('Barba') + cell('$ 2')),
+    ).toContain('| Barba | Efectivo | $ 2 |');
+    // At the end of the row, both at once, and a span that is not true.
+    expect(table(cell('a') + cell('b', ' colspan="2" rowspan="2"'), cell('c'))).toContain('| c | b | b |');
+    expect(table(cell('a', ' colspan="0" rowspan="999999999"'), cell('b')).split('\n')).toHaveLength(3);
+    expect(table(cell('a', ' colspan="999999999"')).length).toBeLessThan(2000);
+  });
+
+  it('a bar inside a cell does not make another cell (qa, O4)', () => {
+    expect(htmlToMarkdown('<table><tr><td>a|b</td></tr></table><p>a|b</p>')).toBe('| a\\|b |\n| --- |\n\na|b');
+  });
+
+  it('characters that are not seen do not get through (security, B1)', () => {
+    expect(htmlToMarkdown('<p>Ho\u202Ela\u200B \u{E0041}mundo</p>')).toBe('Hola mundo');
+  });
+
   it('a link keeps its address, only of the web or mail, and once', () => {
     expect(htmlToMarkdown('<p>Mirá <a href="https://a.example/?x=1&amp;y=2">este sitio</a>.</p>')).toBe(
       'Mirá este sitio (https://a.example/?x=1&y=2).',

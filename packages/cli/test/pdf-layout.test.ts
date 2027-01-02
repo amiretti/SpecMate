@@ -8,7 +8,8 @@ import { layoutPages, type TextItem } from '../src/domain/pdf-layout.ts';
 const at = (text: string, x: number, y: number): TextItem => ({ text, x, y, width: text.length * 6, height: 12 });
 const page = (...items: TextItem[]) => layoutPages([items]);
 const lines = (...items: TextItem[]) => page(...items).text.split('\n');
-const unmatched = (price: string, n = 1) => `page ${n}: "${price}" is alone: check which product it belongs to`;
+const unmatched = (...prices: string[]) =>
+  `page 1: check which product each of these prices belongs to: ${prices.map((price) => `"${price}"`).join(', ')}`;
 
 describe('lines and order', () => {
   it('pieces at the same height are one line, with a space only where there is a gap', () => {
@@ -148,7 +149,7 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
 
   it('is said and not moved when the heights do not match', () => {
     const result = page(at('Corte', 0, 700), at('Barba', 0, 680), at('$ 1', 300, 650), at('$ 2', 300, 630));
-    expect(result).toEqual({ text: 'Corte\nBarba\n$ 1\n$ 2', notices: [unmatched('$ 1'), unmatched('$ 2')] });
+    expect(result).toEqual({ text: 'Corte\nBarba\n$ 1\n$ 2', notices: [unmatched('$ 1', '$ 2')] });
   });
 
   it('is said and not moved under another product, even with a text at its left at the same height', () => {
@@ -162,7 +163,7 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
       ...[at('Llave común', 300, 700), at('$ 2.100', 300, 680), at('Afilado', 300, 660), at('$ 3.400', 300, 640)],
     );
     expect(result.text).not.toMatch(/(años de|barrio) \$/);
-    expect(result.notices).toEqual([unmatched('$ 2.100'), unmatched('$ 3.400')]);
+    expect(result.notices).toEqual([unmatched('$ 2.100', '$ 3.400')]);
   });
 
   it('is said when it is the only one of its column, or what is at its left is another price', () => {
@@ -174,12 +175,12 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
       ...[at('$ 1', 200, 700), at('$ 2', 200, 680), at('$ 3', 300, 700), at('$ 4', 300, 680)],
     );
     expect(sizes.text.split('\n').slice(0, 2)).toEqual(['Pizza $ 1', 'Fugazza $ 2']);
-    expect(sizes.notices).toEqual([unmatched('$ 3'), unmatched('$ 4')]);
+    expect(sizes.notices).toEqual([unmatched('$ 3', '$ 4')]);
   });
 
   it('two prices that want the same product are both said', () => {
     const both = page(at('Corte', 0, 700), at('Barba', 0, 660), at('$ 1', 300, 704), at('$ 2', 300, 696));
-    expect(both).toEqual({ text: 'Corte\nBarba\n$ 1\n$ 2', notices: [unmatched('$ 1'), unmatched('$ 2')] });
+    expect(both).toEqual({ text: 'Corte\nBarba\n$ 1\n$ 2', notices: [unmatched('$ 1', '$ 2')] });
   });
 
   it('a product that already has its price takes no other', () => {
@@ -189,6 +190,111 @@ describe('a price alone on its line (FR-005, AC-3)', () => {
 
   it('names the page', () => {
     const result = layoutPages([[at('uno', 0, 700)], [at('$ 5', 0, 700)]]);
-    expect(result.notices).toEqual([unmatched('$ 5', 2)]);
+    expect(result.notices).toEqual([unmatched('$ 5').replace('page 1', 'page 2')]);
+  });
+
+  /** Products at x 50 and prices at x 300, each list from 700 down with its own spacing. */
+  const lists = (names: string[], down: number, prices: string[], priceDown: number) =>
+    page(
+      ...names.map((name, i) => at(name, 50, 700 - i * down)),
+      ...prices.map((price, i) => at(price, 300, 700 - i * priceDown)),
+    );
+  const NAMES = ['Corte', 'Barba', 'Color', 'Lavado', 'Peinado', 'Alisado', 'Brushing', 'Permanente'];
+  const PRICES = NAMES.map((_, i) => `$ ${i + 1}00`);
+
+  it.each([
+    [20, 24],
+    [24, 20],
+    [18, 21],
+    [20, 21],
+    [20, 20.4],
+  ])('the whole block stays and is said when the spacing is another: %s and %s (qa, B1)', (down, priceDown) => {
+    const result = lists(NAMES, down, PRICES, priceDown);
+    expect(result).toEqual({ text: [...NAMES, ...PRICES].join('\n'), notices: [unmatched(...PRICES)] });
+  });
+
+  it('the spacing may wobble as much as a program rounds it', () => {
+    const result = page(at('Corte', 50, 700), at('Barba', 50, 680), at('$ 1', 300, 699.4), at('$ 2', 300, 680.3));
+    expect(result).toEqual({ text: 'Corte $ 1\nBarba $ 2', notices: [] });
+  });
+
+  it('a price over its name does not go with the card beside it (qa, B1)', () => {
+    const result = page(
+      ...[at('$ 100', 50, 700), at('Corte', 50, 680), at('$ 200', 50, 640), at('Barba', 50, 620)],
+      ...[at('$ 300', 300, 680), at('Color', 300, 660), at('$ 400', 300, 620), at('Peinado', 300, 600)],
+    );
+    expect(result.text).not.toMatch(/(Corte|Barba) \$/);
+    expect(result.notices).toEqual([unmatched('$ 100', '$ 200', '$ 300', '$ 400')]);
+  });
+
+  it('a price far under its name does not go with what is beside it (qa, B1)', () => {
+    const result = page(
+      ...[at('Corte', 50, 700), at('Oferta', 50, 660), at('Barba', 50, 600), at('Promo', 50, 560)],
+      ...[at('Color', 300, 700), at('$ 300', 300, 660), at('Lavado', 300, 600), at('$ 400', 300, 560)],
+    );
+    expect(result.text).not.toMatch(/(Oferta|Promo) \$/);
+    expect(result.notices).toEqual([unmatched('$ 300', '$ 400')]);
+  });
+
+  it.each([
+    ['$ 1.800 + IVA', '$ 900 + IVA'],
+    ['$ 1.800 x kg', '$ 900 x kg'],
+    ['$ 9.000/mes', '$ 900/mes'],
+    ['$ 3.000 (efectivo)', '$ 900 (efectivo)'],
+    ['1.800 + IVA', '900 c/u'],
+    ['45', '30'],
+    ['Consultar', '$ 900'],
+    ['$ 1.800', 'A convenir'],
+    ['Gratis', '$ 900'],
+  ])('with more words is a price too: %s, %s (qa, B2)', (a, b) => {
+    expect(lists(['Corte', 'Barba'], 20, [a, b], 20)).toEqual({ text: `Corte ${a}\nBarba ${b}`, notices: [] });
+    expect(lists(['Corte', 'Barba'], 20, [a, b], 26).notices).toEqual([unmatched(a, b)]);
+  });
+
+  it('a row of prices under a row of products is said, also with a "Consultar" in it (qa, B3)', () => {
+    for (const middle of ['Consultar', '$ 200', 'Sin stock']) {
+      const result = page(
+        ...[at('Corte', 50, 700), at('Barba', 200, 700), at('Color', 350, 700)],
+        ...[at('$ 100', 50, 680), at(middle, 200, 680), at('$ 300', 350, 680)],
+      );
+      expect(result.text).toBe(`Corte Barba Color\n$ 100 ${middle} $ 300`);
+      expect(result.notices[0]).toContain('"$ 100"');
+    }
+  });
+
+  it('a number that is not a price is not said: a page number, a year, a button', () => {
+    for (const text of ['12', '1985', 'Consultar'])
+      expect(page(at('Un texto', 50, 700), at(text, 300, 40))).toEqual({ text: `Un texto\n${text}`, notices: [] });
+    expect(page(at('Un texto', 50, 700), at('1800', 300, 40)).notices).toEqual([unmatched('1800')]);
+  });
+
+  it('with two products at its height none is chosen', () => {
+    const result = page(
+      ...[at('Corte', 50, 705), at('Barba', 50, 695), at('Color', 50, 660), at('$ 1', 300, 700), at('$ 2', 300, 660)],
+    );
+    expect(result.notices).toEqual([unmatched('$ 1', '$ 2')]);
+  });
+
+  it('a word cut in the name of a product is put together and gets its price (qa, O3)', () => {
+    const result = page(
+      ...[at('Empanada de car-', 50, 700), at('ne picante', 50, 688), at('Pizza', 50, 660)],
+      ...[at('$ 100', 300, 700), at('$ 200', 300, 660)],
+    );
+    expect(result).toEqual({ text: 'Empanada de carne $ 100\npicante\nPizza $ 200', notices: [] });
+  });
+
+  it('the notices have a limit, and never carry a long text (security, M2)', () => {
+    const many = Array.from({ length: 30 }, (_, i) => at(`$ ${i + 1}`, 300, 800 - i * 20));
+    const [notice = ''] = page(...many).notices;
+    expect(notice).toContain('"$ 10" and 20 more');
+    expect(notice).not.toContain('"$ 11"');
+    const pages = layoutPages(Array.from({ length: 30 }, () => [at('$ 5', 0, 700)]));
+    expect(pages.notices).toHaveLength(21);
+    expect(pages.notices.at(-1)).toBe('and 10 more notices');
+    expect(page(at(`$ 5 ${'por favor '.repeat(50)}`, 0, 700)).notices).toEqual([]);
+  });
+
+  it('characters that are not seen do not get through (security, B1)', () => {
+    expect(page(at('Ho\u202Ela\u200B \u2066mundo', 0, 700)).text).toBe('Hola mundo');
   });
 });

@@ -49,13 +49,16 @@ publicación. Comandos previstos:
   un posible secreto no se abre. No sigue links ni junctions, tiene topes (5000 archivos, 10 niveles, 50 MB) y no
   escribe nada en la carpeta del cliente. Los nombres de archivo se muestran con los caracteres de control escapados.
 - **Un documento del cliente se convierte aislado** (US-26, ADR-0044): `infrastructure/document-worker.ts` es un hilo por
-  archivo, sin variables de entorno, con tope de memoria, 20 s, 300 páginas, 50 MB, 1 MB de texto y 100 MB descomprimidos
-  (`src/domain/documents.ts`). Solo él importa `unpdf`, `mammoth` y `jszip` (`test/no-network.test.ts`), y un test corre la
+  archivo, sin variables de entorno, con 20 s, 300 páginas, 50 MB, 1 MB de texto y 100 MB descomprimidos
+  (`src/domain/documents.ts`). El tope de un hilo no cuenta lo que ocupa un PDF al abrirse: por eso el proceso principal
+  vigila cuánto crece la memoria y lo corta al pasar 1 GB. Un DOCX no decide cómo se convierte
+  (`includeEmbeddedStyleMap: false`) y los caracteres invisibles no pasan al Markdown. Solo él importa `unpdf`, `mammoth` y `jszip` (`test/no-network.test.ts`), y un test corre la
   conversión con la red interceptada. El build tiene dos salidas (`build.mjs`): `index.js` y `document-worker.js`, que van
   juntas. Licencias y versiones exactas: `test/licenses.test.ts`. El Markdown es solo para leer: **nunca** es prueba de una
   cita.
-- **Un precio nunca se asigna adivinando** (US-26, `src/domain/pdf-layout.ts`): se une a su producto solo si hay una única
-  lectura posible; si no, queda donde estaba y se avisa.
+- **Un precio nunca se asigna adivinando** (US-26, `src/domain/pdf-layout.ts`): los precios de una columna se unen a sus productos todos
+  juntos o ninguno. Una fila que no coincide, un interlineado distinto o un texto que también podría ser el producto deja
+  el bloque donde estaba y se avisa. Una celda combinada de Word se repite en cada fila y columna que ocupa.
 - **El contrato de tokens vive solo en la plantilla** (US-16, plan decisión 1): `specmate tokens` importa el
   `src/lib/tokens.ts` del repo del sitio (`TOKEN_PATHS` y `buildTokensCss`); el CLI no tiene copia de la lista. Un
   token sin valor, un valor que no convierte o un contraste bajo el umbral bloquean la escritura: nunca se completa con

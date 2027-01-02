@@ -1,9 +1,10 @@
 // Rules (US-26 FR-001, FR-003, FR-008 · AC-1, AC-2, AC-4; plan decisions 2 and 3): a PDF or a DOCX becomes Markdown in a
 // thread apart, which is cut when it takes too long; what cannot be converted comes back with its reason and never as an
 // error. Every document is invented and made here.
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { nodeDocumentReader, nodeDocumentReaderWith } from '../src/infrastructure/node-document-reader.ts';
-import { docx, paragraph, pdf, table } from './lib/documents.ts';
+import { docx, paragraph, pdf, pdfBomb, table } from './lib/documents.ts';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -45,6 +46,26 @@ describe('what converts', () => {
     ]);
     expect(await nodeDocumentReader.toMarkdown(file, 'pdf')).toEqual({
       text: 'Abrimos con un mostrador\nprestado\nEl lava-autos es\nde la familia\nLlave común $ 2.100\nAfilado $ 3.400\n\nÚltima página',
+      notices: [],
+    });
+  });
+
+  it('a PDF saved by Word, with a table whose detail takes several lines', async () => {
+    // Made by Word from an invented list; it carries no name of anybody.
+    const file = await readFile(new URL('./fixtures/documents/precios-word.pdf', import.meta.url));
+    expect(await nodeDocumentReader.toMarkdown(new Uint8Array(file), 'pdf')).toEqual({
+      text: [
+        'Lista de precios',
+        'Vigente desde marzo. Peluquería Inventada.',
+        'Servicio Detalle Precio',
+        'Corte y lavado Incluye secado $ 12.500',
+        'Color completo Tintura sin amoníaco, con $ 38.900',
+        'prueba de alergia 48 horas',
+        'antes y retoque de raíz a los',
+        '30 días',
+        'Peinado para fiestas Desde $ 22.000',
+        'Barba Toalla caliente $ 6.800',
+      ].join('\n'),
       notices: [],
     });
   });
@@ -94,6 +115,23 @@ describe('what does not, with its reason (FR-008, AC-4)', () => {
     const bomb = await docx(paragraph('Uno'), { 'word/media/x.xml': 'a'.repeat(200_000) });
     expect(bomb.length).toBeLessThan(10_000);
     expect(await reader.toMarkdown(bomb, 'docx')).toEqual({ problem: 'too-large' });
+  });
+
+  it('a small PDF that opens to gigabytes is cut by what the process grows (security, A1)', async () => {
+    const reader = nodeDocumentReaderWith({ memoryBytes: 300 * 1024 * 1024 });
+    const bomb = pdfBomb(4, 300);
+    expect(bomb.length).toBeLessThan(20_000);
+    const before = process.memoryUsage().rss;
+    expect(await reader.toMarkdown(bomb, 'pdf')).toEqual({ problem: 'too-large' });
+    expect(process.memoryUsage().rss - before).toBeLessThan(1024 * 1024 * 1024);
+    expect(await reader.toMarkdown(pdf([page]), 'pdf')).toMatchObject({ text: 'Uno' });
+  });
+
+  it('a DOCX does not say how it is converted (security, M1)', async () => {
+    const styled = await docx(paragraph('Precio real', 'Heading1'), {
+      'mammoth/style-map': "p[style-name='heading 1'] => !",
+    });
+    expect(await nodeDocumentReader.toMarkdown(styled, 'docx')).toMatchObject({ text: '# Precio real' });
   });
 
   it('one that takes too long is cut, and the next one converts', async () => {

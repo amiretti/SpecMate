@@ -1,10 +1,18 @@
 // The HTML that `mammoth` makes of a DOCX, as Markdown (US-26 FR-003; plan decision 6, ADR-0044 point 4): titles,
 // paragraphs, lists, tables and links. Any other tag leaves its text and nothing else. Bold and italics are not written:
-// their marks would cut a quote in two.
+// their marks would cut a quote in two. A merged cell is written in every row and column it takes, so that no price is
+// left without its product.
+import { withoutHidden } from './text-safety.ts';
 
 const TOKEN = /<(\/?)([a-z][a-z0-9]*)((?:\s+[\w:-]+="[^"]*")*)\s*\/?>|([^<]+|<)/gi;
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 const decoded = (text: string) => text.replace(/&(#39|[a-z]+);/g, (whole, name: string) => ENTITIES[name] ?? whole);
+
+/** A table of Word has at most 63 columns; the rows are for a span that is not true. */
+const MAX_COLUMNS = 63;
+const MAX_ROWS = 1000;
+const span = (attributes: string, name: 'colspan' | 'rowspan', max: number) =>
+  Math.min(Math.max(Number(new RegExp(`\\s${name}="(\\d+)"`, 'i').exec(attributes)?.[1] ?? 1), 1), max);
 
 interface List {
   ordered: boolean;
@@ -21,6 +29,9 @@ export function htmlToMarkdown(html: string): string {
   let listLines: string[] = [];
   let tables = 0;
   let rows: string[][] = [];
+  let cell = { columns: 1, rows: 1 };
+  /** By column, the merged cells of the rows above that also take the next ones. */
+  const merged = new Map<number, { text: string; rows: number }>();
   let link: { address: string; from: number } | undefined;
 
   const space = () => {
@@ -43,6 +54,26 @@ export function htmlToMarkdown(html: string): string {
     mark = '';
   };
 
+  /** Writes the merged cells that come next in the row. */
+  const fillMerged = () => {
+    const row = rows.at(-1);
+    for (let above = row && merged.get(row.length); row && above; above = merged.get(row.length)) {
+      above.rows -= 1;
+      if (above.rows === 0) merged.delete(row.length);
+      row.push(above.text);
+    }
+  };
+  const endCell = () => {
+    const row = rows.at(-1);
+    if (!row) return;
+    const text = take().replaceAll('|', '\\|');
+    fillMerged();
+    for (let i = 0; i < cell.columns; i += 1) {
+      if (cell.rows > 1) merged.set(row.length, { text, rows: cell.rows - 1 });
+      row.push(text);
+    }
+  };
+
   const open = (tag: string, attributes: string) => {
     if (tag === 'a') {
       const address = decoded(/\shref="([^"]*)"/i.exec(attributes)?.[1] ?? '');
@@ -52,10 +83,13 @@ export function htmlToMarkdown(html: string): string {
       if (tables === 0) {
         endBlock();
         rows = [];
+        merged.clear();
       }
       tables += 1;
     } else if (tables > 0) {
       if (tables === 1 && tag === 'tr') rows.push([]);
+      else if (tables === 1 && (tag === 'td' || tag === 'th'))
+        cell = { columns: span(attributes, 'colspan', MAX_COLUMNS), rows: span(attributes, 'rowspan', MAX_ROWS) };
       else space();
     } else if (tag === 'ul' || tag === 'ol') {
       if (lists.length > 0) endItem();
@@ -86,7 +120,8 @@ export function htmlToMarkdown(html: string): string {
       blocks.push([head, rule, ...rest].join('\n'));
       rows = [];
     } else if (tables > 0) {
-      if (tables === 1 && (tag === 'td' || tag === 'th')) rows.at(-1)?.push(take());
+      if (tables === 1 && (tag === 'td' || tag === 'th')) endCell();
+      else if (tables === 1 && tag === 'tr') fillMerged();
       else space();
     } else if (tag === 'ul' || tag === 'ol') {
       endItem();
@@ -105,5 +140,5 @@ export function htmlToMarkdown(html: string): string {
     else open((tag as string).toLowerCase(), attributes as string);
   }
   endBlock();
-  return blocks.join('\n\n');
+  return withoutHidden(blocks.join('\n\n'));
 }

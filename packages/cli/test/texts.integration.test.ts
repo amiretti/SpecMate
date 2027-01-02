@@ -72,7 +72,9 @@ describe('the texts of the documents (AC-1, AC-3)', () => {
     expect(res.out).toContain('Converted 4 of 4');
     expect(res.out).toContain(`[1] a/historia.pdf -> ${path.join(textsDir(), `${sha(HISTORY)}.md`)} (16 bytes)`);
     expect(res.out).toContain('[2] b/historia.docx -> ');
-    expect(res.out).toContain('Notice: precios.pdf, page 1: "$ 3.400" is alone: check which product it belongs to');
+    expect(res.out).toContain(
+      'Notice: precios.pdf, page 1: check which product each of these prices belongs to: "$ 2.100", "$ 3.400"',
+    );
     expect(res.out).not.toMatch(/notas|logo\.pdf/);
     expect(await contents(fx.folder)).toEqual(before);
     expect(await fx.raw()).toBe(relevamiento);
@@ -215,13 +217,16 @@ describe('no connection is opened (FR-001, AC-1)', () => {
           '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="http://127.0.0.1:65530/x.png" TargetMode="External"/></Relationships>',
       },
     );
-    fx = await makeFixture({ 'a.pdf': text(HISTORY), 'b.docx': text(linked) });
+    const page = pdf([[['Uno', 50, 700]]], { link: 'http://localhost:65530/x' });
+    fx = await makeFixture({ 'a.pdf': text(page), 'b.docx': text(linked) });
     // Loaded in the process and in its threads: the first socket leaves a mark and fails.
     const [hook, mark] = [path.join(fx.work, 'hook.cjs'), path.join(fx.work, 'mark')];
     await writeFile(
       hook,
-      `const net = require('node:net');
-net.Socket.prototype.connect = () => { require('node:fs').writeFileSync(${JSON.stringify(mark)}, 'x'); throw new Error('network'); };`,
+      `const mark = () => { require('node:fs').writeFileSync(${JSON.stringify(mark)}, 'x'); throw new Error('network'); };
+require('node:net').Socket.prototype.connect = mark;
+require('node:dgram').Socket.prototype.send = mark;
+require('node:dns').lookup = mark;`,
     );
     const hooked = (...args: string[]) =>
       spawnSync(process.execPath, ['--require', hook, ...args], { cwd: fx.sites, encoding: 'utf8' });

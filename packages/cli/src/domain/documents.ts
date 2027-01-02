@@ -27,12 +27,15 @@ export interface DocumentLimits {
   textChars: number;
   /** A DOCX is a ZIP: what all its files take once open. */
   unzippedBytes: number;
+  /** What the whole process may grow while it converts one. */
+  memoryBytes: number;
 }
 export const DOCUMENT_LIMITS: DocumentLimits = {
   pages: 300,
   milliseconds: 20_000,
   textChars: 1_000_000,
   unzippedBytes: 100 * 1024 * 1024,
+  memoryBytes: 1024 * 1024 * 1024,
 };
 /** The largest document read: the one of the inventory (LIMITS.fileBytes). */
 export const DOCUMENT_BYTES = 50 * 1024 * 1024;

@@ -65,9 +65,14 @@ async function fromDocx(): Promise<Converted> {
   // With a password Word saves the document inside another format (OLE), not as a ZIP.
   if (startsWith(0xd0, 0xcf, 0x11, 0xe0)) return { problem: 'encrypted' };
   if (await opensTooLarge()) return { problem: 'too-large' };
+  // The document does not get to say how it is converted: its own style map could drop or add text.
   const { value } = await mammoth.convertToHtml(
     { buffer: Buffer.from(bytes) },
-    { convertImage: mammoth.images.imgElement(async () => ({ src: '' })), externalFileAccess: false },
+    {
+      convertImage: mammoth.images.imgElement(async () => ({ src: '' })),
+      externalFileAccess: false,
+      includeEmbeddedStyleMap: false,
+    },
   );
   const text = htmlToMarkdown(value);
   if (text.length > limits.textChars) return { problem: 'too-large' };

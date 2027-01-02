@@ -1,11 +1,14 @@
 // Rule (ADR-0044 points 1 and 6; constitution, "Stack y dependencias"): what the CLI runs with is fixed to an exact
-// version and has a license of the list. The two that are not on it are let in by name, and no other.
+// version and has a license of the list. The two that are not on it are let in by name, and no other;
+// one more has a license of the list (two clauses) that its package.json writes as plain "BSD".
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 const ALLOWED = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC'];
-/** Permissive, and accepted package by package in ADR-0044. `duck` writes its license (two clauses) as plain "BSD". */
-const EXCEPTIONS: Readonly<Record<string, string>> = { pako: '(MIT AND Zlib)', argparse: 'PSF-2.0', duck: 'BSD' };
+/** Permissive, and accepted package by package in ADR-0044. */
+const EXCEPTIONS: Readonly<Record<string, string>> = { pako: '(MIT AND Zlib)', argparse: 'PSF-2.0' };
+/** Its LICENSE is the BSD of two clauses: checked below, since its name alone does not say which. */
+const NAMED_BSD = 'duck';
 
 type Package = { version: string; license?: string; dependencies?: Record<string, string>; hasInstallScript?: boolean };
 const read = async (url: string) => JSON.parse(await readFile(new URL(url, import.meta.url), 'utf8'));
@@ -33,6 +36,7 @@ function installed(): Map<string, Package> {
 /** Any of the licenses of an "A OR B" is enough. */
 const allowed = (name: string, license = '') =>
   EXCEPTIONS[name] === license ||
+  (name === NAMED_BSD && license === 'BSD') ||
   license
     .replace(/[()]/g, '')
     .split(' OR ')
@@ -54,6 +58,13 @@ describe('what the CLI runs with', () => {
       all.filter(({ name, license }) => !allowed(name, license)).map(({ name, license }) => `${name}: ${license}`),
     ).toEqual([]);
     expect(all.filter((one) => one.hasInstallScript).map(({ name }) => name)).toEqual([]);
+  });
+
+  it('the one that says only "BSD" is the one of two clauses', async () => {
+    const text = await readFile(new URL(`../../../node_modules/${NAMED_BSD}/LICENSE`, import.meta.url), 'utf8');
+    expect(text).toMatch(/Redistributions of source code/);
+    expect(text).toMatch(/Redistributions in binary form/);
+    expect(text).not.toMatch(/3\. |endorse|advertising/i);
   });
 
   it.each([
