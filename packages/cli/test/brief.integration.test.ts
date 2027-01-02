@@ -411,6 +411,41 @@ describe('the confirmed content is published, with its provenance (US-25 FR-007,
   });
 });
 
+describe('an author whose name would be published whole (#114)', () => {
+  const quoteOf = (author: Record<string, string>, extra: Record<string, unknown> = {}) => ({
+    state: 'confirmed',
+    value: { text: 'Muy buena atención, siempre.', author },
+    source: 'textos/opiniones.txt',
+    quote: 'Muy buena atención, siempre.',
+    confirmedBy: BY,
+    ...extra,
+  });
+  const withAuthors = (...testimonials: unknown[]) => setup({ ...ALL, content: { version: 1, testimonials } });
+
+  it('is said each time, and does not stop the brief', async () => {
+    await withAuthors(quoteOf({ given: 'Marta', family: 'Gómez' }), quoteOf({ given: 'Lucía Prueba' }));
+    for (const args of [[], ['--check']]) {
+      const res = brief(args);
+      expect(res.err).toBe('');
+      expect(res.status).toBe(0);
+      expect(res.out.match(/^Notice: .*$/gm)).toEqual([
+        'Notice: testimonials2: "Lucía Prueba" is published whole: if it holds the family name, remove it with specmate content and propose it again with the family name apart',
+      ]);
+    }
+  });
+
+  it('is not said of a single name, of one with its family name, nor of a testimonial still to confirm', async () => {
+    await withAuthors(
+      quoteOf({ given: 'Marta' }),
+      quoteOf({ given: 'Ana María', family: 'Gómez' }),
+      quoteOf({ given: 'Lucía Prueba' }, { state: 'found', confirmedBy: undefined }),
+    );
+    const res = brief();
+    expect(res.status).toBe(0);
+    expect(res.out).not.toContain('Notice');
+  });
+});
+
 describe('the coordinates and the map (US-27 T014, ADR-0043)', () => {
   const PLACE = { latitude: -20.5, longitude: 10.25 };
   const MAP =

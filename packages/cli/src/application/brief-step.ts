@@ -5,7 +5,7 @@
 import { type BriefInputs, briefGaps, buildBrief, customGaps, customWithContent } from '../domain/brief.ts';
 import { parseBusinessStep } from '../domain/business-data.ts';
 import { parseProfileStep } from '../domain/business-profile.ts';
-import { type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
+import { authorNotices, type ContentStep, PHOTO_MAX_BYTES, parseContentStep } from '../domain/content.ts';
 import { SpecmateError } from '../domain/errors.ts';
 import { LOGO_MAX_BYTES, type LogoStep, parseLogoStep } from '../domain/logo.ts';
 import { mapNotice, parseMapStep } from '../domain/map.ts';
@@ -99,7 +99,7 @@ export async function siteBrief(request: BriefRequest, deps: BriefDeps): Promise
   const written = customWithContent(inputs.content).length > 0 ? await deps.siteComposition.customSections(site) : [];
   const gaps = [...briefGaps(inputs), ...customGaps(inputs.content, written)];
   const notice = mapNotice(inputs.map, inputs.business);
-  const notices = notice === undefined ? [] : [notice];
+  const notices = [...(notice === undefined ? [] : [notice]), ...authorNotices(inputs.content)];
   if (gaps.length > 0) return { ready: false, gaps, notices, written: false, file };
   await checkLogoCopies(site, inputs.logo, deps);
   await checkPhotoCopies(site, inputs.content, deps);

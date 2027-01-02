@@ -82,7 +82,7 @@ mirar el punto: lo confirma Harvi. Un sitio no se da por terminado con ese aviso
 
 1. Si el inventario tiene un archivo de tokens y `specmate tokens $0` no está confirmado, mostrale a Harvi el mapeo y el
    contraste antes de construir.
-2. `specmate brief $0`. Después, en la carpeta del sitio: `npm ci` (solo la primera vez) y `npm run build`.
+2. `specmate brief $0`. Si avisa que un nombre se publica entero, preguntale a Harvi antes de seguir. Después, en la carpeta del sitio: `npm ci` (solo la primera vez) y `npm run build`.
 3. Corré los controles sobre ese sitio, de a uno: `npm run check:<control>` con `behavior`, `a11y`, `lighthouse`,
    `html`, `links`, `secrets`, `origins` y `deps`. **No** uses `npm run controls`: mide los ejemplos de la plantilla.
    Si la composición lleva una sección a medida, sumá `npm run verify:section -- a-medida/<Nombre> --from src/sections`.

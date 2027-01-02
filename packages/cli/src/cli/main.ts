@@ -190,7 +190,8 @@ brief      Builds the brief of ./<slug>/relevamiento.json from the steps, only w
            source; the ones only found are left out. The category, the action, the tone, the section types of step 6
            and the references stay in the steps and are not published. The logo and photo copies must still be the files the
            steps recorded, and the whole file must pass the site's own schema (src/lib/site.ts); otherwise nothing is
-           written and every gap is named (exit 1).
+           written and every gap is named (exit 1). A Notice stops nothing: an address without its map, or the author
+           of a testimonial whose family name may be published whole.
            --check   writes nothing: exit 0 when the relevamiento is ready for the options (nothing pending and the
                      saved brief is the one the steps give), exit 1 otherwise
 compose    The composition of the site: the ordered sections and the variant of each one, saved in steps.composition
