@@ -93,6 +93,9 @@ export interface Author {
 }
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
 
+/** "Ana María" is a valid given name and "Marta Gómez" is not, and nothing tells them apart (#114): only a notice. */
+const maybeWhole = ({ given, family }: Author): boolean => family === undefined && /\s/.test(given);
+
 /** The author as the site shows it, the rule of the template's `parseTestimonial` (test/content.test.ts compares both). */
 export function publishedAuthor({ given, family }: Author): string {
   if (family === undefined) return given;
@@ -355,8 +358,7 @@ export function parseContentProposal(
       );
     if (destination === 'testimonials') {
       const author = value.author as Author;
-      // "Ana María" is a valid given name, so this only warns (#114): Harvi sees how it is published and decides.
-      if (author.family === undefined && /\s/.test(author.given))
+      if (maybeWhole(author))
         notices.push(
           `${at}.value.author.given: "${author.given}" is published whole: if it holds the family name, propose it apart in family`,
         );
@@ -761,4 +763,13 @@ export function contentForBrief(step: ContentStep): Rec {
       ]),
     );
   return brief;
+}
+
+/** The confirmed testimonials that may publish a family name whole, said on each brief: the last look before the build (#114). */
+export function authorNotices({ testimonials }: ContentStep): string[] {
+  return testimonials.flatMap(({ state, value }, i) => {
+    const author = value.author as Author;
+    if (state !== 'confirmed' || !maybeWhole(author)) return [];
+    return `testimonials${i + 1}: "${author.given}" is published whole: if it holds the family name, remove it with specmate content and propose it again with the family name apart`;
+  });
 }
