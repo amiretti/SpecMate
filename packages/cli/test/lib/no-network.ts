@@ -32,9 +32,8 @@ const SITE_LOADERS = new Set([
   'infrastructure/node-site-tokens.ts',
 ]);
 
-/** What only the conversion of documents may import (US-26, ADR-0044): its thread, and in it the three libraries. */
+/** What only the conversion of documents may import (US-26, ADR-0044): its process, and in it the three libraries. */
 const DOCUMENT_MODULES: Readonly<Record<string, readonly string[]>> = {
-  'infrastructure/node-document-reader.ts': ['node:worker_threads'],
   'infrastructure/document-worker.ts': ['node:worker_threads', 'jszip', 'mammoth', 'unpdf'],
 };
 
@@ -66,6 +65,7 @@ export function networkUses(source: string): string[] {
 /** What each file under src/ may use, and nothing else: the local git, and the one connection of the CLI (ADR-0043). */
 const ALLOWED: Readonly<Record<string, string>> = {
   'infrastructure/git-cli.ts': 'node:child_process',
+  'infrastructure/node-document-reader.ts': 'node:child_process',
   'infrastructure/overpass-street-map.ts': 'fetch',
 };
 export const STREET_MAP = 'infrastructure/overpass-street-map.ts';

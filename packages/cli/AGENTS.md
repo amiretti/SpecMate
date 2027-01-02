@@ -48,14 +48,14 @@ publicación. Comandos previstos:
   solo la cabecera de las imágenes sin decodificarlas (`src/domain/image-header.ts`) y el hash de cada archivo;
   un posible secreto no se abre. No sigue links ni junctions, tiene topes (5000 archivos, 10 niveles, 50 MB) y no
   escribe nada en la carpeta del cliente. Los nombres de archivo se muestran con los caracteres de control escapados.
-- **Un documento del cliente se convierte aislado** (US-26, ADR-0044): `infrastructure/document-worker.ts` es un hilo por
-  archivo, sin variables de entorno, con 20 s, 300 páginas, 50 MB, 1 MB de texto y 100 MB descomprimidos
-  (`src/domain/documents.ts`). El tope de un hilo no cuenta lo que ocupa un PDF al abrirse: por eso el proceso principal
-  vigila cuánto crece la memoria y lo corta al pasar 1 GB. Un DOCX no decide cómo se convierte
-  (`includeEmbeddedStyleMap: false`) y los caracteres invisibles no pasan al Markdown. Solo él importa `unpdf`, `mammoth` y `jszip` (`test/no-network.test.ts`), y un test corre la
-  conversión con la red interceptada. El build tiene dos salidas (`build.mjs`): `index.js` y `document-worker.js`, que van
-  juntas. Licencias y versiones exactas: `test/licenses.test.ts`. El Markdown es solo para leer: **nunca** es prueba de una
-  cita.
+- **Un documento del cliente se convierte aislado** (US-26, ADR-0044): `infrastructure/document-worker.ts` es un **proceso**
+  por archivo, sin variables de entorno, con 20 s, 300 páginas, 50 MB, 1 MB de texto, 100 MB descomprimidos y 1 GB de
+  memoria (`src/domain/documents.ts`). No alcanza con un hilo: al agotarse la memoria, Node termina el proceso entero. Un
+  hilo dentro de ese proceso lo vigila y lo corta; si muere sin responder, sale `too-large` y siguen los demás. Solo él
+  importa `unpdf`, `mammoth` y `jszip`, y solo `node-document-reader.ts` lo lanza (`test/no-network.test.ts`); un test corre
+  la conversión con la red interceptada. El build tiene dos salidas que van juntas (`build.mjs`): `index.js` y
+  `document-worker.js`. Un DOCX no decide cómo se convierte y los caracteres invisibles no pasan. Licencias y versiones
+  exactas: `test/licenses.test.ts`. El Markdown es solo para leer: **nunca** es prueba de una cita.
 - **Un precio nunca se asigna adivinando** (US-26, `src/domain/pdf-layout.ts`): los precios de una página se unen a sus productos todos
   juntos o ninguno. Una fila que no coincide, un interlineado distinto o un texto que también podría ser el producto los
   deja donde estaban y el aviso los nombra a todos. Lo cuida una prueba con 5.000 listas al azar (`test/lib/price-lists.ts`). Una celda combinada de Word se repite en cada fila y columna que ocupa.
@@ -79,7 +79,7 @@ publicación. Comandos previstos:
   (`overpass-api.de`), sin redirecciones, 30 s y 5 MB contados al leer, sin reintentos; viaja solo la consulta con un
   recuadro de coordenadas, nunca el slug, el nombre ni la dirección. El host no se cambia por parámetro ni por variable
   de entorno: `overpassStreetMapWith` es solo para los tests, que nunca tocan la red. Ningún otro archivo de `src/` usa `fetch` ni `WebSocket` ni importa `node:http`, `node:https`, `node:http2`, `node:net`, `node:dns`,
-  `node:tls`, `node:dgram`, `undici` ni `child_process` (solo `infrastructure/git-cli.ts` lanza `git`); lo impone
+  `node:tls`, `node:dgram`, `undici` ni `child_process` (solo `infrastructure/git-cli.ts` lanza `git`, y `infrastructure/node-document-reader.ts` el proceso que convierte un documento); lo impone
   `test/no-network.test.ts` (`test/lib/no-network.ts`). Las referencias que propone el agente (`references` de
   `profile propose`) se guardan `found` solo si la cita contiene la dirección literal, seguida de fin de texto, espacio o
   un cierre (`https://a.com.evil.net/` no avala `https://a.com`), y está en el archivo `.txt`/`.md`; la dirección y la

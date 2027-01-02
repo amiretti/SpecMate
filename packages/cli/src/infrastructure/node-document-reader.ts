@@ -1,56 +1,52 @@
-// DocumentReader over a worker thread (US-26; plan decisions 2 and 3, ADR-0044 point 3): the document is not trusted, so
-// each is converted in a thread of its own, without the environment variables, and cut when its time or its memory is
-// over. The limit of a thread only counts the objects of JavaScript, not the buffers a PDF opens to, so what the whole
-// process grows is watched from here. What the libraries print is not shown.
+// DocumentReader over a process of its own (US-26; plan decisions 2 and 3, ADR-0044 point 3): the document is not trusted,
+// so each is converted in another process, without the environment variables and with a cap of time and memory. A thread
+// is not enough: when a document exhausts the memory, Node ends the whole process, and here that is only its own
+// (security review of US-26, A2). What the libraries print is not shown.
+import { fork } from 'node:child_process';
 import path from 'node:path';
-import { Worker } from 'node:worker_threads';
+import { fileURLToPath } from 'node:url';
 import type { DocumentReader } from '../application/ports.ts';
 import { type Converted, DOCUMENT_LIMITS, type DocumentLimits } from '../domain/documents.ts';
 
 const HEAP_MB = 512;
-const WATCH_MS = 20;
-// The same file next to this one, in TypeScript in src/ and built in dist/.
+// The file next to this one, in TypeScript in src/ and built in dist/.
 const WORKER = new URL(`./document-worker${path.extname(import.meta.url)}`, import.meta.url);
 
-export function nodeDocumentReaderWith(limits: Partial<DocumentLimits>): DocumentReader {
+export function nodeDocumentReaderWith(limits: Partial<DocumentLimits>, worker = WORKER): DocumentReader {
   const all = { ...DOCUMENT_LIMITS, ...limits };
   return {
     toMarkdown(bytes, kind) {
-      // A copy: the thread takes it over, and the one of the caller may be a piece of a larger buffer.
-      const copy = bytes.slice();
       return new Promise<Converted>((resolve, reject) => {
-        const worker = new Worker(WORKER, {
-          workerData: { bytes: copy, kind, limits: all },
-          transferList: [copy.buffer],
+        const child = fork(fileURLToPath(worker), [], {
           env: {},
-          stdout: true,
-          stderr: true,
-          resourceLimits: { maxOldGenerationSizeMb: HEAP_MB },
+          execArgv: [...process.execArgv, `--max-old-space-size=${HEAP_MB}`],
+          serialization: 'advanced',
+          stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
         });
-        const before = process.memoryUsage.rss();
-        // Only the first answer counts: stopping the thread is also an exit. It is waited for, so that its memory is back
-        // before the next document starts.
-        let over = false;
-        const stop = (then: () => void) => {
-          if (over) return;
-          over = true;
+        let started = false;
+        let result: Converted | undefined;
+        const timer = setTimeout(() => {
+          result ??= { problem: 'timeout' };
+          child.kill('SIGKILL');
+        }, all.milliseconds);
+        child.on('message', (message) => {
+          if (started) {
+            result ??= message as Converted;
+            return;
+          }
+          started = true;
+          // A copy: the bytes of the caller may be a piece of a much larger buffer. One that is already dead is an exit.
+          child.send({ bytes: bytes.slice(), kind, limits: all }, () => undefined);
+        });
+        child.once('error', reject);
+        // Its memory is back before the next document starts. One that dies without an answer ran out of it: whatever
+        // else a document does wrong, the process answers.
+        child.once('exit', () => {
           clearTimeout(timer);
-          clearInterval(watch);
-          void worker.terminate().then(then);
-        };
-        const end = (result: Converted) => stop(() => resolve(result));
-        const timer = setTimeout(() => end({ problem: 'timeout' }), all.milliseconds);
-        const watch = setInterval(() => {
-          if (process.memoryUsage.rss() - before > all.memoryBytes) end({ problem: 'too-large' });
-        }, WATCH_MS);
-        worker.once('message', end);
-        worker.once('error', (error) => {
-          // The worker answers for the document: an error here is the memory, or a fault of ours that must be seen.
-          if ((error as NodeJS.ErrnoException).code === 'ERR_WORKER_OUT_OF_MEMORY')
-            return end({ problem: 'too-large' });
-          stop(() => reject(error));
+          if (result) resolve(result);
+          else if (started) resolve({ problem: 'too-large' });
+          else reject(new Error('the process that converts documents could not start'));
         });
-        worker.once('exit', () => end({ problem: 'damaged' }));
       });
     },
   };

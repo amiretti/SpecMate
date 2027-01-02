@@ -19,7 +19,9 @@ interface List {
   items: number;
 }
 
-export function htmlToMarkdown(html: string): string {
+/** The Markdown, or undefined when it would be longer than `max`: a merged cell can make a small document huge. */
+export function htmlToMarkdown(html: string, max = Number.POSITIVE_INFINITY): string | undefined {
+  let written = 0;
   const blocks: string[] = [];
   const lists: List[] = [];
   let inline = '';
@@ -61,6 +63,7 @@ export function htmlToMarkdown(html: string): string {
       above.rows -= 1;
       if (above.rows === 0) merged.delete(row.length);
       row.push(above.text);
+      written += above.text.length;
     }
   };
   const endCell = () => {
@@ -71,6 +74,7 @@ export function htmlToMarkdown(html: string): string {
     for (let i = 0; i < cell.columns; i += 1) {
       if (cell.rows > 1) merged.set(row.length, { text, rows: cell.rows - 1 });
       row.push(text);
+      written += text.length;
     }
   };
 
@@ -138,7 +142,9 @@ export function htmlToMarkdown(html: string): string {
     if (text !== undefined) inline += decoded(text);
     else if (slash) close((tag as string).toLowerCase());
     else open((tag as string).toLowerCase(), attributes as string);
+    if (written > max) return undefined;
   }
   endBlock();
-  return withoutHidden(blocks.join('\n\n'));
+  const text = blocks.join('\n\n');
+  return text.length > max ? undefined : withoutHidden(text);
 }

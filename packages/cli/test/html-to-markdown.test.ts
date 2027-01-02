@@ -76,8 +76,16 @@ describe('the HTML of a DOCX as Markdown', () => {
     ).toContain('| Barba | Efectivo | $ 2 |');
     // At the end of the row, both at once, and a span that is not true.
     expect(table(cell('a') + cell('b', ' colspan="2" rowspan="2"'), cell('c'))).toContain('| c | b | b |');
-    expect(table(cell('a', ' colspan="0" rowspan="999999999"'), cell('b')).split('\n')).toHaveLength(3);
-    expect(table(cell('a', ' colspan="999999999"')).length).toBeLessThan(2000);
+    expect(table(cell('a', ' colspan="0" rowspan="999999999"'), cell('b'))?.split('\n')).toHaveLength(3);
+    expect(table(cell('a', ' colspan="999999999"'))?.length).toBeLessThan(2000);
+  });
+
+  it('stops when it has written more than it may, counting the cells it repeats (security, A2)', () => {
+    const cell = `<td colspan="10" rowspan="10"><p>${'a'.repeat(100)}</p></td>`;
+    const html = `<table><tr>${cell}</tr>${'<tr></tr>'.repeat(9)}</table>`;
+    expect(htmlToMarkdown(html, 5000)).toBeUndefined();
+    expect(htmlToMarkdown(html, 50_000)).toContain('aaa');
+    expect(htmlToMarkdown(`<p>${'a'.repeat(100)}</p>`, 99)).toBeUndefined();
   });
 
   it('a bar inside a cell does not make another cell (qa, O4)', () => {
@@ -85,7 +93,7 @@ describe('the HTML of a DOCX as Markdown', () => {
   });
 
   it('characters that are not seen do not get through (security, B1)', () => {
-    expect(htmlToMarkdown('<p>Ho\u202Ela\u200B \u{E0041}mundo</p>')).toBe('Hola mundo');
+    expect(htmlToMarkdown('<p>Ho\u202Ela\u200B \u{E0041}\u2062\uFE0F\u3164mundo</p>')).toBe('Hola mundo');
   });
 
   it('a link keeps its address, only of the web or mail, and once', () => {

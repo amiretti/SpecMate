@@ -1,6 +1,7 @@
-// The thread that converts one document (US-26; plan decision 2). It gets the bytes, the kind and the limits, and answers
-// with the Markdown or with the reason. It opens no file and no connection, and does not follow what the document links.
-import { parentPort, workerData } from 'node:worker_threads';
+// The process that converts one document (US-26; plan decision 2). It gets the bytes, the kind and the limits, and
+// answers with the Markdown or with the reason. It opens no file and no connection, and does not follow what the document
+// links. A thread of its own watches it, since the conversion may not stop to look: past its memory or its time, it dies.
+import { Worker } from 'node:worker_threads';
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
 import { getDocumentProxy } from 'unpdf';
@@ -8,7 +9,33 @@ import type { Converted, DocumentKind, DocumentLimits } from '../domain/document
 import { htmlToMarkdown } from '../domain/html-to-markdown.ts';
 import { layoutPages, type TextItem } from '../domain/pdf-layout.ts';
 
-const { bytes, kind, limits } = workerData as { bytes: Uint8Array; kind: DocumentKind; limits: DocumentLimits };
+export interface Job {
+  bytes: Uint8Array;
+  kind: DocumentKind;
+  limits: DocumentLimits;
+}
+
+const WATCH_MS = 20;
+const { bytes, kind, limits } = await new Promise<Job>((resolve) => {
+  process.once('message', resolve);
+  process.send?.('ready');
+});
+new Worker(
+  `const { workerData: { memory, milliseconds, every } } = require('node:worker_threads');
+const start = Date.now();
+setInterval(() => {
+  if (process.memoryUsage.rss() > memory || Date.now() - start > milliseconds) process.kill(process.pid, 'SIGKILL');
+}, every);`,
+  {
+    eval: true,
+    // The time is the one of whoever asked; this one is for when nobody is left to cut it.
+    workerData: {
+      memory: process.memoryUsage.rss() + limits.memoryBytes,
+      milliseconds: limits.milliseconds * 2,
+      every: WATCH_MS,
+    },
+  },
+).unref();
 
 const startsWith = (...head: number[]) => head.every((byte, i) => bytes[i] === byte);
 const PDF_HEAD = 1024;
@@ -74,8 +101,8 @@ async function fromDocx(): Promise<Converted> {
       includeEmbeddedStyleMap: false,
     },
   );
-  const text = htmlToMarkdown(value);
-  if (text.length > limits.textChars) return { problem: 'too-large' };
+  const text = htmlToMarkdown(value, limits.textChars);
+  if (text === undefined) return { problem: 'too-large' };
   return text === '' ? { problem: 'empty' } : { text, notices: [] };
 }
 
@@ -86,4 +113,4 @@ try {
   // Whatever the libraries fail on is the document: it is said, and the others go on.
   result = { problem: 'damaged' };
 }
-parentPort?.postMessage(result);
+process.send?.(result, () => process.exit());

@@ -64,7 +64,8 @@ function toLines(items: readonly TextItem[]): Line[] {
   const lines: Line[] = [];
   let spaced = false;
   for (const item of items) {
-    const text = item.text.replace(/\s+/g, ' ');
+    // The soft hyphen stays until the cut words are put together.
+    const text = item.text.replace(/\s+/g, ' ').split('\u00AD').map(withoutHidden).join('\u00AD');
     if (text.trim() === '') {
       spaced = true;
       continue;

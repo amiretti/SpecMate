@@ -103,9 +103,10 @@ describe('no other way around (security review of T014)', () => {
     ["import inspector from 'node:inspector';", 'node:inspector'],
   ])('finds %s', (code, what) => expect(forbiddenUses('domain/x.ts', code)).toContain(what));
 
-  it('lets only the conversion of documents have a thread and its libraries (US-26)', () => {
+  it('lets only the conversion of documents have a process and its libraries (US-26)', () => {
     const [reader, worker] = ['infrastructure/node-document-reader.ts', 'infrastructure/document-worker.ts'];
-    expect(forbiddenUses(reader, "import { Worker } from 'node:worker_threads';")).toEqual([]);
+    expect(forbiddenUses(reader, "import { fork } from 'node:child_process';")).toEqual([]);
+    expect(forbiddenUses(worker, "import { fork } from 'node:child_process';")).toEqual(['node:child_process']);
     expect(forbiddenUses(reader, "import { getDocumentProxy } from 'unpdf';")).toEqual(['unpdf']);
     for (const module of ['node:worker_threads', 'jszip', 'mammoth', 'unpdf']) {
       expect(forbiddenUses(worker, `import x from '${module}';`)).toEqual([]);

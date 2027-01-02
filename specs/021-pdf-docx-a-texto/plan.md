@@ -34,10 +34,11 @@ documento corto, ~0,1 s; compilado con `esbuild` corre sin `node_modules` (2,8 M
 1. **La cita se verifica contra el original, siempre.** `application/source-text.ts` da el texto de una fuente: un `.txt` o
    `.md` como hoy, un PDF o DOCX convertido en el momento. Lo usan `profile propose` (con sus referencias) y `content
    propose`. Así nadie puede colar una cita editando el Markdown, y FR-007 sale solo. Cuesta ~0,1 s por documento.
-2. **La conversión corre en un hilo aparte** (`infrastructure/document-worker.ts`), sin variables de entorno y con tope de
-   memoria; si vence el tiempo, se corta. `no-network.test.ts` admite `node:worker_threads` y las tres librerías solo en los
-   dos archivos del adaptador, y un test corre la conversión con la red interceptada. El build pasa a tener dos salidas.
-3. **Topes:** 50 MB por archivo (el del inventario), 300 páginas, 20 s, 1 MB de texto. Un DOCX es un ZIP: se cuenta lo
+2. **La conversión corre en un proceso aparte** (`infrastructure/document-worker.ts`), sin variables de entorno, con tope de
+   tiempo y de memoria. El plan aprobado decía un hilo; `security` mostró que un documento puede terminar el proceso que lo
+   contiene, así que tiene que ser el suyo. `no-network.test.ts` admite las tres librerías solo ahí, y lanzar el proceso
+   solo al adaptador; un test corre la conversión con la red interceptada. El build pasa a tener dos salidas.
+3. **Topes:** 50 MB por archivo (el del inventario), 300 páginas, 20 s, 1 MB de texto, 1 GB de memoria. Un DOCX es un ZIP: se cuenta lo
    descomprimido mientras se lee, con tope de 100 MB, antes de dárselo a `mammoth`.
 4. **Dónde queda el Markdown:** `<sitio>/.specmate/texts/<sha256 del original>.md`, con un `.gitignore` propio que contiene
    `*`. Sirve también en los sitios viejos sin tocar sus archivos, no lleva el nombre del cliente y no se pisan dos archivos
@@ -84,8 +85,7 @@ Cambian: `business-profile-step.ts`, `content-step.ts`, `domain/content.ts` (la 
 
 - **Una diagramación que engañe a la regla de precios:** preferimos avisar de más. SC-002 se prueba con al menos 6 listas
   distintas (bloques, tabla, dos pares de columnas, apilada, con texto al lado y precios sin signo `$`).
-- **Memoria:** el tope del hilo no cubre los buffers de un PDF comprimido a propósito; lo acotan el tiempo y los 50 MB. Lo mira
-  `security`.
+- **Memoria:** resuelto en la decisión 2; un documento que la agota solo termina su propio proceso.
 
 ## Complexity Tracking
 

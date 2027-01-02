@@ -134,6 +134,26 @@ describe('what does not, with its reason (FR-008, AC-4)', () => {
     expect(await nodeDocumentReader.toMarkdown(styled, 'docx')).toMatchObject({ text: '# Precio real' });
   });
 
+  it('a DOCX that grows while it is converted does not take the command with it (security, A2)', async () => {
+    const wide = `<w:tc><w:tcPr><w:gridSpan w:val="63"/><w:vMerge w:val="restart"/></w:tcPr>${paragraph('a'.repeat(900_000))}</w:tc>`;
+    const below = '<w:tr><w:tc><w:tcPr><w:gridSpan w:val="63"/><w:vMerge/></w:tcPr><w:p/></w:tc></w:tr>';
+    const merged = await docx(`<w:tbl><w:tr>${wide}</w:tr>${below.repeat(1000)}</w:tbl>`);
+    const long = await docx(paragraph('a'.repeat(50_000_000)));
+    for (const file of [merged, long]) {
+      expect(file.length).toBeLessThan(100_000);
+      expect(await nodeDocumentReader.toMarkdown(file, 'docx')).toEqual({ problem: 'too-large' });
+    }
+    // Even if the process of the document dies of it: with almost no memory it cannot answer.
+    const tiny = nodeDocumentReaderWith({ memoryBytes: 1 });
+    expect(await tiny.toMarkdown(long, 'docx')).toEqual({ problem: 'too-large' });
+    expect(await nodeDocumentReader.toMarkdown(pdf([page]), 'pdf')).toMatchObject({ text: 'Uno' });
+  });
+
+  it('a fault of ours is not blamed on the document', async () => {
+    const reader = nodeDocumentReaderWith({}, new URL('./no-existe.ts', import.meta.url));
+    await expect(reader.toMarkdown(pdf([page]), 'pdf')).rejects.toThrow('could not start');
+  });
+
   it('one that takes too long is cut, and the next one converts', async () => {
     expect(await nodeDocumentReaderWith({ milliseconds: 1 }).toMarkdown(pdf([page]), 'pdf')).toEqual({
       problem: 'timeout',
