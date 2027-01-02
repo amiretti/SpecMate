@@ -3,6 +3,7 @@ import path from 'node:path';
 import { SpecmateError } from '../domain/errors.ts';
 import { gitCli } from '../infrastructure/git-cli.ts';
 import { nodeClientFolder } from '../infrastructure/node-client-folder.ts';
+import { nodeDocumentReader } from '../infrastructure/node-document-reader.ts';
 import { nodeFileSystem } from '../infrastructure/node-file-system.ts';
 import { nodeRelevamientoStore } from '../infrastructure/node-relevamiento-store.ts';
 import { nodeSiteBrand } from '../infrastructure/node-site-brand.ts';
@@ -10,6 +11,7 @@ import { nodeSiteBrief } from '../infrastructure/node-site-brief.ts';
 import { nodeSiteComposition } from '../infrastructure/node-site-composition.ts';
 import { nodeSiteMap } from '../infrastructure/node-site-map.ts';
 import { nodeSitePhotos } from '../infrastructure/node-site-photos.ts';
+import { nodeSiteTexts } from '../infrastructure/node-site-texts.ts';
 import { nodeSiteTokens } from '../infrastructure/node-site-tokens.ts';
 import { overpassStreetMap } from '../infrastructure/overpass-street-map.ts';
 import { templateSourceFrom } from '../infrastructure/template-source.ts';
@@ -45,6 +47,8 @@ process.exitCode = await main(
     template,
     folder: nodeClientFolder,
     relevamiento: nodeRelevamientoStore,
+    documents: nodeDocumentReader,
+    siteTexts: nodeSiteTexts,
     siteTokens: nodeSiteTokens,
     siteBrief: nodeSiteBrief,
     siteComposition: nodeSiteComposition,

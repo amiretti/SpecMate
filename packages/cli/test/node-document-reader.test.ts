@@ -1,0 +1,105 @@
+// Rules (US-26 FR-001, FR-003, FR-008 · AC-1, AC-2, AC-4; plan decisions 2 and 3): a PDF or a DOCX becomes Markdown in a
+// thread apart, which is cut when it takes too long; what cannot be converted comes back with its reason and never as an
+// error. Every document is invented and made here.
+import { describe, expect, it } from 'vitest';
+import { nodeDocumentReader, nodeDocumentReaderWith } from '../src/infrastructure/node-document-reader.ts';
+import { docx, paragraph, pdf, table } from './lib/documents.ts';
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+describe('what converts', () => {
+  it('a DOCX, with its titles, its text and its table', async () => {
+    const file = await docx(
+      paragraph('Precios', 'Heading1') +
+        paragraph('Peluquería &amp; barbería') +
+        table([
+          ['Servicio', 'Precio'],
+          ['Corte', '$ 12.500'],
+        ]),
+    );
+    expect(await nodeDocumentReader.toMarkdown(file, 'docx')).toEqual({
+      text: '# Precios\n\nPeluquería & barbería\n\n| Servicio | Precio |\n| --- | --- |\n| Corte | $ 12.500 |',
+      notices: [],
+    });
+  });
+
+  it('a PDF in two columns, with a cut word and the prices in a block apart', async () => {
+    const file = pdf([
+      [
+        ...([
+          ['Abrimos con un mos-', 50, 700],
+          ['trador prestado', 50, 680],
+        ] as const),
+        ...([
+          ['El lava-autos es', 300, 700],
+          ['de la familia', 300, 680],
+        ] as const),
+        ...([
+          ['Llave común', 50, 600],
+          ['Afilado', 50, 580],
+          ['$ 2.100', 300, 600],
+          ['$ 3.400', 300, 580],
+        ] as const),
+      ].map(([text, x, y]) => [text, x, y]),
+      [['Última página', 50, 700]],
+    ]);
+    expect(await nodeDocumentReader.toMarkdown(file, 'pdf')).toEqual({
+      text: 'Abrimos con un mostrador\nprestado\nEl lava-autos es\nde la familia\nLlave común $ 2.100\nAfilado $ 3.400\n\nÚltima página',
+      notices: [],
+    });
+  });
+
+  it('with a notice when a page has no text', async () => {
+    expect(await nodeDocumentReader.toMarkdown(pdf([[['Uno', 50, 700]], []]), 'pdf')).toEqual({
+      text: 'Uno',
+      notices: ['page 2: it has no text, it may be scanned'],
+    });
+  });
+
+  it('the bytes it was given are left as they were', async () => {
+    const file = pdf([[['Uno', 50, 700]]]);
+    const before = file.slice();
+    await nodeDocumentReader.toMarkdown(file, 'pdf');
+    expect(file).toEqual(before);
+  });
+});
+
+describe('what does not, with its reason (FR-008, AC-4)', () => {
+  const page = [['Uno', 50, 700]] as [string, number, number][];
+  it.each([
+    ['a PDF without text', async () => pdf([[], []]), 'pdf', 'scanned'],
+    ['a DOCX without text', async () => docx(''), 'docx', 'empty'],
+    ['a PDF with a password', async () => pdf([page], { locked: true }), 'pdf', 'encrypted'],
+    [
+      'a DOCX with a password, which Word saves as another format',
+      async () => new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]),
+      'docx',
+      'encrypted',
+    ],
+    ['a PDF cut short', async () => pdf([page]).slice(0, 60), 'pdf', 'damaged'],
+    ['a DOCX cut short', async () => (await docx(paragraph('Uno'))).slice(0, 300), 'docx', 'damaged'],
+    ['a ZIP that is not a DOCX', async () => (await docx('')).slice(0, 0), 'docx', 'damaged'],
+    ['another file named .pdf', async () => bytes('<html>hola</html>'), 'pdf', 'damaged'],
+    ['another file named .docx', async () => bytes('hola'), 'docx', 'damaged'],
+  ] as const)('%s', async (_, make, kind, problem) => {
+    expect(await nodeDocumentReader.toMarkdown(await make(), kind)).toEqual({ problem });
+  });
+
+  it('one past the pages, the text or the size it opens to', async () => {
+    const reader = nodeDocumentReaderWith({ pages: 2, textChars: 50, unzippedBytes: 100_000 });
+    expect(await reader.toMarkdown(pdf([page, page, page]), 'pdf')).toEqual({ problem: 'too-many-pages' });
+    expect(await reader.toMarkdown(pdf([page, page]), 'pdf')).toMatchObject({ text: 'Uno\n\nUno' });
+    const long = [['a'.repeat(51), 50, 700]] as [string, number, number][];
+    expect(await reader.toMarkdown(pdf([long]), 'pdf')).toEqual({ problem: 'too-large' });
+    const bomb = await docx(paragraph('Uno'), { 'word/media/x.xml': 'a'.repeat(200_000) });
+    expect(bomb.length).toBeLessThan(10_000);
+    expect(await reader.toMarkdown(bomb, 'docx')).toEqual({ problem: 'too-large' });
+  });
+
+  it('one that takes too long is cut, and the next one converts', async () => {
+    expect(await nodeDocumentReaderWith({ milliseconds: 1 }).toMarkdown(pdf([page]), 'pdf')).toEqual({
+      problem: 'timeout',
+    });
+    expect(await nodeDocumentReader.toMarkdown(pdf([page]), 'pdf')).toMatchObject({ text: 'Uno' });
+  });
+});

@@ -1,6 +1,8 @@
 // Ports of the use cases (ADR-0034): everything external enters through these. Paths are opaque strings here;
 // only infrastructure builds them with node:path.
 
+import type { Converted, DocumentKind } from '../domain/documents.ts';
+
 /** The folder where a client repo is assembled and then published. */
 export interface RepoWorkspace {
   exists(dir: string): Promise<boolean>;
@@ -211,4 +213,19 @@ export interface SiteComposition {
   customSections(siteDir: string): Promise<string[]>;
   /** Replaces composition.json atomically; never writes through a link. */
   write(siteDir: string, composition: unknown): Promise<void>;
+}
+
+/** Reads the text of a document of the client (US-26, ADR-0044): in this machine, without network nor model. */
+export interface DocumentReader {
+  /** Never fails because of the document: what cannot be converted comes back with its reason. */
+  toMarkdown(bytes: Uint8Array, kind: DocumentKind): Promise<Converted>;
+}
+
+/** The converted texts of a client site, `.specmate/texts/` (US-26 FR-009): only for the agent to read, never in git. */
+export interface SiteTexts {
+  /**
+   * Leaves exactly these texts, each in `<sha256 of its original>.md`, and removes the ones of earlier runs. Refuses any
+   * link on the way. Returns the path of each, by its hash.
+   */
+  replace(siteDir: string, texts: readonly { sha256: string; text: string }[]): Promise<Map<string, string>>;
 }
